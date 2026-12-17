@@ -22,10 +22,10 @@ Ordinary Differential Equations (ODEs) can be used to define systems in fields a
 ![Rossler equation 3](/assets/posts/2011-05-12-generating-time-series-for-ordinary-differential-equations/image-3.png)
 {:.max-width-50-percent}
 
-![The Rosseler Attractor](/assets/posts/2011-05-12-generating-time-series-for-ordinary-differential-equations/image-4.png)
+![The Rossler Attractor](/assets/posts/2011-05-12-generating-time-series-for-ordinary-differential-equations/image-4.png)
 {:.centered.max-width-50-percent}
 
-A short time series from the Rosseler Attractor
+A short time series from the Rossler Attractor
 {:.centered}
 <br>
 

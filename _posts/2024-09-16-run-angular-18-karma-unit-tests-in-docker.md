@@ -3,7 +3,7 @@ layout: post
 permalink: "2024/09/run-angular-18-karma-unit-tests-in-docker/"
 title: "Run Angular 18 Karma Unit Tests in Docker"
 date: 2024-09-16T10:49:09-05:00
-excerpt: Set up Karm Unit Tests for Angular v18 in a Docker container.
+excerpt: Set up Karma Unit Tests for Angular v18 in a Docker container.
 tags:
   - Angular
   - CI/CD

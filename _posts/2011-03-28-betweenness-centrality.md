@@ -5,7 +5,7 @@ date: 2011-03-28T21:24:26-05:00
 excerpt: "Betweenness Centrality: The higher a node's centrality is the more \"dependent\" other nodes are on it"
 permalink: 2011/03/betweenness-centrality/
 tags:
-  - Betweeness
+  - Betweenness
   - Centrality
   - Social Network Analysis
 ---

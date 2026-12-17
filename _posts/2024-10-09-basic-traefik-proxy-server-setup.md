@@ -3,14 +3,14 @@ layout: post
 permalink: "2024/10/basic-traefik-proxy-server-setup/"
 title: "Basic Traefik proxy server setup"
 date: 2024-10-09T08:22:24-05:00
-excerpt: Recently, I came across a tool called Traefik. Traefik is a tool that takes care of routing HTTP requests to different Docker containers running on a server. This let's you focus more on your containers and projects and less on server maintenance.
+excerpt: Recently, I came across a tool called Traefik. Traefik is a tool that takes care of routing HTTP requests to different Docker containers running on a server. This lets you focus more on your containers and projects and less on server maintenance.
 tags:
   - CI/CD
   - Docker
   - LetsEncrypt
   - Traefik
 ---
-Recently, I came across a tool called [Traefik](https://traefik.io/traefik/). Traefik is a tool that takes care of routing HTTP requests to different Docker containers running on a server. This let's you focus more on your containers and projects and less on server maintenance.
+Recently, I came across a tool called [Traefik](https://traefik.io/traefik/). Traefik is a tool that takes care of routing HTTP requests to different Docker containers running on a server. This lets you focus more on your containers and projects and less on server maintenance.
 
 The basic setup I had in mind was to have two domains living on a single server powered by Docker containers running my code. A real world example might be running a Single Page Application website as well as the backend API. I also wanted to make sure that LetsEncrypt certificates were enabled out of the box.
 

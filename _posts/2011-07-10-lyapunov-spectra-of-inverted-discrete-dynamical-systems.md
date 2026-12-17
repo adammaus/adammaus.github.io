@@ -12,7 +12,7 @@ tags:
   - Python
   - Time Series
 ---
-One can estimate the Lyapunov spectrum of dynamical systems and their inverted counterparts using local Jacobian matrices and [Wolf's algorithm](http://www.google.com/search?q=wolf+alan+lyapunov). Basically, Jacobian matrices are calculated at each point in a trajectory and multiplied together to form a product matrix whose eigenvalues represent the Lyapunov exponents for the system studied. More specifically, these exponents measure the divergence of a ball of initial conditions as they move around an attractor, in this case, a strange attractor. As the Jacobians are multiplied together, Gram-Schmidt reorthonormalization is used to maintain the system of coordinates and unify the divergence because the ball of initial conditions quickly becomes an ellipisoid.
+One can estimate the Lyapunov spectrum of dynamical systems and their inverted counterparts using local Jacobian matrices and [Wolf's algorithm](http://www.google.com/search?q=wolf+alan+lyapunov). Basically, Jacobian matrices are calculated at each point in a trajectory and multiplied together to form a product matrix whose eigenvalues represent the Lyapunov exponents for the system studied. More specifically, these exponents measure the divergence of a ball of initial conditions as they move around an attractor, in this case, a strange attractor. As the Jacobians are multiplied together, Gram-Schmidt reorthonormalization is used to maintain the system of coordinates and unify the divergence because the ball of initial conditions quickly becomes an ellipsoid.
 
 In 1985, Alan Wolf _et al_. published the paper that outlined a program that can be used to determine the spectrum of Lyapunov exponents for system's whose equations are known. Wolf's algorithm requires that the equations are linearized. After performing the necessary calculations, one can plug them into the program available [here (in Python)](/2011/03/lyapunov-spectrum-for-invertible-maps/) and estimate the Lyapunov spectrum.
 
@@ -96,7 +96,7 @@ def tinkerbell(x, xnew, n):
 
 To estimate the Lyapunov spectrum of the inverted system. One can simply reverse the signs on the exponent values of the forward system or take the more roundabout way and estimate them using Wolf's algorithm.
 
-To estimate the exponents, it is necessay to obtain to invert the system's equations. In some cases, this is not possible such as the case of the Logistic map where each point could come from one of two previous points. To estimate the inverted system's Jacobians (and the inverted system's equations), one can simply invert the Jacobian matrix of the forward equations.
+To estimate the exponents, it is necessary to obtain to invert the system's equations. In some cases, this is not possible such as the case of the Logistic map where each point could come from one of two previous points. To estimate the inverted system's Jacobians (and the inverted system's equations), one can simply invert the Jacobian matrix of the forward equations.
 
 For the Henon map:
 

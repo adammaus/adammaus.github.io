@@ -15,7 +15,7 @@ tags:
 ---
 **Nonconvex Search Spaces**
 
-The Rastrigin function from the post  [In-depth details of the algorithm](https://blog.adammaus.com/2012/02/details-of-particle-swarm-optimization/ "In-depth details of Particle Swarm Optimization") is a nonconvex function and therefore has a nonconvx search space. Convexity is extremely important in optimization algorithms because it has nice properties involving gradients that can make optimization guaranteed. In a space like the Rastrigin function, particle swarm optimization is able to deal with the local minima and in many cases finds the global optimum.
+The Rastrigin function from the post  [In-depth details of the algorithm](https://blog.adammaus.com/2012/02/details-of-particle-swarm-optimization/ "In-depth details of Particle Swarm Optimization") is a nonconvex function and therefore has a nonconvex search space. Convexity is extremely important in optimization algorithms because it has nice properties involving gradients that can make optimization guaranteed. In a space like the Rastrigin function, particle swarm optimization is able to deal with the local minima and in many cases finds the global optimum.
 
 **Integer or Discontinuous Search Spaces**
 

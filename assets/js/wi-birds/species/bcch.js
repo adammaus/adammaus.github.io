@@ -5,7 +5,8 @@
  * open, looks around, then goes back for more or flies off. Sometimes caches
  * the seed in the bark. Clings to the suet cage or hangs under it and pecks.
  * Drinks at the bird bath and sometimes hops in for a bath. Hops on the
- * ground under the feeder for spilled seed. Roosts at night.
+ * ground under the feeder for spilled seed. Roosts at night. At dawn it
+ * sometimes joins a mob scolding the Great Horned Owl (events/mob.js).
  */
 (function () {
 	'use strict';
@@ -163,7 +164,97 @@
 		return true;
 	}
 
+	// ------------------------------------------------ mobbing the owl
+	// events/mob.js gives each chickadee c.mob: a seat on the low branch
+	// (x, face), the dive target when it's its turn, and chase when the
+	// owl leaves. c.scold shows the "dee" marks while it calls.
+
+	function scolding(on) {
+		return { run: function (c) { c.scold = on; return true; } };
+	}
+
+	// Up and over the owl's head to the far side, then back to the seat.
+	function dive(target) {
+		var sx, sy, mx, dur = 1;
+		return {
+			start: function (c) {
+				sx = c.x;
+				sy = c.y;
+				mx = target.x + (sx < target.x ? 20 : -20);
+				c.scold = true;
+			},
+			run: function (c, t) {
+				var p = Math.min(1, t / dur);
+				var out = p < 0.5;
+				var q = out ? p * 2 : (p - 0.5) * 2;
+				c.x = out ? sx + (mx - sx) * q : mx + (sx - mx) * q;
+				c.y = sy - 44 * Math.sin(Math.PI * p);
+				c.face = (out ? mx - sx : sx - mx) > 0 ? 1 : -1;
+				c.frame = Math.floor(t / 0.07) % 2 ? 'down' : 'up';
+				if (p >= 1) {
+					c.x = sx;
+					c.y = sy;
+					c.frame = 'perch';
+				}
+				return p >= 1;
+			}
+		};
+	}
+
+	function mob(c, api) {
+		var m = c.mob, s = m.ev;
+		var perchY = Y.branchTop(m.x - Y.OX);
+		if (m.done) {
+			// back to an ordinary day
+			c.mob = null;
+			c.scold = false;
+			c.crown = false;
+			c.summoned = m.wasSummoned;
+			decide(c, api);
+			return;
+		}
+		if (m.chase) {
+			// see the owl off, come back, and enjoy it for a moment
+			var x = Y.OX + rand(30, 60);
+			c.push(scolding(true),
+				api.fly(null, x, rand(5, 20), { frames: ['up', 'down'], speed: 130, undulate: { period: 0.45, flap: 0.55, amp: 3 }, tucked: 'hop_air' }),
+				api.fly(null, m.home, Y.branchTop(m.home - Y.OX)),
+				scolding(false), api.faceTo(1), api.pose('front', 0.4),
+				api.call(function (b) { b.crown = true; }), // who rules the roost
+				api.pose('front', 1.4), api.pose('blink', 0.12), api.pose('front', 1.2),
+				api.call(function (b) { b.crown = false; m.done = true; }));
+			return;
+		}
+		if (!m.settled) {
+			m.settled = true;
+			c.push(scolding(true), api.fly(null, m.x, perchY), api.faceTo(m.face));
+			return;
+		}
+		if (m.dive) {
+			var target = m.dive;
+			m.dive = null;
+			c.push(dive(target), api.faceTo(m.face));
+			return;
+		}
+		// a bout of scolding: dee-dee-dee with wing and tail flicks
+		c.push(scolding(true));
+		var n = Math.floor(rand(2, 5));
+		for (var i = 0; i < n; i++) c.push(api.pose('perch', rand(0.15, 0.3)), api.pose('hop_crouch', 0.1));
+		// now and then it hops a little closer, but not too close
+		var owlX = s.owl.x, gap = Math.abs(m.x - owlX);
+		if (s.level >= 3 && gap > 30 && chance(0.4)) {
+			var step = m.face * Math.floor(rand(3, 6));
+			m.x += step;
+			c.push(api.hop(step), api.faceTo(m.face));
+		}
+		c.push(scolding(false), api.pose(chance(0.3) ? (m.face > 0 ? 'look_r' : 'look_l') : 'perch', rand(0.2, 0.6)));
+	}
+
 	function decide(c, api) {
+		if (c.mob) {
+			mob(c, api);
+			return;
+		}
 		var kind = c.spot ? SPOTS[c.spot].kind : null;
 
 		if (c.onGround) {
@@ -232,8 +323,36 @@
 		if (!goBranch(c, api)) api.leave(c);
 	}
 
+	// The scold marks: little zigzag "dee" notes off the bill, more of them
+	// as the alarm rises.
+	function drawDees(ctx, c, n) {
+		var flick = Math.floor(c.t * 6);
+		for (var i = 0; i < n; i++) {
+			var x = Math.round(c.x + c.face * (9 + i * 4)), y = Math.round(c.y - 15 - ((i + flick) % 2));
+			ctx.fillStyle = i % 2 ? '#fae28c' : '#ffffff';
+			ctx.fillRect(x, y, 1, 1);
+			ctx.fillRect(x + 1, y - 1, 1, 1);
+			ctx.fillRect(x, y - 2, 1, 1);
+			ctx.fillRect(x + 1, y - 3, 1, 1);
+		}
+	}
+
+	// A tiny gold crown with a red jewel, on the head of the front-facing frame.
+	function drawCrown(ctx, c) {
+		var x = Math.round(c.x) - 2, y = Math.round(c.y) - 20;
+		ctx.fillStyle = '#f0c42e';
+		ctx.fillRect(x, y, 1, 1);
+		ctx.fillRect(x + 2, y, 1, 1);
+		ctx.fillRect(x + 4, y, 1, 1);
+		ctx.fillRect(x, y + 1, 5, 2);
+		ctx.fillStyle = '#c82828';
+		ctx.fillRect(x + 2, y + 1, 1, 1);
+	}
+
 	// Bathing birds sit in the water; a carried seed shows in the bill.
 	function drawExtra(ctx, c, box, api) {
+		if (c.scold && c.mob) drawDees(ctx, c, c.mob.ev.level);
+		if (c.crown && (c.frame === 'front' || c.frame === 'blink')) drawCrown(ctx, c);
 		if (c.frame === 'bathe_dip' || c.frame === 'bathe_flick') {
 			var bx = Y.BATH_X, rim = Y.BATH_RIM;
 			ctx.drawImage(api.scenery, bx - 18, Y.OY + rim + 1, 37, 6, bx - 18, rim + 1, 37, 6);

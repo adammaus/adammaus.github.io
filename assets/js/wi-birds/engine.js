@@ -355,9 +355,12 @@
 		pose: pose, faceTo: faceTo, call: call, wait: wait, fly: fly, hop: hop, walk: walk, climb: climb,
 		leave: leave, gone: gone, claim: claim, freeSpots: freeSpots, groupBusy: groupBusy,
 		isTaken: function (name) { return !!taken[name]; },
-		flush: flush, spawn: spawn, full: full, countOf: countOf, maxOf: maxOf,
+		flush: flush, spawn: spawn,
+		// nobody new shows up for a while (events still spawn their own cast)
+		calm: function (secs) { calmFor = Math.max(calmFor, secs); }, full: full, countOf: countOf, maxOf: maxOf,
 		particle: function (p) { particles.push(p); },
 		critters: function () { return critters; },
+		species: function (code) { return species[code] && loaded(species[code]) ? species[code] : null; },
 		scenery: null // the drawn yard, for critters that tuck behind parts of it
 	};
 	WIB.api = api;

@@ -264,6 +264,9 @@
 		kit: 'flier',
 		flight: {
 			frames: ['up', 'down'],
+			// bouncy: a few flaps, then a short sink with wings tucked
+			tucked: 'hop_air',
+			undulate: { period: 0.45, flap: 0.55, amp: 3 },
 			glide: 'glide',
 			landFrame: function (kind) {
 				return kind === 'cling' || kind === 'trunk' ? 'cling' : kind === 'hang' ? 'hang' : 'perch';

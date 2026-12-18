@@ -141,7 +141,8 @@
 	}
 
 	// Fly to a spot (claiming it) or to a point, in short bounding bursts.
-	// opts: { frames: [up, down], glide, speed, landFrame(kind) }
+	// opts: { frames: [up, down], glide, speed, landFrame(kind),
+	//         tucked, undulate: { period, flap, amp } for bounding flight }
 	function fly(spotName, x, y, opts) {
 		var sx, sy, tx, ty, dur, arc;
 		return {
@@ -167,11 +168,24 @@
 			run: function (c, t) {
 				var p = Math.min(1, t / dur);
 				var e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
-				var bounce = Math.sin(p * Math.PI * 5) * 2 * (1 - p);
 				var wings = opts.frames || ['up', 'down'];
+				var flapping = true;
+				var bounce;
+				var u = opts.undulate;
+				if (u) {
+					// bounding flight: rise on a burst of flaps, then sink with wings tucked
+					var ph = (t % u.period) / u.period, f = u.flap;
+					bounce = ph < f ? u.amp - 2 * u.amp * (ph / f) : -u.amp + 2 * u.amp * Math.pow((ph - f) / (1 - f), 2);
+					bounce *= Math.min(1, p * 5, (1 - p) * 5); // ease in and out near the ends
+					flapping = ph < f;
+				} else {
+					bounce = Math.sin(p * Math.PI * 5) * 2 * (1 - p);
+				}
 				c.x = sx + (tx - sx) * e;
 				c.y = sy + (ty - sy) * e - Math.sin(Math.PI * p) * arc + bounce;
-				c.frame = p > 0.82 && spotName && opts.glide ? opts.glide : wings[Math.floor(t / 0.07) % wings.length];
+				if (p > 0.82 && spotName && opts.glide) c.frame = opts.glide;
+				else if (!flapping && opts.tucked) c.frame = opts.tucked;
+				else c.frame = wings[Math.floor(t / 0.07) % wings.length];
 				if (p >= 1) {
 					c.x = tx;
 					c.y = ty;

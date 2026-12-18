@@ -19,8 +19,8 @@
 
 	// Tip of the bill, in sprite pixels, for frames that can carry a seed.
 	var BEAK = {
-		perch: [19, 9], hop_crouch: [19, 11], hop_air: [18, 7], peck: [19, 13],
-		glide: [18, 7], up: [19, 9], down: [19, 9]
+		perch: [23, 10], hop_crouch: [23, 12], hop_air: [22, 8], peck: [23, 14],
+		glide: [22, 8], up: [23, 10], down: [23, 10]
 	};
 
 	function lookAround(api) {
@@ -377,20 +377,21 @@
 		name: 'Black-capped Chickadee',
 		url: 'https://www.inaturalist.org/taxa/144815-Poecile-atricapillus',
 		sheet: 'bcch.png',
-		size: 20,
+		// 24 wide: side views have room for the long tail on the left
+		w: 24, h: 20,
 		// frames in the sprite sheet, left to right
 		frames: ['front', 'blink', 'look_l', 'look_r', 'puff', 'perch', 'hop_crouch', 'hop_air',
 			'peck', 'hammer', 'hang', 'cling', 'cling_peck', 'cling_seed', 'glide', 'up', 'down',
 			'hang_peck', 'sip', 'bathe_dip', 'bathe_flick', 'dip'],
 		// where each frame touches its perch, in sprite pixels
 		anchor: {
-			front: [10, 20], blink: [10, 20], look_l: [10, 20], look_r: [10, 20], puff: [10, 20],
-			perch: [11, 20], hop_crouch: [11, 20], hop_air: [11, 20], peck: [11, 20], hammer: [11, 20],
-			glide: [12, 20], up: [10, 19], down: [10, 19],
-			hang: [11, 1], hang_peck: [11, 1],
-			dip: [11, 20], sip: [11, 20],
-			bathe_dip: [10, 17], bathe_flick: [10, 18], // sitting in the water
-			cling: [15, 15], cling_peck: [15, 15], cling_seed: [15, 15]
+			front: [12, 20], blink: [12, 20], look_l: [12, 20], look_r: [12, 20], puff: [12, 20],
+			perch: [15, 20], hop_crouch: [15, 20], hop_air: [15, 20], peck: [15, 20], hammer: [15, 20],
+			glide: [16, 20], up: [14, 19], down: [14, 19],
+			hang: [15, 1], hang_peck: [15, 1],
+			dip: [15, 20], sip: [15, 20],
+			bathe_dip: [14, 17], bathe_flick: [14, 18], // sitting in the water
+			cling: [19, 15], cling_peck: [19, 15], cling_seed: [19, 15]
 		},
 		kit: 'flier',
 		flight: {

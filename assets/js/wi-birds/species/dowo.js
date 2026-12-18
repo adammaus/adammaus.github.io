@@ -62,7 +62,7 @@
 
 	function atSuet(c, api) {
 		// its feet sit further back than a chickadee's: shuffle up to the cage
-		c.push(api.call(function (b) { b.x = SPOTS.cling.x + 2; }));
+		c.push(api.call(function (b) { b.x = SPOTS[b.spot].x + 2 * b.face; }));
 		var n = Math.floor(rand(4, 9));
 		for (var i = 0; i < n; i++) {
 			c.push(api.pose('cling', rand(0.2, 0.5)), api.pose('cling_back', 0.1), api.pose('cling_tap', 0.1),
@@ -70,6 +70,20 @@
 		}
 		if (chance(0.3)) c.push(api.pose('blink', 0.12));
 		c.push(api.pose('cling', rand(0.3, 0.6)));
+	}
+
+	// on top of the cage, hammering down through the bars
+	function onSuetTop(c, api) {
+		c.face = chance(0.5) ? 1 : -1;
+		var n = Math.floor(rand(4, 8));
+		for (var i = 0; i < n; i++) {
+			c.push(api.pose('perch', rand(0.2, 0.5)), api.pose('perch_peck', 0.1), chips(api, 1, ['#d9c27a', '#c9ad5c']));
+		}
+		c.push(api.pose('perch', rand(0.3, 0.6)));
+	}
+
+	function suetSpots(api) {
+		return api.freeSpots(function (s) { return s.kind === 'cling' || s.kind === 'top'; });
 	}
 
 	function onBranch(c, api) {
@@ -85,7 +99,8 @@
 		if (!kind) {
 			// just arrived: usually the trunk, else the suet
 			if (!api.isTaken('trunk') && chance(0.7)) { c.push(api.fly('trunk')); return; }
-			if (!api.isTaken('cling')) { c.push(api.fly('cling')); return; }
+			var suet = suetSpots(api);
+			if (suet.length) { c.push(api.fly(pick(suet))); return; }
 			if (!api.isTaken('trunk')) { c.push(api.fly('trunk')); return; }
 			api.leave(c);
 			return;
@@ -95,6 +110,7 @@
 			c.busy = true;
 			if (kind === 'trunk') onTrunk(c, api);
 			else if (kind === 'cling') atSuet(c, api);
+			else if (kind === 'top') onSuetTop(c, api);
 			else onBranch(c, api);
 			return;
 		}
@@ -105,7 +121,7 @@
 		if (c.visits > 0) {
 			var options = [];
 			if (kind !== 'trunk' && !api.isTaken('trunk')) options.push('trunk');
-			if (kind !== 'cling' && !api.isTaken('cling')) options.push('cling');
+			if (kind !== 'cling' && kind !== 'top') { var s2 = suetSpots(api); if (s2.length) options.push(pick(s2)); }
 			var branches = api.freeSpots(function (s) { return s.kind === 'branch'; });
 			if (kind !== 'branch' && branches.length && chance(0.4)) options.push(pick(branches));
 			if (options.length) { c.push(api.fly(pick(options))); return; }
@@ -134,7 +150,7 @@
 			undulate: { period: 0.6, flap: 0.45, amp: 4 },
 			glide: 'bound',
 			speed: 110,
-			landFrame: function (kind) { return kind === 'branch' ? 'perch' : 'cling'; }
+			landFrame: function (kind) { return kind === 'branch' || kind === 'top' ? 'perch' : 'cling'; }
 		},
 		// year-round, dawn to dusk, and not too often
 		when: { times: ['dawn', 'day', 'dusk'], weight: 0.4, max: 1 },

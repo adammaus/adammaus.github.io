@@ -49,6 +49,8 @@
 		tray1: { x: OX + 145, y: TRAY_Y, kind: 'tray', group: 'feeder' },
 		cling: { x: OX + 152, y: 94, kind: 'cling', group: 'suet', faceRight: true },
 		hang: { x: OX + 164, y: 101, kind: 'hang', group: 'suet' },
+		clingR: { x: OX + 176, y: 94, kind: 'cling', group: 'suet', faceLeft: true },
+		suetTop: { x: OX + 170, y: 71, kind: 'top', group: 'suet' },
 		branch0: { x: OX + 182, y: branchTop(182), kind: 'branch' },
 		branch1: { x: OX + 203, y: branchTop(203), kind: 'branch' },
 		branch2: { x: OX + 226, y: branchTop(226), kind: 'branch' },

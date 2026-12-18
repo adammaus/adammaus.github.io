@@ -45,7 +45,7 @@
 
 	function crumb(api, dx, dy) {
 		return api.call(function (c) {
-			api.particle({ x: c.x + rand(dx[0], dx[1]), y: c.y + rand(dy[0], dy[1]), vx: 0, vy: 0, color: '#d6be6e', floor: Y.GROUND - 1, life: 3 });
+			api.particle({ x: c.x + c.face * rand(dx[0], dx[1]), y: c.y + rand(dy[0], dy[1]), vx: 0, vy: 0, color: '#d6be6e', floor: Y.GROUND - 1, life: 3 });
 		});
 	}
 
@@ -67,6 +67,7 @@
 		}
 		api.freeSpots(function (s) { return s.kind === 'cling'; }).forEach(function (k) { options.push([k, Y.isWinter() ? 2 : 1]); });
 		api.freeSpots(function (s) { return s.kind === 'hang'; }).forEach(function (k) { options.push([k, 1]); });
+		api.freeSpots(function (s) { return s.kind === 'top'; }).forEach(function (k) { options.push([k, 1]); });
 		if (!options.length) return false;
 		var total = options.reduce(function (s, o) { return s + o[1]; }, 0);
 		var r = Math.random() * total;
@@ -97,6 +98,14 @@
 			for (var j = 0; j < pecks; j++) {
 				c.push(api.pose('cling', rand(0.2, 0.6)), api.pose('cling_peck', 0.14), crumb(api, [1, 5], [-9, -3]));
 			}
+		} else if (kind === 'top') {
+			// standing on top of the cage, pecking down through the bars
+			c.push(api.faceTo(pick([-1, 1])));
+			var jabs = Math.floor(rand(3, 8));
+			for (var t = 0; t < jabs; t++) {
+				c.push(api.pose('perch', rand(0.2, 0.6)), api.pose('peck', 0.14), crumb(api, [3, 6], [1, 3]));
+			}
+			c.push(api.pose('perch', rand(0.3, 0.6)));
 		} else {
 			var bites = Math.floor(rand(3, 7));
 			for (var k = 0; k < bites; k++) {
@@ -175,7 +184,7 @@
 			return;
 		}
 
-		if (kind === 'tray' || kind === 'cling' || kind === 'hang') {
+		if (kind === 'tray' || kind === 'cling' || kind === 'hang' || kind === 'top') {
 			// done at the feeder: off to a branch (or straight to the trunk to cache)
 			if (c.seed && chance(0.2) && !api.isTaken('trunk')) {
 				c.push(api.fly('trunk'), api.climb(-rand(3, 9), ['cling', 'cling_peck']), api.pose('cling', 0.3),

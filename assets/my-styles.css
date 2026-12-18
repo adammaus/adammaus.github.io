@@ -101,3 +101,57 @@
 .birdfeeder-toggle:focus-visible {
 	border-color: #828282;
 }
+
+.birdfeeder-view {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px 16px;
+	align-items: center;
+	justify-content: center;
+	margin-top: 10px;
+}
+
+.birdfeeder-view[hidden] {
+	display: none;
+}
+
+.birdfeeder-group {
+	display: inline-flex;
+}
+
+.birdfeeder-view button {
+	padding: 3px 10px;
+	border: 1px solid #ccc;
+	background: #fff;
+	color: #424242;
+	font-size: 13px;
+	cursor: pointer;
+}
+
+.birdfeeder-group button + button {
+	border-left: none;
+}
+
+.birdfeeder-group button:first-child {
+	border-radius: 12px 0 0 12px;
+}
+
+.birdfeeder-group button:last-child {
+	border-radius: 0 12px 12px 0;
+}
+
+.birdfeeder-now {
+	border-radius: 12px;
+}
+
+.birdfeeder-view button[aria-pressed="true"] {
+	background: #424242;
+	border-color: #424242;
+	color: #fff;
+}
+
+.birdfeeder-view button:hover,
+.birdfeeder-view button:focus-visible {
+	border-color: #828282;
+}
+

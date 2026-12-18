@@ -10,6 +10,21 @@ permalink: /wi-birds/
 		<button type="button" id="birdfeeder-toggle" class="birdfeeder-toggle" hidden>Pause</button>
 		<span id="birdfeeder-hint" class="birdfeeder-note">Hover a bird for its name, click it for iNaturalist.</span>
 	</div>
+	<div id="birdfeeder-view" class="birdfeeder-view" hidden>
+		<div class="birdfeeder-group" role="group" aria-label="Season">
+			<button type="button" data-season="spring">Spring</button>
+			<button type="button" data-season="summer">Summer</button>
+			<button type="button" data-season="fall">Fall</button>
+			<button type="button" data-season="winter">Winter</button>
+		</div>
+		<div class="birdfeeder-group" role="group" aria-label="Time of day">
+			<button type="button" data-time="dawn">Dawn</button>
+			<button type="button" data-time="day">Day</button>
+			<button type="button" data-time="dusk">Dusk</button>
+			<button type="button" data-time="night">Night</button>
+		</div>
+		<button type="button" class="birdfeeder-now">Now</button>
+	</div>
 	<div id="birdfeeder-tip" class="birdfeeder-tip" role="tooltip" hidden></div>
 </div>
 

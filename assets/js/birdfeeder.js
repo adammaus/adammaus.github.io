@@ -27,6 +27,7 @@
 	var toggle = document.getElementById('birdfeeder-toggle');
 	var tip = document.getElementById('birdfeeder-tip');
 	var hint = document.getElementById('birdfeeder-hint');
+	var viewBar = document.getElementById('birdfeeder-view');
 	if (!canvas || !toggle || !tip || !SPRITE_URL) return;
 
 	var noHover = window.matchMedia('(hover: none)');
@@ -43,7 +44,8 @@
 
 	// Frames in the sprite sheet, left to right, 30 x 30 each.
 	var FRAMES = ['front', 'blink', 'look_l', 'look_r', 'puff', 'perch', 'hop_crouch', 'hop_air',
-		'peck', 'hammer', 'hang', 'cling', 'cling_peck', 'cling_seed', 'glide', 'up', 'down'];
+		'peck', 'hammer', 'hang', 'cling', 'cling_peck', 'cling_seed', 'glide', 'up', 'down',
+		'hang_peck', 'sip', 'bathe_dip', 'bathe_flick', 'dip'];
 	var FS = 30;
 
 	// Where each frame touches its perch, in sprite pixels.
@@ -51,7 +53,9 @@
 		front: [15, 30], blink: [15, 30], look_l: [15, 30], look_r: [15, 30], puff: [15, 30],
 		perch: [16, 30], hop_crouch: [16, 30], hop_air: [16, 30], peck: [16, 30], hammer: [17, 30],
 		glide: [18, 30], up: [15, 28], down: [15, 28],
-		hang: [17, 1],
+		hang: [17, 1], hang_peck: [17, 1],
+		dip: [16, 30], sip: [16, 30],
+		bathe_dip: [15, 25], bathe_flick: [15, 27], // sitting in the water
 		cling: [22, 22], cling_peck: [22, 22], cling_seed: [22, 22]
 	};
 
@@ -66,6 +70,7 @@
 	var GROUND = 128;
 	var TRAY_Y = 59;
 	var BRANCH_Y = 44;
+	var BATH_X = 44, BATH_RIM = 100;
 
 	// Places a bird can be. kind decides which frames it uses there.
 	var SPOTS = {
@@ -76,13 +81,39 @@
 		branch0: { x: OX + 182, y: BRANCH_Y, kind: 'branch' },
 		branch1: { x: OX + 203, y: BRANCH_Y, kind: 'branch' },
 		branch2: { x: OX + 226, y: BRANCH_Y, kind: 'branch' },
-		trunk: { x: OX + 254, y: 84, kind: 'trunk' }
+		trunk: { x: OX + 254, y: 84, kind: 'trunk' },
+		bathRim: { x: 30, y: BATH_RIM, kind: 'rim', group: 'bath' },
+		bathIn: { x: 44, y: BATH_RIM, kind: 'bath', group: 'bath' }
 	};
 
-	function isWinter() {
-		var m = new Date().getMonth();
-		return m === 11 || m === 0 || m === 1;
+	// The yard follows the visitor's date and clock unless they pick a
+	// season or time of day with the buttons under the scene.
+	var view = { season: null, time: null };
+
+	function seasonNow() {
+		return ['winter', 'winter', 'spring', 'spring', 'spring', 'summer', 'summer', 'summer',
+			'fall', 'fall', 'fall', 'winter'][new Date().getMonth()];
 	}
+	function season() { return view.season || seasonNow(); }
+	function isWinter() { return season() === 'winter'; }
+
+	// Rough sunrise and sunset for southern Wisconsin from the day of the
+	// year, on the visitor's own clock (an hour later during daylight time).
+	function timeNow() {
+		var d = new Date();
+		var doy = (d - new Date(d.getFullYear(), 0, 0)) / 864e5;
+		var dayLength = 12 + 3.2 * Math.sin(2 * Math.PI * (doy - 80) / 365.25);
+		var jan = new Date(d.getFullYear(), 0, 1).getTimezoneOffset();
+		var jul = new Date(d.getFullYear(), 6, 1).getTimezoneOffset();
+		var noon = 12 + (d.getTimezoneOffset() < Math.max(jan, jul) ? 1 : 0);
+		var h = d.getHours() + d.getMinutes() / 60;
+		var rise = noon - dayLength / 2, set = noon + dayLength / 2;
+		if (Math.abs(h - rise) < 0.5) return 'dawn';
+		if (Math.abs(h - set) < 0.5) return 'dusk';
+		return h > rise && h < set ? 'day' : 'night';
+	}
+	function timeOfDay() { return view.time || timeNow(); }
+	function isNight() { return timeOfDay() === 'night'; }
 
 	// What the oak looks like this month (Wisconsin timing). Oaks hold on to
 	// some dead brown leaves all winter, so winter keeps a few.
@@ -97,6 +128,7 @@
 		lateFall: { density: 0.3, colors: ['#8a5a2b', '#7a4a26', '#a0703a'] }
 	};
 	function foliage() {
+		if (view.season) return { spring: 'spring', summer: 'summer', fall: 'fall', winter: 'winter' }[view.season];
 		var m = new Date().getMonth();
 		return ['winter', 'winter', 'bare', 'buds', 'spring', 'summer', 'summer', 'summer',
 			'earlyFall', 'fall', 'lateFall', 'winter'][m];
@@ -107,11 +139,146 @@
 		return f === 'fall' ? 0.5 : f === 'lateFall' ? 0.2 : f === 'earlyFall' ? 0.05 : 0;
 	}
 
-	function drawScenery(c) {
-		function R(x0, y0, x1, y1, color) {
+	// Sky bands (top to horizon), the far-off backdrop, and a wash over the
+	// yard for each time of day.
+	var SKY = {
+		day: { bands: ['#8cc4ea', '#9ccdee', '#acd6f1', '#bddff4', '#cde7f6'], far: '#a9bccb', near: '#9cb2c2', tint: null },
+		dawn: { bands: ['#7f8fc6', '#a59ac6', '#d9a6b8', '#f2b8a4', '#f8cf9c'], far: '#a493ab', near: '#94849d', tint: 'rgba(255, 160, 110, 0.1)' },
+		dusk: { bands: ['#5f6fae', '#9a7fb3', '#d88fa0', '#f0a58a', '#f6c487'], far: '#8f7d9a', near: '#7f6e8c', tint: 'rgba(240, 120, 110, 0.14)' },
+		night: { bands: ['#0c1428', '#111b33', '#16213d', '#1b2847', '#213052'], far: '#2a3552', near: '#232d48', tint: 'rgba(14, 22, 52, 0.55)' }
+	};
+
+	function painter(c) {
+		return function (x0, y0, x1, y1, color) {
 			c.fillStyle = color;
 			c.fillRect(x0, y0, x1 - x0 + 1, y1 - y0 + 1);
+		};
+	}
+
+	function drawScenery(c) {
+		var time = timeOfDay();
+		var look = SKY[time];
+		var R = painter(c);
+		c.clearRect(0, 0, W, H);
+
+		// sky in flat bands with a dithered seam, the pixel-art way
+		var horizon = OY + GROUND;
+		var bandH = horizon / look.bands.length;
+		for (var y = 0; y < H; y++) {
+			var band = Math.min(look.bands.length - 1, Math.floor(y / bandH));
+			var into = y - band * bandH;
+			for (var x = 0; x < W; x += 1) {
+				var b = band;
+				if (band > 0 && into < 2 && (x + y) % 2 === 0) b = band - 1;
+				R(x, y, x, y, look.bands[b]);
+			}
 		}
+		if (time === 'night') drawNightSky(R);
+
+		c.save();
+		c.translate(0, OY);
+		drawBackdrop(R, look, time);
+		c.restore();
+
+		// the yard on its own layer, washed with the light of the hour
+		var layer = document.createElement('canvas');
+		layer.width = W;
+		layer.height = H;
+		var lc = layer.getContext('2d');
+		drawYard(lc);
+		if (look.tint) {
+			lc.globalCompositeOperation = 'source-atop';
+			lc.fillStyle = look.tint;
+			lc.fillRect(0, 0, W, H);
+		}
+		c.drawImage(layer, 0, 0);
+	}
+
+	function drawNightSky(R) {
+		// stars, fixed in place
+		for (var i = 0; i < 70; i++) {
+			var h = (i * 2654435761) >>> 0;
+			var x = h % W, y = (h >>> 12) % 120;
+			R(x, y, x, y, i % 5 === 0 ? '#ffffff' : '#9fb0d8');
+		}
+		// the moon in its real phase
+		var age = ((Date.now() - Date.UTC(2000, 0, 6, 18, 14)) / 864e5) % 29.530588;
+		var k = Math.cos(2 * Math.PI * age / 29.530588);
+		var waxing = age < 29.530588 / 2;
+		var mx = 64, my = 26, r = 6;
+		for (var dy = -r; dy <= r; dy++) {
+			for (var dx = -r; dx <= r; dx++) {
+				if (dx * dx + dy * dy > r * r + 2) continue;
+				var nx = dx / r, edge = k * Math.sqrt(Math.max(0, 1 - (dy / r) * (dy / r)));
+				var lit = waxing ? nx > edge : nx < -edge;
+				R(mx + dx, my + dy, mx + dx, my + dy, lit ? ((dx * 3 + dy * 5) % 7 === 0 ? '#d9d6c4' : '#f3f0dc') : '#26314f');
+			}
+		}
+	}
+
+	// A neighbor's house and trees, far off and flat, sitting on the horizon.
+	// Yard coordinates.
+	function drawBackdrop(R, look, time) {
+		var g = GROUND;
+		var winter = isWinter();
+		var SNOW = time === 'night' ? '#7f8db0' : time === 'day' ? '#f4f7fa' : '#e9dde4';
+		var x, y;
+
+		// spruces
+		[[14, 40], [32, 30], [214, 34], [228, 26]].forEach(function (sp) {
+			var cx = sp[0], tall = sp[1];
+			for (y = 0; y < tall; y++) {
+				var w = Math.floor(y * 0.28) + (y % 6 < 3 ? 0 : 1);
+				R(cx - w, g - tall + y, cx + w, g - tall + y, look.near);
+			}
+		});
+
+		// round leafy trees, bare in winter
+		[[160, 22, 10], [186, 18, 8]].forEach(function (t) {
+			var cx = t[0], trunk = t[1], r = t[2];
+			R(cx - 1, g - trunk, cx + 1, g, look.near);
+			if (winter) {
+				line(R, cx, g - trunk, cx - 7, g - trunk - r - 4, look.near);
+				line(R, cx, g - trunk, cx + 6, g - trunk - r - 5, look.near);
+				line(R, cx, g - trunk + 3, cx + 9, g - trunk - 3, look.near);
+				return;
+			}
+			for (var dy = -r; dy <= r; dy++) {
+				var w = Math.round(Math.sqrt(r * r - dy * dy) * 1.15);
+				R(cx - w, g - trunk - r + dy, cx + w, g - trunk - r + dy, look.near);
+			}
+		});
+
+		// the house: gable roof, chimney, two windows and a door
+		var L = 80, Rt = 140, top = g - 28, peak = g - 48;
+		R(L, top, Rt, g - 1, look.far);
+		for (y = peak; y < top; y++) {
+			var half = Math.round((y - peak) * 1.6) + 2;
+			R(110 - half, y, 110 + half, y, look.near);
+		}
+		R(L - 3, top, Rt + 3, top + 1, look.near);
+		R(127, peak + 2, 132, peak + 12, look.near);
+		if (winter) {
+			for (y = peak; y < top; y++) {
+				var hw = Math.round((y - peak) * 1.6) + 2;
+				R(110 - hw, y, 110 - hw, y, SNOW);
+				R(110 + hw, y, 110 + hw, y, SNOW);
+			}
+			R(127, peak + 1, 132, peak + 1, SNOW);
+		}
+		var lit = time === 'night' || time === 'dusk';
+		var win = function (wx, on) {
+			R(wx, top + 7, wx + 7, top + 14, on ? '#f2cf6b' : look.near);
+			R(wx + 3, top + 7, wx + 4, top + 14, on ? '#d9a94a' : look.far);
+		};
+		win(88, lit);
+		win(124, time === 'night');
+		R(105, g - 15, 114, g - 1, look.near);
+		if (lit) R(107, g - 13, 112, g - 11, '#f2cf6b');
+	}
+
+	function drawYard(c) {
+		var R = painter(c);
 		var x, y, i;
 		var winter = isWinter();
 		c.save();
@@ -190,8 +357,8 @@
 
 	// A stone bird bath at the left of the yard.
 	function drawBirdBath(R, winter) {
-		var cx = 44;
-		var rim = 100;
+		var cx = BATH_X;
+		var rim = BATH_RIM;
 		var x, y;
 		// basin: wide rim, bowl narrowing underneath
 		R(cx - 18, rim, cx + 18, rim + 1, '#bdbab1');
@@ -202,9 +369,10 @@
 			R(cx + hw - 2, y, cx + hw, y, '#8f8c84');
 		}
 		// water
-		R(cx - 16, rim, cx + 16, rim, winter ? '#cfe3ea' : '#5fa8d8');
-		R(cx - 9, rim, cx - 6, rim, winter ? '#eef6f8' : '#a9dcf5');
-		R(cx + 5, rim, cx + 7, rim, winter ? '#eef6f8' : '#a9dcf5');
+		// heated, so the water stays open all winter
+		R(cx - 16, rim, cx + 16, rim, '#5fa8d8');
+		R(cx - 9, rim, cx - 6, rim, '#a9dcf5');
+		R(cx + 5, rim, cx + 7, rim, '#a9dcf5');
 		// pedestal, a little wider in the middle
 		for (y = rim + 7; y < GROUND - 3; y++) {
 			var w = 3 + (y > rim + 12 && y < GROUND - 8 ? 1 : 0);
@@ -215,8 +383,17 @@
 		R(cx - 9, GROUND - 3, cx + 9, GROUND - 1, '#a9a69d');
 		R(cx + 6, GROUND - 3, cx + 9, GROUND - 1, '#8f8c84');
 		R(cx - 9, GROUND - 3, cx + 9, GROUND - 3, '#bdbab1');
+		// the heater's cord, down the pedestal and off through the grass
+		var CORD = '#2b2b2e';
+		R(cx + 2, rim + 6, cx + 5, rim + 6, CORD);
+		R(cx + 5, rim + 6, cx + 5, GROUND - 4, CORD);
+		R(cx + 6, GROUND - 4, cx + 10, GROUND - 4, CORD);
+		R(cx + 10, GROUND - 3, cx + 10, GROUND, CORD);
+		R(cx + 11, GROUND, cx + 17, GROUND, CORD);
 		if (winter) {
-			for (x = cx - 18; x <= cx + 18; x += 2) R(x, rim - 1, x + 1, rim - 1, '#f4f7fa');
+			// snow only on the outer lip: the heater melts the rest
+			R(cx - 18, rim - 1, cx - 17, rim - 1, '#f4f7fa');
+			R(cx + 17, rim - 1, cx + 18, rim - 1, '#f4f7fa');
 			R(cx - 9, GROUND - 4, cx + 9, GROUND - 4, '#f4f7fa');
 		}
 	}
@@ -550,7 +727,46 @@
 				b.push(pose('cling', rand(0.2, 0.6)), pose('cling_peck', 0.14), call(crumb));
 			}
 		} else {
-			b.push(pose('hang', rand(2, 4.5)));
+			var bites = Math.floor(rand(3, 7));
+			for (var k = 0; k < bites; k++) {
+				b.push(pose('hang', rand(0.3, 0.9)), pose('hang_peck', 0.16), call(function (bb) {
+					particles.push({ x: bb.x + rand(4, 10), y: bb.y + rand(2, 8), vx: 0, vy: 0, color: '#d6be6e', floor: GROUND - 1, life: 3 });
+				}));
+			}
+			b.push(pose('hang', rand(0.3, 0.8)));
+		}
+		return true;
+	}
+
+	function splash(n) {
+		return call(function (b) {
+			for (var i = 0; i < n; i++) {
+				particles.push({
+					x: b.x + rand(-12, 12), y: BATH_RIM - rand(1, 4), vx: rand(-25, 25), vy: rand(-45, -20),
+					color: chance(0.5) ? '#7fc0ea' : '#bfe4f7', floor: GROUND - 1, life: rand(0.4, 0.7)
+				});
+			}
+		});
+	}
+
+	// Drink from the rim: dip, then tip the head back to swallow. Sometimes
+	// hop in for a bath: belly down, wings flicking, then a fluffy shake.
+	function goBath(b) {
+		if (groupBusy('bath', b) || taken.bathRim) return false;
+		b.push(fly('bathRim'), faceTo(1), pose('perch', rand(0.3, 0.6)));
+		var sips = Math.floor(rand(2, 5));
+		for (var i = 0; i < sips; i++) {
+			b.push(pose('dip', 0.35), splash(1), pose('sip', rand(0.4, 0.7)), pose('perch', rand(0.2, 0.5)));
+		}
+		if (chance(0.55)) {
+			b.push(call(function (bb) { claim(bb, 'bathIn'); }), hop(BATH_X - 30));
+			var dunks = Math.floor(rand(4, 9));
+			for (var j = 0; j < dunks; j++) {
+				b.push(pose('bathe_dip', rand(0.18, 0.32)), splash(2), pose('bathe_flick', 0.16), splash(3));
+			}
+			b.push(pose('bathe_dip', 0.3), call(function (bb) { claim(bb, 'bathRim'); }), faceTo(-1), hop(30 - BATH_X), faceTo(1),
+				pose('puff', 0.25), splash(4), pose('front', 0.15), pose('puff', 0.25), splash(3),
+				pose('blink', 0.12), pose('puff', rand(0.6, 1.2)), pose('perch', 0.2));
 		}
 		return true;
 	}
@@ -572,6 +788,18 @@
 
 	function decide(b) {
 		var kind = b.spot ? SPOTS[b.spot].kind : null;
+
+		if (isNight()) {
+			// chickadees roost for the night
+			leave(b);
+			return;
+		}
+
+		if (kind === 'rim' || kind === 'bath') {
+			if (b.visits > 0 && chance(0.5) && goFeed(b)) return;
+			if (!goBranch(b)) leave(b);
+			return;
+		}
 
 		if (!kind) {
 			// just arrived from off-screen
@@ -608,6 +836,10 @@
 				b.push.apply(b, lookAround(b));
 				return;
 			}
+			if (!b.bathed && chance(0.2) && goBath(b)) {
+				b.bathed = true;
+				return;
+			}
 			if (b.visits > 0 && chance(0.75)) {
 				if (goFeed(b)) return;
 				b.push.apply(b, lookAround(b));
@@ -627,7 +859,15 @@
 	var scenery = document.createElement('canvas');
 	scenery.width = W;
 	scenery.height = H;
-	drawScenery(scenery.getContext('2d'));
+	var drawnKey = '';
+	function sceneryKey() { return season() + foliage() + timeOfDay(); }
+	function rebuildScenery() {
+		drawnKey = sceneryKey();
+		drawScenery(scenery.getContext('2d'));
+		particles = particles.filter(function (p) { return !p.leaf; });
+		updateViewButtons();
+	}
+	rebuildScenery();
 	var sheet = new Image();
 	var sheetAlpha = null;
 
@@ -662,6 +902,15 @@
 			ctx.drawImage(sheet, i * FS, 0, FS, FS, box.x, box.y, FS, FS);
 		}
 		ctx.restore();
+		if (b.frame === 'bathe_dip' || b.frame === 'bathe_flick') {
+			// the basin's front edge and the water line hide the lower body
+			ctx.drawImage(scenery, BATH_X - 18, OY + BATH_RIM + 1, 37, 6, BATH_X - 18, BATH_RIM + 1, 37, 6);
+			ctx.fillStyle = '#5fa8d8';
+			ctx.fillRect(BATH_X - 16, BATH_RIM, 33, 1);
+			ctx.fillRect(Math.round(b.x) - 9, BATH_RIM - 1, 19, 1);
+			ctx.fillStyle = '#a9dcf5';
+			ctx.fillRect(Math.round(b.x) - 6 + (Math.floor(b.t * 8) % 3), BATH_RIM - 1, 2, 1);
+		}
 		var beak = BEAK[b.frame];
 		if (b.seed && beak) {
 			var bx = b.face > 0 ? box.x + beak[0] : box.x + FS - 1 - beak[0];
@@ -679,8 +928,10 @@
 		ctx.translate(0, OY);
 		for (var i = 0; i < particles.length; i++) {
 			var p = particles[i];
+			ctx.globalAlpha = p.steam ? Math.max(0, Math.min(1, p.life / 1.5)) * 0.8 : 1;
 			ctx.fillStyle = p.color;
 			ctx.fillRect(Math.round(p.x), Math.round(p.y), p.w || 1, 1);
+			ctx.globalAlpha = 1;
 		}
 		for (var j = 0; j < birds.length; j++) drawBird(birds[j]);
 		ctx.restore();
@@ -691,15 +942,22 @@
 	var running = false;
 	var last = 0;
 	var nextSpawn = 1.5;
+	var sinceClock = 0;
 
 	function step(now) {
 		if (!running) return;
 		var dt = Math.min(0.1, (now - last) / 1000 || 0);
 		last = now;
 
+		sinceClock += dt;
+		if (sinceClock > 30) {
+			sinceClock = 0;
+			if (sceneryKey() !== drawnKey) rebuildScenery();
+		}
+
 		nextSpawn -= dt;
 		if (nextSpawn <= 0) {
-			if (birds.length < 3) birds.push(new Bird());
+			if (birds.length < 3 && !isNight()) birds.push(new Bird());
 			nextSpawn = rand(10, 40);
 		}
 
@@ -715,7 +973,22 @@
 			});
 		}
 
+		if (isWinter() && Math.random() < 2 * dt) {
+			// steam off the heated bath
+			particles.push({
+				x: BATH_X + rand(-14, 14), y: BATH_RIM - 1, vx: rand(-2, 2), vy: -rand(3, 6), steam: true,
+				t: rand(0, 6), color: '#ffffff', floor: GROUND, life: rand(2, 3.2)
+			});
+		}
+
 		particles.forEach(function (p) {
+			if (p.steam) {
+				p.t += dt;
+				p.x += (p.vx + Math.sin(p.t * 1.7) * 3) * dt;
+				p.y += p.vy * dt;
+				p.life -= dt;
+				return;
+			}
 			if (p.leaf) {
 				// flutter side to side on the way down, then rest on the grass
 				if (p.y < p.floor) {
@@ -739,13 +1012,15 @@
 	}
 
 	function stillLife() {
-		// For reduced motion: one chickadee on the tray, one on the branch.
+		// For reduced motion: one chickadee on the tray, one on the branch
+		// (none at night).
 		birds = [];
+		particles = [];
 		var a = new Bird();
 		a.x = SPOTS.tray0.x; a.y = SPOTS.tray0.y; a.frame = 'front';
 		var b = new Bird();
 		b.x = SPOTS.branch1.x; b.y = SPOTS.branch1.y; b.frame = 'perch'; b.face = -1;
-		birds.push(a, b);
+		if (!isNight()) birds.push(a, b);
 		draw();
 	}
 
@@ -858,13 +1133,45 @@
 		toggle.hidden = reducedMotion.matches;
 		toggle.textContent = playing() ? 'Pause' : 'Play';
 		toggle.setAttribute('aria-pressed', playing() ? 'false' : 'true');
-		if (hint) {
-			hint.textContent = noHover.matches
-				? 'Tap a bird for its name, tap again for iNaturalist.'
-				: 'Hover a bird for its name, click it for iNaturalist.';
-		}
+		updateHint();
 		if (reducedMotion.matches) { stop(); stillLife(); return; }
 		if (playing()) start(); else { stop(); draw(); }
+	}
+
+	function updateHint() {
+		if (!hint) return;
+		if (isNight()) hint.textContent = 'The chickadees are roosting for the night. Try Day to see them.';
+		else if (noHover.matches) hint.textContent = 'Tap a bird for its name, tap again for iNaturalist.';
+		else hint.textContent = 'Hover a bird for its name, click it for iNaturalist.';
+	}
+
+	// ------------------------------------------------- season and time buttons
+
+	function updateViewButtons() {
+		updateHint();
+		if (!viewBar) return;
+		var s = season(), t = timeOfDay();
+		Array.prototype.forEach.call(viewBar.querySelectorAll('button'), function (btn) {
+			var on = btn.hasAttribute('data-season') ? btn.getAttribute('data-season') === s
+				: btn.hasAttribute('data-time') ? btn.getAttribute('data-time') === t
+				: !view.season && !view.time;
+			btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+		});
+	}
+
+	if (viewBar) {
+		viewBar.hidden = false;
+		viewBar.addEventListener('click', function (e) {
+			var btn = e.target.closest ? e.target.closest('button') : null;
+			if (!btn) return;
+			if (btn.hasAttribute('data-season')) view.season = btn.getAttribute('data-season');
+			else if (btn.hasAttribute('data-time')) view.time = btn.getAttribute('data-time');
+			else { view.season = null; view.time = null; }
+			if (!isNight() && !birds.length) nextSpawn = Math.min(nextSpawn, 1);
+			rebuildScenery();
+			if (reducedMotion.matches) stillLife();
+			else if (!running) draw();
+		});
 	}
 
 	toggle.addEventListener('click', function () {

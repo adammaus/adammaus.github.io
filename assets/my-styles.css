@@ -41,21 +41,38 @@
 .search-container ul li:last-child {
 	border-bottom: none;
 }
-/* Bird feeder background (assets/js/birdfeeder.js) */
+/* WI Birds page (assets/js/birdfeeder.js) */
+.wi-birds {
+	text-align: center;
+}
+
 .birdfeeder {
-	position: fixed;
-	right: 0;
-	bottom: 0;
-	z-index: -1;
+	display: block;
+	margin: 0 auto;
+	max-width: 100%;
 	image-rendering: pixelated;
 	image-rendering: crisp-edges;
-	pointer-events: none;
 }
 
 .birdfeeder[hidden],
 .birdfeeder-tip[hidden],
-.birdfeeder-toggle[hidden] {
+.birdfeeder-toggle[hidden],
+.birdfeeder-note[hidden],
+.birdfeeder-controls[hidden] {
 	display: none;
+}
+
+.birdfeeder-controls {
+	display: flex;
+	gap: 12px;
+	align-items: center;
+	justify-content: center;
+	margin-top: 10px;
+}
+
+.birdfeeder-note {
+	color: #828282;
+	font-size: 14px;
 }
 
 .birdfeeder-tip {
@@ -71,11 +88,7 @@
 }
 
 .birdfeeder-toggle {
-	position: fixed;
-	left: 12px;
-	bottom: 12px;
-	z-index: 10;
-	padding: 4px 10px;
+	padding: 4px 12px;
 	border: 1px solid #ccc;
 	border-radius: 14px;
 	background: #fdfdfd;

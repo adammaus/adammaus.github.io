@@ -1,13 +1,12 @@
 /*
- * Bird feeder background.
+ * WI Birds: a pixel-art Wisconsin backyard.
  *
- * Draws a small pixel-art yard (feeder, suet cage, tree) in the bottom-right
- * corner of the page, behind the content, and lets Black-capped Chickadees
- * visit it. Hovering a bird shows its name; clicking it opens its iNaturalist
- * page.
+ * Draws a small yard (bird bath, feeder, suet cage, tree) on the WI Birds page
+ * and lets Black-capped Chickadees visit it. Hovering a bird shows its name;
+ * clicking it opens its iNaturalist page.
  *
- * - Off on small screens (phones).
- * - Off when the visitor turns it off with the "Hide birds" button (remembered).
+ * - Off on small screens (phones), with a short note instead.
+ * - Pause / Play button (remembered).
  * - Still image only when the visitor prefers reduced motion.
  * - Pauses on its own when the tab is hidden (requestAnimationFrame).
  */
@@ -18,13 +17,16 @@
 	var SPRITE_URL = script && script.getAttribute('data-sprites');
 	var STORAGE_KEY = 'birdfeeder';
 
-	var W = 280; // scene size in art pixels
+	var W = 360; // scene size in art pixels
 	var H = 140;
-	var SCALE = 2; // CSS pixels per art pixel
+	var OX = 80; // feeder, suet and tree sit this far right, leaving room for the bath
+	var SCALE = 2; // CSS pixels per art pixel, fitted to the page in sizeCanvas()
 
 	var canvas = document.getElementById('birdfeeder');
 	var toggle = document.getElementById('birdfeeder-toggle');
 	var tip = document.getElementById('birdfeeder-tip');
+	var smallNote = document.getElementById('birdfeeder-small');
+	var controls = document.getElementById('birdfeeder-controls');
 	if (!canvas || !toggle || !tip || !SPRITE_URL) return;
 
 	var smallScreen = window.matchMedia('(max-width: 800px)');
@@ -67,14 +69,14 @@
 
 	// Places a bird can be. kind decides which frames it uses there.
 	var SPOTS = {
-		tray0: { x: 97, y: TRAY_Y, kind: 'tray', group: 'feeder' },
-		tray1: { x: 145, y: TRAY_Y, kind: 'tray', group: 'feeder' },
-		cling: { x: 152, y: 94, kind: 'cling', group: 'suet' },
-		hang: { x: 164, y: 101, kind: 'hang', group: 'suet' },
-		branch0: { x: 182, y: BRANCH_Y, kind: 'branch' },
-		branch1: { x: 203, y: BRANCH_Y, kind: 'branch' },
-		branch2: { x: 226, y: BRANCH_Y, kind: 'branch' },
-		trunk: { x: 254, y: 84, kind: 'trunk' }
+		tray0: { x: OX + 97, y: TRAY_Y, kind: 'tray', group: 'feeder' },
+		tray1: { x: OX + 145, y: TRAY_Y, kind: 'tray', group: 'feeder' },
+		cling: { x: OX + 152, y: 94, kind: 'cling', group: 'suet' },
+		hang: { x: OX + 164, y: 101, kind: 'hang', group: 'suet' },
+		branch0: { x: OX + 182, y: BRANCH_Y, kind: 'branch' },
+		branch1: { x: OX + 203, y: BRANCH_Y, kind: 'branch' },
+		branch2: { x: OX + 226, y: BRANCH_Y, kind: 'branch' },
+		trunk: { x: OX + 254, y: 84, kind: 'trunk' }
 	};
 
 	function isWinter() {
@@ -101,16 +103,12 @@
 			if (winter && (x * 31) % 97 < 25) R(x, GROUND, x + 1, GROUND, '#f4f7fa');
 		}
 
-		// tree and branch
-		R(254, 0, 272, GROUND - 1, '#5b4636');
-		R(254, 0, 256, GROUND - 1, '#4a382b');
-		R(269, 0, 272, GROUND - 1, '#4a382b');
-		for (y = 6; y < 124; y += 9) R(259 + (y % 4), y, 260 + (y % 4), y + 3, '#3d2e23');
-		R(160, BRANCH_Y, 253, BRANCH_Y + 3, '#5b4636');
-		R(160, BRANCH_Y + 3, 253, BRANCH_Y + 3, '#4a382b');
-		R(168, 40, 169, 43, '#5b4636');
-		R(166, 37, 167, 39, '#5b4636');
-		if (winter) for (x = 162; x < 252; x += 5) R(x, BRANCH_Y - 1, x + 1, BRANCH_Y - 1, '#f4f7fa');
+		drawBirdBath(R, winter);
+
+		c.save();
+		c.translate(OX, 0);
+
+		drawTree(R, winter);
 
 		// pole
 		R(118, 62, 122, GROUND - 1, '#4a4d52');
@@ -159,6 +157,131 @@
 			y = GROUND - 1 - (i % 3 === 0 ? 1 : 0);
 			R(x, y, x, y, i % 2 ? '#3a2a1a' : '#e3c27a');
 		}
+
+		c.restore();
+	}
+
+	// A stone bird bath at the left of the yard.
+	function drawBirdBath(R, winter) {
+		var cx = 44;
+		var rim = 100;
+		var x, y;
+		// basin: wide rim, bowl narrowing underneath
+		R(cx - 18, rim, cx + 18, rim + 1, '#bdbab1');
+		R(cx - 18, rim + 1, cx + 18, rim + 1, '#9d9a92');
+		for (y = rim + 2; y <= rim + 6; y++) {
+			var hw = 16 - (y - rim - 2) * 3;
+			R(cx - hw, y, cx + hw, y, '#a9a69d');
+			R(cx + hw - 2, y, cx + hw, y, '#8f8c84');
+		}
+		// water
+		R(cx - 16, rim, cx + 16, rim, winter ? '#cfe3ea' : '#5fa8d8');
+		R(cx - 9, rim, cx - 6, rim, winter ? '#eef6f8' : '#a9dcf5');
+		R(cx + 5, rim, cx + 7, rim, winter ? '#eef6f8' : '#a9dcf5');
+		// pedestal, a little wider in the middle
+		for (y = rim + 7; y < GROUND - 3; y++) {
+			var w = 3 + (y > rim + 12 && y < GROUND - 8 ? 1 : 0);
+			R(cx - w, y, cx + w, y, '#b3b0a7');
+			R(cx + w - 1, y, cx + w, y, '#8f8c84');
+		}
+		// base
+		R(cx - 9, GROUND - 3, cx + 9, GROUND - 1, '#a9a69d');
+		R(cx + 6, GROUND - 3, cx + 9, GROUND - 1, '#8f8c84');
+		R(cx - 9, GROUND - 3, cx + 9, GROUND - 3, '#bdbab1');
+		if (winter) {
+			for (x = cx - 18; x <= cx + 18; x += 2) R(x, rim - 1, x + 1, rim - 1, '#f4f7fa');
+			R(cx - 9, GROUND - 4, cx + 9, GROUND - 4, '#f4f7fa');
+		}
+	}
+
+	// Draws a line one pixel wide (Bresenham).
+	function line(R, x0, y0, x1, y1, color) {
+		var dx = Math.abs(x1 - x0), sx = x0 < x1 ? 1 : -1;
+		var dy = -Math.abs(y1 - y0), sy = y0 < y1 ? 1 : -1;
+		var err = dx + dy;
+		for (;;) {
+			R(x0, y0, x0, y0, color);
+			if (x0 === x1 && y0 === y1) return;
+			var e2 = 2 * err;
+			if (e2 >= dy) { err += dy; x0 += sx; }
+			if (e2 <= dx) { err += dx; y0 += sy; }
+		}
+	}
+
+	// A bare oak: tapered trunk with a root flare, furrowed bark lit from the
+	// left, a tapering branch with forked twigs, a stub going up out of frame.
+	// Coordinates are relative to OX.
+	function drawTree(R, winter) {
+		var cx = 266;
+		var x, y;
+		var BARK = '#5f4d3e', RIDGE = '#7b6853', FURROW = '#3a2e25', SHADE = '#4a3c30', EDGE = '#2e241d';
+
+		for (y = 0; y < GROUND; y++) {
+			// taper from 10 to 13 px half-width, flaring into roots near the ground
+			var hw = 10 + Math.round(3 * y / GROUND);
+			var flare = y > GROUND - 12 ? Math.round(Math.pow((y - (GROUND - 12)) / 12, 2) * 9) : 0;
+			// bark edges are never perfectly straight
+			var left = cx - hw - flare + Math.round(Math.sin(y * 0.21) * 0.8);
+			var right = cx + hw + flare + Math.round(Math.sin(y * 0.17 + 2) * 0.8);
+			for (x = left; x <= right; x++) {
+				var u = x - left;
+				var f = (u + Math.round(Math.sin(y * 0.18 + u * 0.9) * 1.4) + 50) % 5;
+				var color = f === 0 ? FURROW : f === 2 ? RIDGE : BARK;
+				if (x > right - 4 && color === RIDGE) color = BARK; // shaded side
+				if (x > right - 2) color = color === FURROW ? EDGE : SHADE;
+				R(x, y, x, y, color);
+			}
+			R(left, y, left, y, EDGE);
+			R(right, y, right, y, EDGE);
+		}
+
+		// lichen and a knot hole
+		var lichen = [[258, 22], [261, 23], [259, 61], [272, 96], [257, 104], [264, 7]];
+		lichen.forEach(function (p) { R(p[0], p[1], p[0] + 1, p[1], '#9aa781'); });
+		R(263, 78, 266, 82, FURROW);
+		R(264, 79, 265, 81, '#1c1510');
+		R(262, 77, 267, 77, RIDGE);
+
+		// branch: thick at the trunk, thin at the tip, top edge level where birds perch
+		var tip = 152;
+		for (x = tip; x < cx - 9; x++) {
+			var t = (x - tip) / (cx - 9 - tip);
+			var th = 3 + Math.round(t * 4);
+			var lift = x < 172 ? Math.round((172 - x) / 5) : 0;
+			var top = BRANCH_Y - lift;
+			R(x, top, x, top + th - 1, BARK);
+			R(x, top, x, top, RIDGE);
+			R(x, top + th - 1, x, top + th - 1, SHADE);
+			if (winter && x % 2 === 0) R(x, top - 1, x, top - 1, '#f4f7fa');
+		}
+		// collar where the branch meets the trunk
+		R(cx - 12, BRANCH_Y - 1, cx - 9, BRANCH_Y + 6, BARK);
+		R(cx - 12, BRANCH_Y + 6, cx - 9, BRANCH_Y + 6, SHADE);
+
+		// twigs
+		var twigs = [
+			[164, 42, 158, 33], [158, 33, 154, 28], [158, 33, 160, 26],
+			[176, 43, 172, 36], [172, 36, 170, 31],
+			[214, 43, 218, 35], [218, 35, 216, 30], [218, 35, 222, 31],
+			[238, 47, 242, 53]
+		];
+		twigs.forEach(function (tw) {
+			line(R, tw[0], tw[1], tw[2], tw[3], SHADE);
+			if (winter) R(tw[2], tw[3] - 1, tw[2], tw[3] - 1, '#f4f7fa');
+		});
+
+		// a second limb heading up out of frame
+		for (y = 0; y < 18; y++) {
+			x = cx - 10 - Math.round((18 - y) * 1.1);
+			R(x - 2, y, x + 2, y, BARK);
+			R(x - 2, y, x - 2, y, RIDGE);
+			R(x + 2, y, x + 2, y, SHADE);
+		}
+
+		// roots meeting the ground
+		R(cx - 22, GROUND - 1, cx - 17, GROUND - 1, SHADE);
+		R(cx + 18, GROUND - 1, cx + 23, GROUND - 1, EDGE);
+		if (winter) R(cx - 21, GROUND - 2, cx - 16, GROUND - 2, '#f4f7fa');
 	}
 
 	// ------------------------------------------------------------------ birds
@@ -190,7 +313,7 @@
 	function Bird() {
 		var fromLeft = chance(0.6);
 		this.species = 'bcch';
-		this.x = fromLeft ? -20 : rand(40, 150);
+		this.x = fromLeft ? -20 : rand(OX + 40, OX + 150);
 		this.y = fromLeft ? rand(10, 50) : -20;
 		this.face = 1;
 		this.frame = 'up';
@@ -441,8 +564,14 @@
 
 	canvas.width = W;
 	canvas.height = H;
-	canvas.style.width = W * SCALE + 'px';
-	canvas.style.height = H * SCALE + 'px';
+	function sizeCanvas() {
+		var avail = canvas.parentNode.clientWidth || W * SCALE;
+		SCALE = Math.max(1, Math.min(3, Math.floor(avail / W)));
+		canvas.style.width = W * SCALE + 'px';
+		canvas.style.height = H * SCALE + 'px';
+	}
+	sizeCanvas();
+	window.addEventListener('resize', sizeCanvas);
 
 	function frameBox(b) {
 		var a = ANCHOR[b.frame];
@@ -529,7 +658,6 @@
 
 	function start() {
 		if (running || !sheetAlpha) return;
-		if (reducedMotion.matches) { stillLife(); return; }
 		running = true;
 		last = performance.now();
 		requestAnimationFrame(step);
@@ -559,60 +687,59 @@
 		return null;
 	}
 
-	function overContent(target) {
-		return !!(target && target.closest && target.closest('a, button, input, textarea, select, label, summary, [contenteditable]'));
-	}
-
 	var hovered = null;
 
-	document.addEventListener('mousemove', function (e) {
-		if (!isOn()) return;
-		var b = overContent(e.target) ? null : birdAt(e.clientX, e.clientY);
+	canvas.addEventListener('mousemove', function (e) {
+		var b = birdAt(e.clientX, e.clientY);
 		if (b) {
 			tip.textContent = SPECIES[b.species].name;
 			tip.style.left = e.clientX + 14 + 'px';
 			tip.style.top = e.clientY - 28 + 'px';
 			tip.hidden = false;
-			document.documentElement.style.cursor = 'pointer';
+			canvas.style.cursor = 'pointer';
 		} else if (hovered) {
 			tip.hidden = true;
-			document.documentElement.style.cursor = '';
+			canvas.style.cursor = '';
 		}
 		hovered = b;
-	}, { passive: true });
+	});
 
-	document.addEventListener('click', function (e) {
-		if (!isOn() || overContent(e.target)) return;
-		if (window.getSelection && String(window.getSelection()).length) return;
+	canvas.addEventListener('mouseleave', function () {
+		tip.hidden = true;
+		canvas.style.cursor = '';
+		hovered = null;
+	});
+
+	canvas.addEventListener('click', function (e) {
 		var b = birdAt(e.clientX, e.clientY);
 		if (b) window.open(SPECIES[b.species].url, '_blank', 'noopener');
 	});
 
 	// ------------------------------------------------------------ on and off
 
-	function wantsOn() {
+	function playing() {
 		try { return localStorage.getItem(STORAGE_KEY) !== 'off'; } catch (err) { return true; }
 	}
 
-	function isOn() {
-		return wantsOn() && !smallScreen.matches;
-	}
-
 	function apply() {
-		var on = isOn();
-		canvas.hidden = !on;
-		toggle.hidden = smallScreen.matches;
-		toggle.textContent = wantsOn() ? 'Hide birds' : 'Show birds';
-		toggle.setAttribute('aria-pressed', wantsOn() ? 'true' : 'false');
-		if (!on) {
+		var small = smallScreen.matches;
+		canvas.hidden = small;
+		if (smallNote) smallNote.hidden = !small;
+		if (controls) controls.hidden = small;
+		toggle.hidden = small || reducedMotion.matches;
+		toggle.textContent = playing() ? 'Pause' : 'Play';
+		toggle.setAttribute('aria-pressed', playing() ? 'false' : 'true');
+		if (small) {
+			stop();
 			tip.hidden = true;
-			document.documentElement.style.cursor = '';
+			return;
 		}
-		if (on) start(); else stop();
+		if (reducedMotion.matches) { stop(); stillLife(); return; }
+		if (playing()) start(); else { stop(); draw(); }
 	}
 
 	toggle.addEventListener('click', function () {
-		try { localStorage.setItem(STORAGE_KEY, wantsOn() ? 'off' : 'on'); } catch (err) { /* private mode */ }
+		try { localStorage.setItem(STORAGE_KEY, playing() ? 'off' : 'on'); } catch (err) { /* private mode */ }
 		apply();
 	});
 
@@ -621,7 +748,7 @@
 		else if (mq.addListener) mq.addListener(fn);
 	}
 	listen(smallScreen, apply);
-	listen(reducedMotion, function () { stop(); apply(); });
+	listen(reducedMotion, apply);
 
 	sheet.onload = function () {
 		var c = document.createElement('canvas');

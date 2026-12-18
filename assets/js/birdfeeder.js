@@ -196,10 +196,29 @@
 
 	function drawNightSky(R) {
 		// stars, fixed in place
-		for (var i = 0; i < 70; i++) {
-			var h = (i * 2654435761) >>> 0;
-			var x = h % W, y = (h >>> 12) % 120;
-			R(x, y, x, y, i % 5 === 0 ? '#ffffff' : '#9fb0d8');
+		// stars sprinkled at random (the same sprinkle every night)
+		var seed = 20261218;
+		var rnd = function () {
+			seed = (seed + 0x6d2b79f5) | 0;
+			var t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+			t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+			return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+		};
+		for (var i = 0; i < 90; i++) {
+			var x = Math.floor(rnd() * W);
+			var y = Math.floor(Math.pow(rnd(), 1.4) * (OY + GROUND - 12)); // thinner near the horizon
+			var kind = rnd();
+			if (Math.abs(x - 64) < 9 && Math.abs(y - 26) < 9) continue; // not on the moon
+			if (kind < 0.12) {
+				// a few bright ones with a little twinkle cross
+				R(x, y, x, y, '#ffffff');
+				R(x - 1, y, x - 1, y, '#6f80ad');
+				R(x + 1, y, x + 1, y, '#6f80ad');
+				R(x, y - 1, x, y - 1, '#6f80ad');
+				R(x, y + 1, x, y + 1, '#6f80ad');
+			} else {
+				R(x, y, x, y, kind < 0.45 ? '#dfe6f7' : '#8494c0');
+			}
 		}
 		// the moon in its real phase
 		var age = ((Date.now() - Date.UTC(2000, 0, 6, 18, 14)) / 864e5) % 29.530588;
@@ -233,20 +252,36 @@
 			}
 		});
 
-		// round leafy trees, bare in winter
-		[[160, 22, 10], [186, 18, 8]].forEach(function (t) {
-			var cx = t[0], trunk = t[1], r = t[2];
-			R(cx - 1, g - trunk, cx + 1, g, look.near);
-			if (winter) {
-				line(R, cx, g - trunk, cx - 7, g - trunk - r - 4, look.near);
-				line(R, cx, g - trunk, cx + 6, g - trunk - r - 5, look.near);
-				line(R, cx, g - trunk + 3, cx + 9, g - trunk - 3, look.near);
-				return;
-			}
-			for (var dy = -r; dy <= r; dy++) {
-				var w = Math.round(Math.sqrt(r * r - dy * dy) * 1.15);
-				R(cx - w, g - trunk - r + dy, cx + w, g - trunk - r + dy, look.near);
-			}
+		// small oaks: short trunk, a few crooked limbs, a broad lumpy crown
+		// that is leafy from late spring to fall and bare otherwise
+		var leafy = ['spring', 'summer', 'earlyFall', 'fall'].indexOf(foliage()) >= 0;
+		var sparse = foliage() === 'lateFall';
+		[[160, 13, 1], [190, 10, -1]].forEach(function (t) {
+			var cx = t[0], trunk = t[1], dir = t[2];
+			var fork = g - trunk;
+			R(cx - 1, fork, cx + 1, g - 1, look.near);
+			R(cx - 2, g - 2, cx + 2, g - 1, look.near);
+			var limbs = [
+				[cx, fork, cx - 9 * dir, fork - 8], [cx - 9 * dir, fork - 8, cx - 14 * dir, fork - 11],
+				[cx, fork, cx + 2 * dir, fork - 11], [cx + 2 * dir, fork - 11, cx - 3 * dir, fork - 17],
+				[cx + 2 * dir, fork - 11, cx + 7 * dir, fork - 16],
+				[cx, fork + 2, cx + 10 * dir, fork - 5], [cx + 10 * dir, fork - 5, cx + 14 * dir, fork - 7]
+			];
+			limbs.forEach(function (l) { line(R, l[0], l[1], l[2], l[3], look.near); });
+			if (!leafy && !sparse) return;
+			// crown: overlapping lumps, wider than tall, like an open-grown oak
+			var lumps = [[-11, -9, 5], [-4, -14, 6], [4, -15, 5], [10, -9, 5], [0, -9, 6], [-14, -6, 3], [14, -6, 3]];
+			lumps.forEach(function (lp) {
+				var lx = cx + lp[0] * dir, ly = fork + lp[1], r = lp[2];
+				for (var dy = -r; dy <= r; dy++) {
+					for (var dx = -r - 1; dx <= r + 1; dx++) {
+						if ((dx * dx) / ((r + 1) * (r + 1)) + (dy * dy) / (r * r) > 1) continue;
+						if (sparse && ((lx + dx) * 7 + (ly + dy) * 13) % 5 > 0) continue;
+						if ((dx * dx) / ((r + 1) * (r + 1)) + (dy * dy) / (r * r) > 0.7 && ((lx + dx) * 3 + (ly + dy) * 5) % 4 === 0) continue;
+						R(lx + dx, ly + dy, lx + dx, ly + dy, look.near);
+					}
+				}
+			});
 		});
 
 		// the house: gable roof, chimney, two windows and a door
@@ -284,16 +319,27 @@
 		c.save();
 		c.translate(0, OY);
 
-		// ground, sloping down at the left end so it reads as a little mound
+		// ground, edge to edge
 		for (x = 0; x < W; x++) {
-			y = GROUND + Math.max(0, Math.ceil((14 - x) / 2));
+			y = GROUND;
+			if (winter) {
+				// a blanket of snow with soft drifts and blue-grey shadows
+				var drift = Math.round(Math.sin(x * 0.09) + Math.sin(x * 0.23 + 1) * 0.6);
+				var top = y - 1 - Math.max(0, drift);
+				R(x, top, x, H - OY - 1, '#eef2f6');
+				R(x, top, x, top, '#ffffff');
+				if ((x * 13) % 29 < 4) R(x, y + 5 + (x * 5) % 11, x + 1, y + 5 + (x * 5) % 11, '#dbe3ec');
+				if (drift < 0 && x % 3 === 0) R(x, top + 2, x, top + 2, '#dbe3ec');
+				continue;
+			}
 			R(x, y, x, H - OY - 1, '#5a9440');
 			if ((x * 13) % 29 < 3) R(x, y + 6 + (x * 5) % 9, x, y + 6 + (x * 5) % 9, '#4f8638');
 			R(x, y, x, y + 1, '#6aa84f');
 		}
 		for (x = 15; x < W; x += 3) {
-			if ((x * 7) % 11 < 4) R(x, GROUND - 2, x, GROUND - 1, '#6aa84f');
-			if (winter && (x * 31) % 97 < 25) R(x, GROUND, x + 1, GROUND, '#f4f7fa');
+			// grass tufts; in winter only a few dry stalks poke through the snow
+			if (!winter && (x * 7) % 11 < 4) R(x, GROUND - 2, x, GROUND - 1, '#6aa84f');
+			if (winter && (x * 7) % 23 < 3) R(x, GROUND - 3, x, GROUND - 2, '#a39a7c');
 		}
 
 		drawBirdBath(R, winter);
@@ -388,8 +434,12 @@
 		R(cx + 2, rim + 6, cx + 5, rim + 6, CORD);
 		R(cx + 5, rim + 6, cx + 5, GROUND - 4, CORD);
 		R(cx + 6, GROUND - 4, cx + 10, GROUND - 4, CORD);
-		R(cx + 10, GROUND - 3, cx + 10, GROUND, CORD);
-		R(cx + 11, GROUND, cx + 17, GROUND, CORD);
+		if (!winter) {
+			R(cx + 10, GROUND - 3, cx + 10, GROUND, CORD);
+			R(cx + 11, GROUND, cx + 17, GROUND, CORD);
+		} else {
+			R(cx + 10, GROUND - 3, cx + 10, GROUND - 2, CORD);
+		}
 		if (winter) {
 			// snow only on the outer lip: the heater melts the rest
 			R(cx - 18, rim - 1, cx - 17, rim - 1, '#f4f7fa');

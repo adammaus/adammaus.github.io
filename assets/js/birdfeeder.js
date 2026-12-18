@@ -524,13 +524,26 @@
 			if (winter) R(tw[2], tw[3] - 1, tw[2], tw[3] - 1, '#f4f7fa');
 		});
 
-		// a second limb heading up out of frame
-		for (y = -OY; y < 18; y++) {
-			x = cx - 10 - Math.round((18 - y) * 0.75);
-			R(x - 2, y, x + 2, y, BARK);
-			R(x - 2, y, x - 2, y, RIDGE);
-			R(x + 2, y, x + 2, y, SHADE);
-		}
+		// the upper crown: stout, crooked bur oak limbs
+		LIMBS.forEach(function (seg) {
+			var steps = Math.max(1, Math.round(Math.sqrt((seg.x1 - seg.x0) * (seg.x1 - seg.x0) + (seg.y1 - seg.y0) * (seg.y1 - seg.y0))));
+			for (var k = 0; k <= steps; k++) {
+				var px = Math.round(seg.x0 + (seg.x1 - seg.x0) * k / steps);
+				var py = Math.round(seg.y0 + (seg.y1 - seg.y0) * k / steps);
+				var th = seg.t0 + (seg.t1 - seg.t0) * k / steps;
+				var r = Math.max(0, Math.round(th / 2 - 0.5));
+				R(px - r, py - r + 1, px + r, py + r + 1, SHADE); // underside
+				R(px - r, py - r, px + r, py + r - (r > 0 ? 1 : 0), BARK);
+				if (r > 0) R(px - r, py - r, px + r - 1, py - r, (px + py) % 3 ? RIDGE : BARK); // lit top, rough
+				if (winter && r > 0 && Math.abs(seg.y1 - seg.y0) < Math.abs(seg.x1 - seg.x0) && (px % 3)) {
+					R(px, py - r - 1, px, py - r - 1, '#f4f7fa');
+				}
+			}
+		});
+		// craggy knobs where limbs fork
+		LIMBS.forEach(function (seg) {
+			if (seg.t0 >= 3 && seg.knob) R(seg.x0 - 1, seg.y0 - 2, seg.x0, seg.y0 - 2, SHADE);
+		});
 
 		drawLeaves(R);
 
@@ -541,18 +554,58 @@
 	}
 
 	// Leafy clusters at the twig tips and a crown above, in tree coordinates.
-	var CROWN = [
-		[150, -30, 15], [178, -36, 17], [208, -28, 15], [240, -38, 13], [296, -32, 17],
-		[326, -18, 13], [192, -12, 11], [160, -10, 9], [312, 2, 10], [282, -6, 9]
-	];
-	var TWIG_TUFTS = [[154, 27, 6], [161, 25, 5], [170, 30, 5], [218, 30, 6], [222, 29, 4], [243, 54, 4]];
+	// Bur oak limbs, built once from a fixed seed so the tree is the same on
+	// every visit: each limb zigzags (bur oaks are famously crooked), tapers,
+	// and forks into shorter, stubbier limbs. Leaf clusters go on the tips.
+	var LIMBS = [];
+	var LIMB_TIPS = [];
+	(function growCrown() {
+		var seed = 1918;
+		function rnd() {
+			seed = (seed + 0x6d2b79f5) | 0;
+			var t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+			t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+			return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+		}
+		function limb(x, y, ang, len, th, depth) {
+			var heading = ang;
+			var left = len;
+			while (left > 0) {
+				// short crooked segments, turning back and forth
+				var segLen = Math.min(left, 5 + rnd() * 6);
+				heading = ang + (rnd() - 0.5) * 0.9;
+				var nx = x + Math.cos(heading) * segLen;
+				var ny = y + Math.sin(heading) * segLen;
+				var nth = Math.max(1, th - (th - 1) * segLen / left * 0.55);
+				LIMBS.push({ x0: Math.round(x), y0: Math.round(y), x1: Math.round(nx), y1: Math.round(ny), t0: th, t1: nth, knob: rnd() < 0.3 });
+				if (depth < 3 && th > 1.6 && rnd() < 0.55) {
+					var side = rnd() < 0.5 ? -1 : 1;
+					limb(nx, ny, ang + side * (0.5 + rnd() * 0.5), left * (0.45 + rnd() * 0.25), Math.max(1, nth * 0.65), depth + 1);
+				}
+				x = nx; y = ny; th = nth; left -= segLen;
+			}
+			LIMB_TIPS.push([Math.round(x), Math.round(y), depth > 1 ? 8 : 10]);
+		}
+		// main leader going up and left out of frame, a big side limb to the
+		// left above the feeder branch, and one off the right of the trunk
+		limb(258, 6, -2.15, 80, 6, 0);
+		limb(259, -18, -2.7, 115, 5, 0);
+		limb(256, 22, -2.8, 55, 4, 1);
+		limb(272, -12, -0.85, 30, 4, 1);
+		limb(262, -30, -1.7, 20, 3, 2);
+	})();
+
+	// leaves: a cluster on every limb tip, and smaller ones along thin limbs
+	var CROWN = LIMB_TIPS.concat(LIMBS.filter(function (seg, i) {
+		return seg.t1 <= 2.6 && i % 2 === 0;
+	}).map(function (seg) { return [seg.x1, seg.y1 - 2, 7]; }));	var TWIG_TUFTS = [[154, 27, 6], [161, 25, 5], [170, 30, 5], [218, 30, 6], [222, 29, 4], [243, 54, 4]];
 
 	function drawLeaves(R) {
 		var SHADE = '#4a3c30';
-		// small branches up in the crown, there all year
-		[[235, -10, 200, -22], [200, -22, 178, -33], [200, -22, 194, -40], [226, -24, 246, -40],
-			[244, -28, 160, -12], [276, -20, 298, -31], [298, -31, 326, -20], [298, -31, 304, -40],
-			[276, 0, 312, 2]].forEach(function (tw) { line(R, tw[0], tw[1], tw[2], tw[3], SHADE); });
+		// thin twigs off the limb tips, there all year
+		LIMB_TIPS.forEach(function (tp, i) {
+			line(R, tp[0], tp[1], tp[0] - 3 + (i % 3) * 3, tp[1] - 4, SHADE);
+		});
 
 		var look = FOLIAGE[foliage()];
 		if (!look.density) return;

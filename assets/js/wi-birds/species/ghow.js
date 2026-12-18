@@ -1,0 +1,154 @@
+/*
+ * WI Birds species: Great Horned Owl (GHOW).
+ *
+ * The yard's night bird, and the biggest sprite (40 px tall, 56x40 frames
+ * so the spread wings fit). It glides in silently after dusk and sits in
+ * the oak: slow blinks, a sleepy half-lidded look with the ear tufts down,
+ * looks left and right, now and then turns its head all the way around,
+ * bobs its head side to side to judge distance, and hoots with the white
+ * throat puffing out (more often in the December to February courtship
+ * season). It puffs up on cold nights. Sometimes it drops off the branch,
+ * glides down to the snow, pounces talons first, mantles over its catch
+ * with its wings draped like a cape, then flies back up or off.
+ *
+ * Perched frames face the viewer; flight and ground frames face right and
+ * are mirrored when it heads left. One owl at a time.
+ */
+(function () {
+	'use strict';
+
+	var WIB = window.WIBirds;
+	if (!WIB || !WIB.addSpecies) return;
+	var Y = WIB.yard;
+	var SPOTS = Y.SPOTS;
+	var rand = Y.rand, chance = Y.chance, pick = Y.pick;
+
+	var HUNT_X = [Y.OX + 30, Y.OX + 200]; // open snow or grass it can drop onto
+	var FLAPS = ['flap_up', 'flap_up', 'glide', 'flap_down', 'flap_down', 'glide']; // slow, deep wingbeats
+
+	function courting() {
+		var m = new Date().getMonth();
+		return m === 11 || m === 0 || m === 1;
+	}
+
+	function rest(c, api) {
+		var still = Y.isWinter() && chance(0.4) ? 'puff' : 'perch';
+		c.push(api.faceTo(1), api.pose(still, rand(1.5, 3.5)));
+		if (chance(0.7)) c.push(api.pose('blink', 0.22), api.pose(still, rand(1, 2.5)));
+		if (chance(0.3)) c.push(api.pose('sleepy', rand(1.5, 3)), api.pose('blink', 0.22), api.pose(still, rand(0.6, 1.2)));
+	}
+
+	function lookAround(c, api) {
+		var first = pick(['look_l', 'look_r']);
+		c.push(api.pose(first, rand(0.8, 1.6)));
+		if (chance(0.35)) {
+			// the big turn: all the way around, then back
+			c.push(api.pose('back', rand(1.2, 2.2)), api.pose(first === 'look_l' ? 'look_r' : 'look_l', rand(0.5, 1)));
+		} else if (chance(0.6)) {
+			c.push(api.pose(first === 'look_l' ? 'look_r' : 'look_l', rand(0.8, 1.4)));
+		}
+		c.push(api.pose('perch', rand(0.6, 1.2)));
+	}
+
+	// Sways its head side to side to judge how far away something is.
+	function bob(c, api) {
+		var n = Math.floor(rand(2, 4));
+		for (var i = 0; i < n; i++) c.push(api.pose('bob_l', 0.22), api.pose('bob_r', 0.22));
+		c.push(api.pose('perch', rand(0.6, 1.2)));
+	}
+
+	// hoo h'HOO hoo hoo: the throat puffs out on each note, with a bow on the long one.
+	function hoot(c, api) {
+		var notes = [0.3, 0.55, 0.3, 0.3];
+		c.push(api.pose('perch', rand(0.3, 0.6)));
+		for (var i = 0; i < notes.length; i++) {
+			c.push(api.pose(i === 1 ? 'hoot_b' : 'hoot_a', notes[i]), api.pose('perch', 0.18));
+		}
+		c.push(api.pose('perch', rand(0.8, 1.6)));
+	}
+
+	function goBranch(c, api) {
+		var spots = api.freeSpots(function (s) { return s.kind === 'branch'; });
+		if (!spots.length) return false;
+		c.push(api.fly(pick(spots)), api.faceTo(1));
+		return true;
+	}
+
+	// Drop off the branch, glide down to the snow, pounce talons first, then
+	// mantle: hunch over the catch (or an empty patch) with the wings draped.
+	function hunt(c, api) {
+		var x = rand(HUNT_X[0], HUNT_X[1]);
+		c.push(
+			api.pose('bob_l', 0.22), api.pose('bob_r', 0.22), api.pose('bob_l', 0.22), api.pose('perch', 0.3),
+			api.fly(null, x, Y.GROUND, { frames: ['glide'], glide: 'pounce', speed: 110, landFrame: function () { return 'pounce'; } }),
+			api.pose('pounce', 0.35),
+			api.pose('mantle', rand(1.6, 3.2)),
+			api.pose('pounce', 0.2)
+		);
+	}
+
+	function decide(c, api) {
+		if (!c.landed) {
+			c.landed = true;
+			if (goBranch(c, api)) return;
+			api.leave(c);
+			return;
+		}
+
+		var onBranch = c.spot && SPOTS[c.spot].kind === 'branch';
+		if (!onBranch) {
+			// back from a hunt: up to the oak again, or off into the night
+			c.visits--;
+			if (c.visits > 0 && goBranch(c, api)) return;
+			api.leave(c);
+			return;
+		}
+
+		var r = Math.random();
+		var hootOdds = courting() ? 0.35 : 0.15;
+		if (r < hootOdds) hoot(c, api);
+		else if (r < hootOdds + 0.25) lookAround(c, api);
+		else if (r < hootOdds + 0.37) bob(c, api);
+		else if (r < hootOdds + 0.47) hunt(c, api);
+		else rest(c, api);
+	}
+
+	WIB.addSpecies({
+		code: 'ghow',
+		name: 'Great Horned Owl',
+		url: 'https://www.inaturalist.org/taxa/20044-Bubo-virginianus',
+		sheet: 'ghow.png',
+		w: 56, h: 40, // the owl is 40 px tall; wide frames for the spread wings
+		frames: ['perch', 'blink', 'sleepy', 'look_l', 'look_r', 'back', 'bob_l', 'bob_r', 'hoot_a', 'hoot_b', 'puff',
+			'flap_up', 'flap_down', 'glide', 'pounce', 'mantle'],
+		// perched frames stand on their talons; flight frames hang from the body;
+		// pounce lands on its outstretched talons; mantle sits on the snow
+		anchor: {
+			perch: [28, 38], blink: [28, 38], sleepy: [28, 38], look_l: [28, 38], look_r: [28, 38], back: [28, 38],
+			bob_l: [28, 38], bob_r: [28, 38], hoot_a: [28, 38], hoot_b: [28, 38], puff: [28, 38],
+			flap_up: [30, 22], flap_down: [30, 20], glide: [30, 22], pounce: [42, 38], mantle: [28, 38]
+		},
+		kit: 'flier',
+		fearless: true,
+		flight: {
+			frames: FLAPS,
+			glide: 'pounce', // talons out for the landing
+			speed: 75,
+			landFrame: function (kind) { return kind === 'branch' ? 'perch' : 'pounce'; }
+		},
+		// after dark (and the last of dusk), one at a time
+		when: { times: ['dusk', 'night'], weight: 1, max: 1 },
+		init: function (c) {
+			c.frame = 'glide';
+			c.landed = false;
+			c.visits = Math.floor(rand(2, 4));
+		},
+		decide: decide,
+		still: function (api, make) {
+			if (Y.timeOfDay() !== 'night') return [];
+			var a = make();
+			a.x = SPOTS.branch2.x; a.y = SPOTS.branch2.y; a.frame = Y.isWinter() ? 'puff' : 'perch'; a.face = 1;
+			return [a];
+		}
+	});
+})();

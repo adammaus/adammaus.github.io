@@ -9,7 +9,9 @@
  * throat puffing out (more often in the December to February courtship
  * season). It puffs up on cold nights. Sometimes it drops off the branch,
  * glides down to the snow, pounces talons first, mantles over its catch
- * with its wings draped like a cape, then flies back up or off.
+ * for a moment with its wings draped like a cape, then flies back up or
+ * off. Other times it swoops through without landing: talons out, a
+ * snatch off the snow, and on it flies.
  *
  * Perched frames face the viewer; flight and ground frames face right and
  * are mirrored when it heads left. One owl at a time.
@@ -81,10 +83,59 @@
 		c.push(
 			api.pose('bob_l', 0.22), api.pose('bob_r', 0.22), api.pose('bob_l', 0.22), api.pose('perch', 0.3),
 			api.fly(null, x, Y.GROUND, { frames: ['glide'], glide: 'pounce', speed: 110, landFrame: function () { return 'pounce'; } }),
-			api.pose('pounce', 0.35),
-			api.pose('mantle', rand(1.6, 3.2)),
-			api.pose('pounce', 0.2)
+			api.pose('pounce', 0.25),
+			api.pose('mantle', rand(0.5, 0.9)), // quick: the ground is no place to linger
+			api.pose('pounce', 0.15)
 		);
+	}
+
+	// A swoop without stopping: dive with the talons out, snatch something off
+	// the snow in passing (a puff of snow flies up), and carry on flying.
+	function snatch(x0, y0, gx, x1, y1, api) {
+		var dur, kicked = false;
+		function at(p) {
+			// a smooth dip: down to the snow at the middle, back up after
+			var x = x0 + (x1 - x0) * p;
+			var lo = p < 0.5 ? y0 + (Y.GROUND - y0) * Math.sin(p * Math.PI) : y1 + (Y.GROUND - y1) * Math.sin(p * Math.PI);
+			return { x: x, y: lo };
+		}
+		return {
+			start: function (c) {
+				api.claim(c, null);
+				dur = Math.abs(x1 - x0) / 115;
+				c.face = x1 > x0 ? 1 : -1;
+			},
+			run: function (c, t) {
+				var p = Math.min(1, t / dur);
+				var pt = at(p);
+				c.x = pt.x;
+				c.y = pt.y;
+				// the path follows the talons; lift the body-anchored frames to match
+				if (p < 0.32) c.frame = 'glide';
+				else if (p < 0.56) c.frame = 'pounce'; // talons reaching for the snow
+				else c.frame = FLAPS[Math.floor(t / 0.07) % FLAPS.length];
+				c.hopY = c.frame === 'pounce' ? 0 : -16;
+				if (!kicked && p >= 0.5) {
+					kicked = true;
+					for (var i = 0; i < 6; i++) {
+						api.particle({
+							x: c.x + c.face * rand(6, 14), y: Y.GROUND - 1, vx: rand(-15, 15), vy: rand(-30, -12),
+							color: Y.isWinter() ? '#e9eef7' : '#8a9a6a', floor: Y.GROUND, life: rand(0.4, 0.7)
+						});
+					}
+				}
+				if (p >= 1) { c.hopY = 0; c.y -= 16; }
+				return p >= 1;
+			}
+		};
+	}
+
+	function swoop(c, api) {
+		// the oak is at the right edge, so it swoops out to the left over open snow
+		var gx = rand(HUNT_X[0], Math.max(HUNT_X[0], c.x - 70));
+		var x1 = gx - rand(70, 130), y1 = rand(10, 50);
+		c.push(api.pose('bob_l', 0.22), api.pose('bob_r', 0.22), api.pose('perch', 0.3),
+			snatch(c.x, c.y, gx, x1, y1, api));
 	}
 
 	function decide(c, api) {
@@ -109,7 +160,8 @@
 		if (r < hootOdds) hoot(c, api);
 		else if (r < hootOdds + 0.25) lookAround(c, api);
 		else if (r < hootOdds + 0.37) bob(c, api);
-		else if (r < hootOdds + 0.47) hunt(c, api);
+		else if (r < hootOdds + 0.42) hunt(c, api);
+		else if (r < hootOdds + 0.50) swoop(c, api);
 		else rest(c, api);
 	}
 

@@ -806,7 +806,18 @@
 		if (!codes.length) apply();
 	}
 
-	// Species and event files load after this one; start once they have.
-	if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
-	else setTimeout(boot, 0);
+	// Species and event files load after this one (deferred scripts all run
+	// before DOMContentLoaded), so wait for it. readyState is already
+	// 'interactive' while deferred scripts run, so don't go by that alone.
+	var booted = false;
+	function bootOnce() {
+		if (booted) return;
+		booted = true;
+		boot();
+	}
+	if (document.readyState === 'complete') setTimeout(bootOnce, 0);
+	else {
+		document.addEventListener('DOMContentLoaded', bootOnce);
+		window.addEventListener('load', bootOnce);
+	}
 })();

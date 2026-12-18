@@ -18,8 +18,8 @@
 
 	// Tip of the bill, in sprite pixels, for frames that can carry a seed.
 	var BEAK = {
-		perch: [28, 14], hop_crouch: [28, 17], hop_air: [27, 10], peck: [28, 20],
-		glide: [27, 11], up: [28, 14], down: [28, 14]
+		perch: [19, 9], hop_crouch: [19, 11], hop_air: [18, 7], peck: [19, 13],
+		glide: [18, 7], up: [19, 9], down: [19, 9]
 	};
 
 	function lookAround(api) {
@@ -37,7 +37,7 @@
 	function shell(api) {
 		return api.call(function (c) {
 			api.particle({
-				x: c.x + (c.face > 0 ? 10 : -10), y: c.y - 3, vx: rand(-12, 12) * 0.5, vy: rand(-18, -6),
+				x: c.x + (c.face > 0 ? 7 : -7), y: c.y - 2, vx: rand(-12, 12) * 0.5, vy: rand(-18, -6),
 				color: pick(['#3a3a3c', '#e8e4da']), floor: Y.GROUND - 1, life: 3
 			});
 		});
@@ -53,7 +53,7 @@
 		return api.call(function (c) {
 			for (var i = 0; i < n; i++) {
 				api.particle({
-					x: c.x + rand(-12, 12), y: Y.BATH_RIM - rand(1, 4), vx: rand(-25, 25), vy: rand(-45, -20),
+					x: c.x + rand(-8, 8), y: Y.BATH_RIM - rand(1, 4), vx: rand(-25, 25), vy: rand(-45, -20),
 					color: chance(0.5) ? '#7fc0ea' : '#bfe4f7', floor: Y.GROUND - 1, life: rand(0.4, 0.7)
 				});
 			}
@@ -87,7 +87,7 @@
 				c.push(api.call(function (b) { b.seed = true; }), api.pose('perch', 0.5),
 					api.call(function (b) {
 						b.seed = false;
-						api.particle({ x: b.x + b.face * 12, y: b.y - 14, vx: 0, vy: 0, color: '#3a2a1a', floor: Y.TRAY_Y - 1, life: 2 });
+						api.particle({ x: b.x + b.face * 8, y: b.y - 9, vx: 0, vy: 0, color: '#3a2a1a', floor: Y.TRAY_Y - 1, life: 2 });
 					}),
 					api.pose('perch', 0.3), api.pose('peck', 0.15));
 			}
@@ -95,12 +95,12 @@
 		} else if (kind === 'cling') {
 			var pecks = Math.floor(rand(4, 10));
 			for (var j = 0; j < pecks; j++) {
-				c.push(api.pose('cling', rand(0.2, 0.6)), api.pose('cling_peck', 0.14), crumb(api, [2, 8], [-14, -4]));
+				c.push(api.pose('cling', rand(0.2, 0.6)), api.pose('cling_peck', 0.14), crumb(api, [1, 5], [-9, -3]));
 			}
 		} else {
 			var bites = Math.floor(rand(3, 7));
 			for (var k = 0; k < bites; k++) {
-				c.push(api.pose('hang', rand(0.3, 0.9)), api.pose('hang_peck', 0.16), crumb(api, [4, 10], [2, 8]));
+				c.push(api.pose('hang', rand(0.3, 0.9)), api.pose('hang_peck', 0.16), crumb(api, [3, 7], [1, 5]));
 			}
 			c.push(api.pose('hang', rand(0.3, 0.8)));
 		}
@@ -227,13 +227,13 @@
 			ctx.drawImage(api.scenery, bx - 18, Y.OY + rim + 1, 37, 6, bx - 18, rim + 1, 37, 6);
 			ctx.fillStyle = '#5fa8d8';
 			ctx.fillRect(bx - 16, rim, 33, 1);
-			ctx.fillRect(Math.round(c.x) - 9, rim - 1, 19, 1);
+			ctx.fillRect(Math.round(c.x) - 6, rim - 1, 13, 1);
 			ctx.fillStyle = '#a9dcf5';
-			ctx.fillRect(Math.round(c.x) - 6 + (Math.floor(c.t * 8) % 3), rim - 1, 2, 1);
+			ctx.fillRect(Math.round(c.x) - 4 + (Math.floor(c.t * 8) % 3), rim - 1, 2, 1);
 		}
 		var beak = BEAK[c.frame];
 		if (c.seed && beak) {
-			var x = c.face > 0 ? box.x + beak[0] : box.x + 30 - 1 - beak[0];
+			var x = c.face > 0 ? box.x + beak[0] : box.x + c.def.w - 1 - beak[0];
 			ctx.fillStyle = '#3a3a3c';
 			ctx.fillRect(x, box.y + beak[1] + 1, 2, 1);
 			ctx.fillStyle = '#e8e4da';
@@ -246,20 +246,20 @@
 		name: 'Black-capped Chickadee',
 		url: 'https://www.inaturalist.org/taxa/144815-Poecile-atricapillus',
 		sheet: 'bcch.png',
-		size: 30,
+		size: 20,
 		// frames in the sprite sheet, left to right
 		frames: ['front', 'blink', 'look_l', 'look_r', 'puff', 'perch', 'hop_crouch', 'hop_air',
 			'peck', 'hammer', 'hang', 'cling', 'cling_peck', 'cling_seed', 'glide', 'up', 'down',
 			'hang_peck', 'sip', 'bathe_dip', 'bathe_flick', 'dip'],
 		// where each frame touches its perch, in sprite pixels
 		anchor: {
-			front: [15, 30], blink: [15, 30], look_l: [15, 30], look_r: [15, 30], puff: [15, 30],
-			perch: [16, 30], hop_crouch: [16, 30], hop_air: [16, 30], peck: [16, 30], hammer: [17, 30],
-			glide: [18, 30], up: [15, 28], down: [15, 28],
-			hang: [17, 1], hang_peck: [17, 1],
-			dip: [16, 30], sip: [16, 30],
-			bathe_dip: [15, 25], bathe_flick: [15, 27], // sitting in the water
-			cling: [22, 22], cling_peck: [22, 22], cling_seed: [22, 22]
+			front: [10, 20], blink: [10, 20], look_l: [10, 20], look_r: [10, 20], puff: [10, 20],
+			perch: [11, 20], hop_crouch: [11, 20], hop_air: [11, 20], peck: [11, 20], hammer: [11, 20],
+			glide: [12, 20], up: [10, 19], down: [10, 19],
+			hang: [11, 1], hang_peck: [11, 1],
+			dip: [11, 20], sip: [11, 20],
+			bathe_dip: [10, 17], bathe_flick: [10, 18], // sitting in the water
+			cling: [15, 15], cling_peck: [15, 15], cling_seed: [15, 15]
 		},
 		kit: 'flier',
 		flight: {

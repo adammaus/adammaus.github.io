@@ -10,7 +10,8 @@
  *
  *   WIBirds.addSpecies({
  *     code: 'bcch', name: 'Black-capped Chickadee', url: 'https://www.inaturalist.org/...',
- *     sheet: 'bcch.png', size: 30, frames: [...], anchor: { frame: [x, y] },
+ *     sheet: 'bcch.png', size: 20, frames: [...], anchor: { frame: [x, y] },
+ *     // or w and h instead of size for frames wider than tall (long tails)
  *     kit: 'flier' | 'walker' | 'climber',      // how it arrives and leaves
  *     when: { seasons: [...], times: [...], weight: 1, max: 3 },
  *     init(c), decide(c, api), drawExtra(ctx, c, api), still(api) -> critters
@@ -38,6 +39,8 @@
 	WIB.addSpecies = function (def) {
 		def.when = def.when || {};
 		def.kit = def.kit || 'flier';
+		def.w = def.w || def.size;
+		def.h = def.h || def.size;
 		def.sprite = { image: new Image(), alpha: null };
 		species[def.code] = def;
 	};
@@ -376,25 +379,25 @@
 	}
 
 	function frameBox(c) {
-		var size = c.def.size;
-		var a = c.def.anchor[c.frame] || [size / 2, size];
-		var x = Math.round(c.face > 0 ? c.x - a[0] : c.x - (size - a[0]));
+		var w = c.def.w, h = c.def.h;
+		var a = c.def.anchor[c.frame] || [w / 2, h];
+		var x = Math.round(c.face > 0 ? c.x - a[0] : c.x - (w - a[0]));
 		var y = Math.round(c.y - a[1] + (c.hopY || 0));
 		return { x: x, y: y };
 	}
 
 	function drawCritter(c) {
-		var def = c.def, size = def.size;
+		var def = c.def, w = def.w, h = def.h;
 		if (!def.sprite.alpha) return;
 		var i = def.frames.indexOf(c.frame);
 		var box = frameBox(c);
 		ctx.save();
 		if (c.face < 0) {
-			ctx.translate(box.x + size, box.y);
+			ctx.translate(box.x + w, box.y);
 			ctx.scale(-1, 1);
-			ctx.drawImage(def.sprite.image, i * size, 0, size, size, 0, 0, size, size);
+			ctx.drawImage(def.sprite.image, i * w, 0, w, h, 0, 0, w, h);
 		} else {
-			ctx.drawImage(def.sprite.image, i * size, 0, size, size, box.x, box.y, size, size);
+			ctx.drawImage(def.sprite.image, i * w, 0, w, h, box.x, box.y, w, h);
 		}
 		ctx.restore();
 		if (def.drawExtra) def.drawExtra(ctx, c, box, api);
@@ -564,15 +567,15 @@
 		var x = Math.floor(p.x), y = Math.floor(p.y);
 		var order = critters.slice().sort(function (a, b) { return (b.def.layer || 0) - (a.def.layer || 0) || b.y - a.y; });
 		for (var i = 0; i < order.length; i++) {
-			var c = order[i], size = c.def.size;
+			var c = order[i], w = c.def.w, h = c.def.h;
 			if (!c.def.sprite.alpha) continue;
 			var box = frameBox(c);
 			var sx = x - box.x;
 			var sy = y - box.y;
-			if (sx < 0 || sy < 0 || sx >= size || sy >= size) continue;
-			if (c.face < 0) sx = size - 1 - sx;
+			if (sx < 0 || sy < 0 || sx >= w || sy >= h) continue;
+			if (c.face < 0) sx = w - 1 - sx;
 			var fi = c.def.frames.indexOf(c.frame);
-			if (c.def.sprite.alpha[(sy * size * c.def.frames.length + fi * size + sx) * 4 + 3] > 0) return c;
+			if (c.def.sprite.alpha[(sy * w * c.def.frames.length + fi * w + sx) * 4 + 3] > 0) return c;
 		}
 		return null;
 	}
@@ -582,7 +585,7 @@
 		var best = null, bestD = reach * reach;
 		critters.forEach(function (c) {
 			var box = frameBox(c);
-			var dx = box.x + c.def.size / 2 - p.x, dy = box.y + c.def.size / 2 - p.y;
+			var dx = box.x + c.def.w / 2 - p.x, dy = box.y + c.def.h / 2 - p.y;
 			if (dx * dx + dy * dy < bestD) { best = c; bestD = dx * dx + dy * dy; }
 		});
 		return best;

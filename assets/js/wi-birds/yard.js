@@ -54,6 +54,11 @@
 		branch0: { x: OX + 182, y: branchTop(182), kind: 'branch' },
 		branch1: { x: OX + 203, y: branchTop(203), kind: 'branch' },
 		branch2: { x: OX + 226, y: branchTop(226), kind: 'branch' },
+		// on the bur oak limb above, where it levels out toward its tip
+		upper0: { x: OX + 213, y: 0, kind: 'branch' },
+		upper1: { x: OX + 229, y: 4, kind: 'branch' },
+		// the knob on the very tip of the feeder roof (perched on like a branch)
+		feederTop: { x: OX + 120, y: 21, kind: 'branch', roof: true },
 		trunk: { x: OX + 254, y: 84, kind: 'trunk', faceRight: true },
 		bathRim: { x: 30, y: BATH_RIM, kind: 'rim', faceRight: true },
 		bathRim2: { x: 60, y: BATH_RIM, kind: 'rim', faceLeft: true },

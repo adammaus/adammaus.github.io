@@ -73,7 +73,7 @@
 	}
 
 	function goBranch(c, api) {
-		var spots = api.freeSpots(function (s) { return s.kind === 'branch'; });
+		var spots = api.freeSpots(function (s) { return s.kind === 'branch' && !s.roof; }); // not the feeder roof
 		if (!spots.length) return false;
 		c.push(api.fly(pick(spots)), api.faceTo(1));
 		return true;

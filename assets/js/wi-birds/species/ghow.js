@@ -13,6 +13,9 @@
  * off. Other times it swoops through without landing: talons out, a
  * snatch off the snow, and on it flies.
  *
+ * At dawn the chickadees sometimes find it and mob it until it leaves
+ * (events/mob.js directs that scene).
+ *
  * Perched frames face the viewer; flight and ground frames face right and
  * are mirrored when it heads left. One owl at a time.
  */
@@ -138,7 +141,44 @@
 			snatch(c.x, c.y, gx, x1, y1, api));
 	}
 
+	// Mobbed by chickadees at dawn (events/mob.js): settle on the low branch,
+	// doze, then glare and look back and forth faster as the scolding grows,
+	// and finally give up and fly off to the left.
+	function mobbed(c, api) {
+		var m = c.mob;
+		if (m.leave) {
+			c.mob = null;
+			c.leaving = true;
+			c.push(api.pose('perch', 0.2),
+				api.call(function (b) { b.y -= 16; b.frame = 'flap_up'; }), // from the talons to the body
+				api.fly(null, -40, rand(-10, 15), { frames: FLAPS, speed: 85 }),
+				api.call(api.gone));
+			return;
+		}
+		if (!m.ready) {
+			var seat = SPOTS.branch2;
+			if (c.spot !== 'branch2' || Math.abs(c.x - seat.x) > 1 || Math.abs(c.y - seat.y) > 1) c.push(api.fly('branch2'));
+			c.push(api.faceTo(1), api.pose('perch', 0.4), api.call(function () { m.ready = true; }));
+			return;
+		}
+		var level = m.ev.level;
+		if (level <= 2) {
+			c.push(api.pose('sleepy', rand(1.2, 2.4)), api.pose('blink', 0.22), api.pose(pick(['look_l', 'look_r']), rand(0.7, 1.3)), api.pose('perch', 0.4));
+		} else if (level === 3) {
+			c.push(api.pose(pick(['look_l', 'look_r']), rand(0.5, 0.9)));
+			for (var i = 0; i < 3; i++) c.push(api.pose('bob_l', 0.2), api.pose('bob_r', 0.2));
+			c.push(api.pose('blink', 0.22), api.pose('perch', 0.3));
+		} else {
+			for (var j = 0; j < 3; j++) c.push(api.pose('look_l', 0.35), api.pose('look_r', 0.35));
+			c.push(api.pose('perch', 0.25));
+		}
+	}
+
 	function decide(c, api) {
+		if (c.mob) {
+			mobbed(c, api);
+			return;
+		}
 		if (!c.landed) {
 			c.landed = true;
 			if (goBranch(c, api)) return;

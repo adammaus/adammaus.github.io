@@ -358,6 +358,7 @@
 		flush: flush, spawn: spawn, full: full, countOf: countOf, maxOf: maxOf,
 		particle: function (p) { particles.push(p); },
 		critters: function () { return critters; },
+		species: function (code) { return species[code] && loaded(species[code]) ? species[code] : null; },
 		scenery: null // the drawn yard, for critters that tuck behind parts of it
 	};
 	WIB.api = api;

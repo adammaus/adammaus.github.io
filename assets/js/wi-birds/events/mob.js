@@ -8,7 +8,8 @@
  * then one dive-bombs over the owl's head. The owl dozes, then glares,
  * bobs and looks back and forth faster and faster, and finally gives up
  * and flies off to the left. One chickadee chases it out, comes back,
- * and wears a tiny crown for a moment.
+ * and wears a tiny crown for a moment. The other birds slip away when it
+ * starts and nobody new drops in until it's over.
  *
  * This file only directs the scene. What each bird does in it lives in
  * its own species file (the owl's mobbed(), the chickadee's mob()).
@@ -40,13 +41,19 @@
 		when: { times: ['dawn'] },
 		every: [500, 1400], // seconds of dawn between mobs
 		start: function (api) {
-			var s = { t: 0, ready: false, level: 1, birds: [], seat: 0, nextDive: 0, leaveAt: rand(22, 30), left: false, over: false };
+			var s = { t: 0, ready: false, level: 1, birds: [], seat: 0, nextDive: 0, leaveAt: rand(15, 20), left: false, over: false };
 			var owlDef = api.species('ghow'), bcchDef = api.species('bcch');
-			var owner = api.isTaken('branch2') && api.critters().filter(function (c) { return c.spot === 'branch2'; })[0];
-			if (!owlDef || !bcchDef || (owner && owner.def !== owlDef && owner.def !== bcchDef)) {
-				s.over = true; // something else is on the owl's branch, or a sprite didn't load
+			if (!owlDef || !bcchDef) {
+				s.over = true; // a sprite didn't load
 				return s;
 			}
+			// the other birds want no part of it: they slip away, and nobody
+			// new drops in until it's over
+			api.critters().forEach(function (c) {
+				if (c.def === owlDef || c.def === bcchDef || c.gone || c.leaving) return;
+				c.clear();
+				api.leave(c);
+			});
 			// an owl still around from the night stays for it; otherwise one comes in to roost late
 			var owl = api.critters().filter(function (c) { return c.def === owlDef && !c.gone && !c.leaving; })[0];
 			if (owl) owl.clear();
@@ -67,6 +74,7 @@
 		},
 		update: function (s, dt, api) {
 			if (s.over) return true;
+			api.calm(2); // keeps the yard to the owl and the mob while this runs
 			var owl = s.owl;
 			if (!s.ready) {
 				if (!alive(owl)) return true;
@@ -87,14 +95,14 @@
 			var birds = s.birds.filter(function (b) { return alive(b) && b.mob && !b.leaving; });
 
 			// the alarm rises the longer the owl stays
-			s.level = s.t < 8 ? 2 : s.t < 16 ? 3 : 4;
+			s.level = s.t < 6 ? 2 : s.t < 11 ? 3 : 4;
 
 			if (!s.left) {
 				if (s.seat >= MOBBERS && !birds.length) s.leaveAt = s.t; // a scare chased the mob off
-				if (s.t >= 8 && s.t >= s.nextDive) {
+				if (s.t >= 6 && s.t >= s.nextDive) {
 					var perched = birds.filter(function (b) { return b.mob.settled && !b.mob.dive; });
 					if (perched.length) pick(perched).mob.dive = { x: owl.x, y: owl.y };
-					s.nextDive = s.t + rand(2.5, 4.5);
+					s.nextDive = s.t + rand(2, 3.5);
 				}
 				if (s.t >= s.leaveAt) {
 					s.left = true;

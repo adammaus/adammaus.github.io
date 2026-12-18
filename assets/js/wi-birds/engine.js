@@ -30,6 +30,7 @@
 
 	var STORAGE_KEY = 'birdfeeder';
 	var MAX_CRITTERS = 6;
+	var MAX_PER_SPECIES = 3;
 
 	var species = {}; // code -> definition
 	var events = []; // yard events (hawk shadow, ...)
@@ -309,7 +310,7 @@
 	// season and time of day and aren't already here in full force.
 	function pickArrival() {
 		var options = Object.keys(species).map(function (k) { return species[k]; }).filter(function (def) {
-			return inSeason(def) && countOf(def) < (def.when.max || 1);
+			return inSeason(def) && countOf(def) < Math.min(def.when.max || 1, MAX_PER_SPECIES);
 		});
 		if (!options.length || critters.length >= MAX_CRITTERS) return null;
 		var total = options.reduce(function (s, d) { return s + (d.when.weight || 1); }, 0);
@@ -649,6 +650,7 @@
 
 	function apply() {
 		toggle.hidden = reducedMotion.matches;
+		if (panel) panel.hidden = reducedMotion.matches;
 		toggle.textContent = playing() ? 'Pause' : 'Play';
 		toggle.setAttribute('aria-pressed', playing() ? 'false' : 'true');
 		updateHint();
@@ -708,40 +710,63 @@
 		else if (mq.addListener) mq.addListener(fn);
 	}
 
-	// --------------------------------------------------------- debug panel
-	// Add ?debug to the page URL for buttons that summon a critter, set off
-	// an event, show the spots, and fast-forward time.
+	// ----------------------------------------------------------- yard panel
+	// Buttons under the yard to call in a critter (up to three of a kind),
+	// set off an event, or speed things up. Add ?debug to the page URL for
+	// the spot markers and a list of who's where.
 
-	function debugPanel() {
-		var panel = document.createElement('div');
-		panel.className = 'birdfeeder-debug';
-		function button(label, fn) {
+	var panel = null;
+
+	function yardPanel(debug) {
+		panel = document.createElement('div');
+		panel.className = 'birdfeeder-panel';
+		function button(label, title, fn) {
 			var b = document.createElement('button');
 			b.type = 'button';
 			b.textContent = label;
+			b.title = title;
 			b.addEventListener('click', fn);
 			panel.appendChild(b);
 			return b;
 		}
-		Object.keys(species).forEach(function (k) {
-			button('+ ' + k.toUpperCase(), function () { spawn(species[k]).summoned = true; });
+		var adders = Object.keys(species).map(function (k) {
+			var def = species[k];
+			var b = button('+ ' + k.toUpperCase(), 'Call in a ' + def.name + ' (up to ' + MAX_PER_SPECIES + ')', function () {
+				if (countOf(def) >= MAX_PER_SPECIES) return;
+				spawn(def).summoned = true;
+				refresh();
+			});
+			return { def: def, button: b };
 		});
 		events.forEach(function (ev) {
-			button(ev.name, function () { startEvent(ev); });
+			button(ev.name, ev.name, function () {
+				if (!activeEvents.some(function (a) { return a.def === ev; })) startEvent(ev);
+			});
 		});
-		button('Spots', function () { showSpots = !showSpots; draw(); });
-		var speedBtn = button('Speed 1x', function () {
+		var speedBtn = button('Speed 1x', 'Speed up time', function () {
 			speed = speed === 1 ? 4 : speed === 4 ? 10 : 1;
 			speedBtn.textContent = 'Speed ' + speed + 'x';
 		});
-		var info = document.createElement('span');
-		panel.appendChild(info);
-		setInterval(function () {
-			info.textContent = critters.length + ' here: ' + critters.map(function (c) {
-				return c.def.code + (c.spot ? '@' + c.spot : '');
-			}).join(', ');
-		}, 500);
-		canvas.parentNode.insertBefore(panel, canvas.nextSibling);
+		var info = null;
+		if (debug) {
+			button('Spots', 'Show the spots critters can use', function () { showSpots = !showSpots; draw(); });
+			info = document.createElement('span');
+			panel.appendChild(info);
+		}
+		function refresh() {
+			adders.forEach(function (a) { a.button.disabled = countOf(a.def) >= MAX_PER_SPECIES; });
+			if (info) {
+				info.textContent = critters.length + ' here: ' + critters.map(function (c) {
+					return c.def.code + (c.spot ? '@' + c.spot : '');
+				}).join(', ');
+			}
+		}
+		setInterval(refresh, 500);
+		controlsRow().parentNode.insertBefore(panel, controlsRow().nextSibling);
+	}
+
+	function controlsRow() {
+		return document.getElementById('birdfeeder-controls') || canvas;
 	}
 
 	// ---------------------------------------------------------------- start
@@ -750,7 +775,7 @@
 		rebuildScenery();
 		listen(noHover, apply);
 		listen(reducedMotion, apply);
-		if (/[?&]debug\b/.test(location.search)) debugPanel();
+		yardPanel(/[?&]debug\b/.test(location.search));
 		var codes = Object.keys(species);
 		codes.forEach(function (k) {
 			var def = species[k];

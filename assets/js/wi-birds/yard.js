@@ -53,7 +53,8 @@
 		branch1: { x: OX + 203, y: branchTop(203), kind: 'branch' },
 		branch2: { x: OX + 226, y: branchTop(226), kind: 'branch' },
 		trunk: { x: OX + 254, y: 84, kind: 'trunk', faceRight: true },
-		bathRim: { x: 30, y: BATH_RIM, kind: 'rim', group: 'bath' },
+		bathRim: { x: 30, y: BATH_RIM, kind: 'rim', faceRight: true },
+		bathRim2: { x: 60, y: BATH_RIM, kind: 'rim', faceLeft: true },
 		bathIn: { x: 44, y: BATH_RIM, kind: 'bath', group: 'bath' }
 	};
 

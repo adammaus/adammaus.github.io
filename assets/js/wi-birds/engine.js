@@ -164,6 +164,7 @@
 				arc = Math.min(22, dist * 0.25);
 				if (tx !== sx) c.face = tx > sx ? 1 : -1;
 				if (spotName && SPOTS[spotName].faceRight) c.face = 1;
+				if (spotName && SPOTS[spotName].faceLeft) c.face = -1;
 			},
 			run: function (c, t) {
 				var p = Math.min(1, t / dur);

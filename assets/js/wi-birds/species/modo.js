@@ -82,8 +82,10 @@
 
 	// Drink with the bill in the water the whole time, in long sips.
 	function goBath(c, api) {
-		if (api.groupBusy('bath', c) || api.isTaken('bathRim')) return false;
-		c.push(api.fly('bathRim'), api.faceTo(1), api.pose('perch', rand(0.4, 0.8)));
+		var rims = api.freeSpots(function (s) { return s.kind === 'rim'; });
+		if (!rims.length) return false;
+		var rim = pick(rims);
+		c.push(api.fly(rim), api.faceTo(SPOTS[rim].x < Y.BATH_X ? 1 : -1), api.pose('perch', rand(0.4, 0.8)));
 		var sips = Math.floor(rand(1, 4));
 		for (var i = 0; i < sips; i++) {
 			c.push(api.pose('drink', rand(0.9, 1.6)), splash(api, 1), api.pose('perch', rand(0.3, 0.7)));

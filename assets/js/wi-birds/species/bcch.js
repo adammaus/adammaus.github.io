@@ -110,21 +110,24 @@
 	// Drink from the rim: dip, then tip the head back to swallow. Sometimes
 	// hop in for a bath: belly down, wings flicking, then a fluffy shake.
 	function goBath(c, api) {
-		if (api.groupBusy('bath', c) || api.isTaken('bathRim')) return false;
-		var rimX = SPOTS.bathRim.x, inX = SPOTS.bathIn.x;
-		c.push(api.fly('bathRim'), api.faceTo(1), api.pose('perch', rand(0.3, 0.6)));
+		var rims = api.freeSpots(function (s) { return s.kind === 'rim'; });
+		if (!rims.length) return false;
+		var rim = pick(rims);
+		var rimX = SPOTS[rim].x, inX = SPOTS.bathIn.x;
+		var toWater = rimX < inX ? 1 : -1;
+		c.push(api.fly(rim), api.faceTo(toWater), api.pose('perch', rand(0.3, 0.6)));
 		var sips = Math.floor(rand(2, 5));
 		for (var i = 0; i < sips; i++) {
 			c.push(api.pose('dip', 0.35), splash(api, 1), api.pose('sip', rand(0.4, 0.7)), api.pose('perch', rand(0.2, 0.5)));
 		}
-		if (chance(0.55)) {
+		if (chance(0.55) && !api.isTaken('bathIn')) {
 			c.push(api.call(function (b) { api.claim(b, 'bathIn'); }), api.hop(inX - rimX));
 			var dunks = Math.floor(rand(4, 9));
 			for (var j = 0; j < dunks; j++) {
 				c.push(api.pose('bathe_dip', rand(0.18, 0.32)), splash(api, 2), api.pose('bathe_flick', 0.16), splash(api, 3));
 			}
-			c.push(api.pose('bathe_dip', 0.3), api.call(function (b) { api.claim(b, 'bathRim'); }), api.faceTo(-1),
-				api.hop(rimX - inX), api.faceTo(1),
+			c.push(api.pose('bathe_dip', 0.3), api.call(function (b) { api.claim(b, rim); }), api.faceTo(-toWater),
+				api.hop(rimX - inX), api.faceTo(toWater),
 				api.pose('puff', 0.25), splash(api, 4), api.pose('front', 0.15), api.pose('puff', 0.25), splash(api, 3),
 				api.pose('blink', 0.12), api.pose('puff', rand(0.6, 1.2)), api.pose('perch', 0.2));
 		}

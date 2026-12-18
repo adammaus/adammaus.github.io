@@ -1,0 +1,289 @@
+/*
+ * WI Birds species: Black-capped Chickadee (BCCH).
+ *
+ * Grabs one seed at the feeder, carries it to the branch and hammers it
+ * open, looks around, then goes back for more or flies off. Sometimes caches
+ * the seed in the bark. Clings to the suet cage or hangs under it and pecks.
+ * Drinks at the bird bath and sometimes hops in for a bath. Hops on the
+ * ground under the feeder for spilled seed. Roosts at night.
+ */
+(function () {
+	'use strict';
+
+	var WIB = window.WIBirds;
+	if (!WIB || !WIB.addSpecies) return;
+	var Y = WIB.yard;
+	var SPOTS = Y.SPOTS;
+	var rand = Y.rand, chance = Y.chance, pick = Y.pick;
+
+	// Tip of the bill, in sprite pixels, for frames that can carry a seed.
+	var BEAK = {
+		perch: [28, 14], hop_crouch: [28, 17], hop_air: [27, 10], peck: [28, 20],
+		glide: [27, 11], up: [28, 14], down: [28, 14]
+	};
+
+	function lookAround(api) {
+		var idle = Y.isWinter() && chance(0.4) ? 'puff' : 'front';
+		var steps = [api.pose(idle, rand(0.5, 1.2))];
+		var n = Math.floor(rand(2, 5));
+		for (var i = 0; i < n; i++) {
+			steps.push(pick([api.pose('look_l', rand(0.3, 0.8)), api.pose('look_r', rand(0.3, 0.8)),
+				api.pose('blink', 0.12), api.pose(idle, rand(0.4, 1))]));
+		}
+		steps.push(api.pose('blink', 0.12), api.pose(idle, rand(0.3, 0.8)), api.pose('perch', 0.2));
+		return steps;
+	}
+
+	function shell(api) {
+		return api.call(function (c) {
+			api.particle({
+				x: c.x + (c.face > 0 ? 10 : -10), y: c.y - 3, vx: rand(-12, 12) * 0.5, vy: rand(-18, -6),
+				color: pick(['#3a3a3c', '#e8e4da']), floor: Y.GROUND - 1, life: 3
+			});
+		});
+	}
+
+	function crumb(api, dx, dy) {
+		return api.call(function (c) {
+			api.particle({ x: c.x + rand(dx[0], dx[1]), y: c.y + rand(dy[0], dy[1]), vx: 0, vy: 0, color: '#d6be6e', floor: Y.GROUND - 1, life: 3 });
+		});
+	}
+
+	function splash(api, n) {
+		return api.call(function (c) {
+			for (var i = 0; i < n; i++) {
+				api.particle({
+					x: c.x + rand(-12, 12), y: Y.BATH_RIM - rand(1, 4), vx: rand(-25, 25), vy: rand(-45, -20),
+					color: chance(0.5) ? '#7fc0ea' : '#bfe4f7', floor: Y.GROUND - 1, life: rand(0.4, 0.7)
+				});
+			}
+		});
+	}
+
+	function goFeed(c, api) {
+		var options = [];
+		if (!api.groupBusy('feeder', c)) {
+			api.freeSpots(function (s) { return s.kind === 'tray'; }).forEach(function (k) { options.push([k, 3]); });
+		}
+		api.freeSpots(function (s) { return s.kind === 'cling'; }).forEach(function (k) { options.push([k, Y.isWinter() ? 2 : 1]); });
+		api.freeSpots(function (s) { return s.kind === 'hang'; }).forEach(function (k) { options.push([k, 1]); });
+		if (!options.length) return false;
+		var total = options.reduce(function (s, o) { return s + o[1]; }, 0);
+		var r = Math.random() * total;
+		var spot = options[0][0];
+		for (var i = 0; i < options.length; i++) {
+			r -= options[i][1];
+			if (r <= 0) { spot = options[i][0]; break; }
+		}
+		c.visits--;
+		c.push(api.fly(spot));
+		var kind = SPOTS[spot].kind;
+		if (kind === 'tray') {
+			c.push(api.pose('perch', rand(0.3, 0.6)));
+			if (chance(0.5)) c.push(api.hop(spot === 'tray0' ? -4 : 4), api.hop(spot === 'tray0' ? 4 : -4));
+			c.push(api.pose('peck', 0.15), api.pose('perch', rand(0.2, 0.5)), api.pose('peck', 0.15));
+			if (chance(0.25)) {
+				// weighs the seed, drops it, and picks another
+				c.push(api.call(function (b) { b.seed = true; }), api.pose('perch', 0.5),
+					api.call(function (b) {
+						b.seed = false;
+						api.particle({ x: b.x + b.face * 12, y: b.y - 14, vx: 0, vy: 0, color: '#3a2a1a', floor: Y.TRAY_Y - 1, life: 2 });
+					}),
+					api.pose('perch', 0.3), api.pose('peck', 0.15));
+			}
+			c.push(api.call(function (b) { b.seed = true; }), api.pose('perch', 0.25));
+		} else if (kind === 'cling') {
+			var pecks = Math.floor(rand(4, 10));
+			for (var j = 0; j < pecks; j++) {
+				c.push(api.pose('cling', rand(0.2, 0.6)), api.pose('cling_peck', 0.14), crumb(api, [2, 8], [-14, -4]));
+			}
+		} else {
+			var bites = Math.floor(rand(3, 7));
+			for (var k = 0; k < bites; k++) {
+				c.push(api.pose('hang', rand(0.3, 0.9)), api.pose('hang_peck', 0.16), crumb(api, [4, 10], [2, 8]));
+			}
+			c.push(api.pose('hang', rand(0.3, 0.8)));
+		}
+		return true;
+	}
+
+	// Drink from the rim: dip, then tip the head back to swallow. Sometimes
+	// hop in for a bath: belly down, wings flicking, then a fluffy shake.
+	function goBath(c, api) {
+		if (api.groupBusy('bath', c) || api.isTaken('bathRim')) return false;
+		var rimX = SPOTS.bathRim.x, inX = SPOTS.bathIn.x;
+		c.push(api.fly('bathRim'), api.faceTo(1), api.pose('perch', rand(0.3, 0.6)));
+		var sips = Math.floor(rand(2, 5));
+		for (var i = 0; i < sips; i++) {
+			c.push(api.pose('dip', 0.35), splash(api, 1), api.pose('sip', rand(0.4, 0.7)), api.pose('perch', rand(0.2, 0.5)));
+		}
+		if (chance(0.55)) {
+			c.push(api.call(function (b) { api.claim(b, 'bathIn'); }), api.hop(inX - rimX));
+			var dunks = Math.floor(rand(4, 9));
+			for (var j = 0; j < dunks; j++) {
+				c.push(api.pose('bathe_dip', rand(0.18, 0.32)), splash(api, 2), api.pose('bathe_flick', 0.16), splash(api, 3));
+			}
+			c.push(api.pose('bathe_dip', 0.3), api.call(function (b) { api.claim(b, 'bathRim'); }), api.faceTo(-1),
+				api.hop(rimX - inX), api.faceTo(1),
+				api.pose('puff', 0.25), splash(api, 4), api.pose('front', 0.15), api.pose('puff', 0.25), splash(api, 3),
+				api.pose('blink', 0.12), api.pose('puff', rand(0.6, 1.2)), api.pose('perch', 0.2));
+		}
+		return true;
+	}
+
+	// Hop around on the ground under the feeder for spilled seed.
+	function goGround(c, api) {
+		var x = Y.OX + rand(100, 150);
+		c.push(api.fly(null, x, Y.GROUND), api.pose('perch', 0.3));
+		var hops = Math.floor(rand(3, 7));
+		for (var i = 0; i < hops; i++) {
+			c.push(api.hop(pick([-5, -4, 4, 5, 6])), api.pose('peck', 0.15), api.pose('perch', rand(0.2, 0.6)));
+		}
+		c.push(api.call(function (b) { b.seed = chance(0.5); }), api.pose('perch', 0.2));
+		c.onGround = true;
+		return true;
+	}
+
+	function goBranch(c, api) {
+		var spots = api.freeSpots(function (s) { return s.kind === 'branch'; });
+		if (!spots.length) return false;
+		c.push(api.fly(pick(spots)));
+		return true;
+	}
+
+	function decide(c, api) {
+		var kind = c.spot ? SPOTS[c.spot].kind : null;
+
+		if (c.onGround) {
+			c.onGround = false;
+			if (!goBranch(c, api)) api.leave(c);
+			return;
+		}
+
+		if (!kind) {
+			// just arrived from off-screen
+			if (!goFeed(c, api) && !goBranch(c, api)) api.leave(c);
+			return;
+		}
+
+		if (kind === 'rim' || kind === 'bath') {
+			if (c.visits > 0 && chance(0.5) && goFeed(c, api)) return;
+			if (!goBranch(c, api)) api.leave(c);
+			return;
+		}
+
+		if (kind === 'tray' || kind === 'cling' || kind === 'hang') {
+			// done at the feeder: off to a branch (or straight to the trunk to cache)
+			if (c.seed && chance(0.2) && !api.isTaken('trunk')) {
+				c.push(api.fly('trunk'), api.climb(-rand(3, 9), ['cling', 'cling_peck']), api.pose('cling', 0.3),
+					api.pose('cling_peck', 0.15), api.pose('cling_seed', 0.6),
+					api.pose('cling_peck', 0.15), api.pose('cling', 0.2), api.pose('cling_peck', 0.15),
+					api.call(function (b) { b.seed = false; }), api.pose('cling', 0.4));
+				return;
+			}
+			if (!goBranch(c, api)) api.leave(c);
+			return;
+		}
+
+		if (kind === 'branch') {
+			c.face = -1; // face the feeder
+			if (!c.seed && c.lookedFrom !== c.spot) {
+				// new perch, nothing to eat: have a look around first
+				c.lookedFrom = c.spot;
+				c.push.apply(c, lookAround(api));
+				return;
+			}
+			if (c.seed) {
+				var hits = Math.floor(rand(4, 8));
+				for (var i = 0; i < hits; i++) {
+					c.push(api.pose('perch', rand(0.12, 0.3)), api.pose('hammer', 0.1), shell(api));
+				}
+				c.push(api.call(function (b) { b.seed = false; b.lookedFrom = b.spot; }), api.pose('perch', 0.3));
+				c.push.apply(c, lookAround(api));
+				return;
+			}
+			if (!c.bathed && chance(0.2) && goBath(c, api)) {
+				c.bathed = true;
+				return;
+			}
+			if (c.visits > 0 && chance(0.12) && goGround(c, api)) return;
+			if (c.visits > 0 && chance(0.75)) {
+				if (goFeed(c, api)) return;
+				c.push.apply(c, lookAround(api));
+				return;
+			}
+			api.leave(c);
+			return;
+		}
+
+		// trunk, after caching
+		if (!goBranch(c, api)) api.leave(c);
+	}
+
+	// Bathing birds sit in the water; a carried seed shows in the bill.
+	function drawExtra(ctx, c, box, api) {
+		if (c.frame === 'bathe_dip' || c.frame === 'bathe_flick') {
+			var bx = Y.BATH_X, rim = Y.BATH_RIM;
+			ctx.drawImage(api.scenery, bx - 18, Y.OY + rim + 1, 37, 6, bx - 18, rim + 1, 37, 6);
+			ctx.fillStyle = '#5fa8d8';
+			ctx.fillRect(bx - 16, rim, 33, 1);
+			ctx.fillRect(Math.round(c.x) - 9, rim - 1, 19, 1);
+			ctx.fillStyle = '#a9dcf5';
+			ctx.fillRect(Math.round(c.x) - 6 + (Math.floor(c.t * 8) % 3), rim - 1, 2, 1);
+		}
+		var beak = BEAK[c.frame];
+		if (c.seed && beak) {
+			var x = c.face > 0 ? box.x + beak[0] : box.x + 30 - 1 - beak[0];
+			ctx.fillStyle = '#3a3a3c';
+			ctx.fillRect(x, box.y + beak[1] + 1, 2, 1);
+			ctx.fillStyle = '#e8e4da';
+			ctx.fillRect(x + (c.face > 0 ? 1 : 0), box.y + beak[1] + 1, 1, 1);
+		}
+	}
+
+	WIB.addSpecies({
+		code: 'bcch',
+		name: 'Black-capped Chickadee',
+		url: 'https://www.inaturalist.org/taxa/144815-Poecile-atricapillus',
+		sheet: 'bcch.png',
+		size: 30,
+		// frames in the sprite sheet, left to right
+		frames: ['front', 'blink', 'look_l', 'look_r', 'puff', 'perch', 'hop_crouch', 'hop_air',
+			'peck', 'hammer', 'hang', 'cling', 'cling_peck', 'cling_seed', 'glide', 'up', 'down',
+			'hang_peck', 'sip', 'bathe_dip', 'bathe_flick', 'dip'],
+		// where each frame touches its perch, in sprite pixels
+		anchor: {
+			front: [15, 30], blink: [15, 30], look_l: [15, 30], look_r: [15, 30], puff: [15, 30],
+			perch: [16, 30], hop_crouch: [16, 30], hop_air: [16, 30], peck: [16, 30], hammer: [17, 30],
+			glide: [18, 30], up: [15, 28], down: [15, 28],
+			hang: [17, 1], hang_peck: [17, 1],
+			dip: [16, 30], sip: [16, 30],
+			bathe_dip: [15, 25], bathe_flick: [15, 27], // sitting in the water
+			cling: [22, 22], cling_peck: [22, 22], cling_seed: [22, 22]
+		},
+		kit: 'flier',
+		flight: {
+			frames: ['up', 'down'],
+			glide: 'glide',
+			landFrame: function (kind) {
+				return kind === 'cling' || kind === 'trunk' ? 'cling' : kind === 'hang' ? 'hang' : 'perch';
+			}
+		},
+		// out from dawn to dusk all year, up to three at once
+		when: { times: ['dawn', 'day', 'dusk'], weight: 3, max: 3 },
+		init: function (c) {
+			c.frame = 'up';
+			c.seed = false;
+			c.visits = Math.floor(rand(2, 6));
+		},
+		decide: decide,
+		drawExtra: drawExtra,
+		still: function (api, make) {
+			var a = make();
+			a.x = SPOTS.tray0.x; a.y = SPOTS.tray0.y; a.frame = 'front'; a.face = 1;
+			var b = make();
+			b.x = SPOTS.branch1.x; b.y = SPOTS.branch1.y; b.frame = 'perch'; b.face = -1;
+			return [a, b];
+		}
+	});
+})();

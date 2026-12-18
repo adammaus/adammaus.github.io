@@ -1,0 +1,773 @@
+/*
+ * WI Birds, part 2 of 3: the engine.
+ *
+ * Runs the critters that species files register with WIBirds.addSpecies()
+ * and the yard events they register with WIBirds.addEvent(). Handles the
+ * animation loop, drawing, hover and click, the Pause and season/time
+ * buttons, reduced motion, and a hidden test panel (add ?debug to the URL).
+ *
+ * A species file describes one critter:
+ *
+ *   WIBirds.addSpecies({
+ *     code: 'bcch', name: 'Black-capped Chickadee', url: 'https://www.inaturalist.org/...',
+ *     sheet: 'bcch.png', size: 30, frames: [...], anchor: { frame: [x, y] },
+ *     kit: 'flier' | 'walker' | 'climber',      // how it arrives and leaves
+ *     when: { seasons: [...], times: [...], weight: 1, max: 3 },
+ *     init(c), decide(c, api), drawExtra(ctx, c, api), still(api) -> critters
+ *   });
+ *
+ * decide() is called whenever a critter has nothing left to do; it queues
+ * tasks (pose, fly, hop, walk, climb, ...) from the api.
+ */
+(function () {
+	'use strict';
+
+	var WIB = window.WIBirds = window.WIBirds || {};
+	var Y = WIB.yard;
+	var W = Y.W, H = Y.H, OY = Y.OY, GROUND = Y.GROUND;
+	var SPOTS = Y.SPOTS;
+	var rand = Y.rand, chance = Y.chance, pick = Y.pick;
+
+	var STORAGE_KEY = 'birdfeeder';
+	var MAX_CRITTERS = 6;
+
+	var species = {}; // code -> definition
+	var events = []; // yard events (hawk shadow, ...)
+
+	WIB.addSpecies = function (def) {
+		def.when = def.when || {};
+		def.kit = def.kit || 'flier';
+		def.sprite = { image: new Image(), alpha: null };
+		species[def.code] = def;
+	};
+
+	WIB.addEvent = function (ev) {
+		ev.wait = rand(ev.every[0], ev.every[1]);
+		events.push(ev);
+	};
+
+	// ------------------------------------------------------------- critters
+
+	var critters = [];
+	var particles = [];
+	var taken = {}; // spot name -> critter
+	var activeEvents = [];
+	var calmFor = 0; // seconds the yard stays empty after a scare
+
+	function inSeason(def) {
+		var w = def.when;
+		return (!w.seasons || w.seasons.indexOf(Y.season()) >= 0) &&
+			(!w.times || w.times.indexOf(Y.timeOfDay()) >= 0);
+	}
+
+	function freeSpots(filter) {
+		return Object.keys(SPOTS).filter(function (k) { return !taken[k] && filter(SPOTS[k], k); });
+	}
+
+	function groupBusy(group, me) {
+		return Object.keys(taken).some(function (k) {
+			return taken[k] && taken[k] !== me && SPOTS[k].group === group;
+		});
+	}
+
+	function claim(c, name) {
+		if (c.spot && taken[c.spot] === c) delete taken[c.spot];
+		c.spot = name;
+		if (name) taken[name] = c;
+	}
+
+	function Critter(def) {
+		this.def = def;
+		this.x = 0;
+		this.y = 0;
+		this.face = 1;
+		this.frame = def.frames[0];
+		this.spot = null;
+		this.tasks = [];
+		this.task = null;
+		this.t = 0;
+		this.gone = false;
+		KITS[def.kit].arrive(this);
+		if (def.init) def.init(this);
+	}
+
+	Critter.prototype.push = function () {
+		for (var i = 0; i < arguments.length; i++) this.tasks.push(arguments[i]);
+	};
+
+	Critter.prototype.clear = function () {
+		this.tasks = [];
+		this.task = null;
+		this.hopY = 0;
+	};
+
+	Critter.prototype.update = function (dt) {
+		if (!this.task) {
+			if (!this.tasks.length) {
+				if (!inSeason(this.def) && !this.leaving) leave(this); // e.g. night falls
+				else this.def.decide(this, api);
+			}
+			this.task = this.tasks.shift();
+			this.t = 0;
+			if (this.task && this.task.start) this.task.start(this);
+		}
+		if (!this.task) return;
+		this.t += dt;
+		if (this.task.run(this, this.t, dt)) this.task = null;
+	};
+
+	// ---------------------------------------------------------------- tasks
+	// Each task is { start?(c), run(c, t, dt) -> true when finished }.
+
+	function pose(frame, secs) {
+		return { run: function (c, t) { c.frame = frame; return t >= secs; } };
+	}
+
+	function faceTo(dir) {
+		return { run: function (c) { c.face = dir; return true; } };
+	}
+
+	function call(fn) {
+		return { run: function (c) { fn(c); return true; } };
+	}
+
+	function wait(secs) {
+		return { run: function (c, t) { return t >= secs; } };
+	}
+
+	// Fly to a spot (claiming it) or to a point, in short bounding bursts.
+	// opts: { frames: [up, down], glide, speed, landFrame(kind) }
+	function fly(spotName, x, y, opts) {
+		var sx, sy, tx, ty, dur, arc;
+		return {
+			start: function (c) {
+				opts = opts || c.def.flight || {};
+				if (spotName) {
+					claim(c, spotName);
+					tx = SPOTS[spotName].x;
+					ty = SPOTS[spotName].y;
+				} else {
+					claim(c, null);
+					tx = x;
+					ty = y;
+				}
+				sx = c.x;
+				sy = c.y;
+				var dist = Math.sqrt((tx - sx) * (tx - sx) + (ty - sy) * (ty - sy));
+				dur = Math.max(0.5, dist / (opts.speed || 95));
+				arc = Math.min(22, dist * 0.25);
+				if (tx !== sx) c.face = tx > sx ? 1 : -1;
+				if (spotName && SPOTS[spotName].faceRight) c.face = 1;
+			},
+			run: function (c, t) {
+				var p = Math.min(1, t / dur);
+				var e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+				var bounce = Math.sin(p * Math.PI * 5) * 2 * (1 - p);
+				var wings = opts.frames || ['up', 'down'];
+				c.x = sx + (tx - sx) * e;
+				c.y = sy + (ty - sy) * e - Math.sin(Math.PI * p) * arc + bounce;
+				c.frame = p > 0.82 && spotName && opts.glide ? opts.glide : wings[Math.floor(t / 0.07) % wings.length];
+				if (p >= 1) {
+					c.x = tx;
+					c.y = ty;
+					var kind = spotName ? SPOTS[spotName].kind : null;
+					c.frame = opts.landFrame ? opts.landFrame(kind) : c.def.frames[0];
+					return true;
+				}
+				return false;
+			}
+		};
+	}
+
+	// A single hop of dx pixels (crouch, air, crouch).
+	function hop(dx, frames) {
+		var sx;
+		frames = frames || { crouch: 'hop_crouch', air: 'hop_air', stand: 'perch' };
+		return {
+			start: function (c) { sx = c.x; if (dx) c.face = dx > 0 ? 1 : -1; },
+			run: function (c, t) {
+				if (t < 0.1) { c.frame = frames.crouch; return false; }
+				if (t < 0.24) {
+					var p = (t - 0.1) / 0.14;
+					c.frame = frames.air;
+					c.x = sx + dx * p;
+					c.hopY = -Math.sin(Math.PI * p) * 3;
+					return false;
+				}
+				c.hopY = 0;
+				c.x = sx + dx;
+				c.frame = t < 0.34 ? frames.crouch : frames.stand;
+				return t >= 0.34;
+			}
+		};
+	}
+
+	// Walk (or waddle, or strut) dx pixels along the ground at speed px/s,
+	// cycling through frames. Kit for ground walkers.
+	function walk(dx, speed, frames, frameTime) {
+		var sx, dur;
+		return {
+			start: function (c) {
+				sx = c.x;
+				dur = Math.abs(dx) / speed;
+				if (dx) c.face = dx > 0 ? 1 : -1;
+			},
+			run: function (c, t) {
+				var p = dur ? Math.min(1, t / dur) : 1;
+				c.x = sx + dx * p;
+				c.frame = frames[Math.floor(t / (frameTime || 0.12)) % frames.length];
+				return p >= 1;
+			}
+		};
+	}
+
+	// Hitch up (dy < 0) or down the trunk in little jerks. Kit for climbers.
+	function climb(dy, frames, hitch) {
+		var sy, n, done;
+		hitch = hitch || 3;
+		return {
+			start: function (c) { sy = c.y; n = Math.max(1, Math.round(Math.abs(dy) / hitch)); done = 0; },
+			run: function (c, t) {
+				var step = Math.floor(t / 0.18);
+				if (step > done) {
+					done = step;
+					c.y = sy + (dy / n) * Math.min(done, n);
+				}
+				c.frame = frames[(t % 0.18) < 0.06 ? 1 % frames.length : 0];
+				return done >= n;
+			}
+		};
+	}
+
+	function leave(c) {
+		c.leaving = true;
+		KITS[c.def.kit].leave(c);
+	}
+
+	function gone(c) {
+		claim(c, null);
+		c.gone = true;
+	}
+
+	// How each kind of critter gets in and out of the yard.
+	var KITS = {
+		flier: {
+			arrive: function (c) {
+				var fromLeft = chance(0.6);
+				c.x = fromLeft ? -20 : rand(Y.OX + 40, Y.OX + 150);
+				c.y = fromLeft ? rand(-20, 40) : -OY - 20;
+				c.frame = (c.def.flight && c.def.flight.frames || ['up'])[0];
+			},
+			leave: function (c, fast) {
+				var right = chance(0.3);
+				c.push(fly(null, right ? W + 20 : -20, rand(-OY, 30), fast ? { speed: 180, frames: c.def.flight && c.def.flight.frames } : null), call(gone));
+			}
+		},
+		walker: {
+			arrive: function (c) {
+				c.face = chance(0.5) ? 1 : -1;
+				c.x = c.face > 0 ? -20 : W + 20;
+				c.y = GROUND;
+			},
+			leave: function (c, fast) {
+				var g = c.def.gait || {};
+				var target = c.x < W / 2 ? -25 : W + 25;
+				c.push(walk(target - c.x, (g.speed || 20) * (fast ? 3 : 1), g.frames || [c.def.frames[0]], g.frameTime), call(gone));
+			}
+		},
+		climber: {
+			arrive: function (c) { KITS.flier.arrive(c); },
+			leave: function (c, fast) { KITS.flier.leave(c, fast); }
+		}
+	};
+
+	// Something scared the yard (hawk, coyote, cat): everyone who scares
+	// bolts, and nothing new shows up for a while.
+	function flush(calmSeconds) {
+		critters.forEach(function (c) {
+			if (c.def.fearless || c.leaving) return;
+			c.clear();
+			c.leaving = true;
+			if (c.def.onFlush) c.def.onFlush(c, api);
+			KITS[c.def.kit].leave(c, true);
+		});
+		calmFor = Math.max(calmFor, calmSeconds || rand(25, 45));
+	}
+
+	function spawn(def) {
+		var c = new Critter(def);
+		critters.push(c);
+		return c;
+	}
+
+	function countOf(def) {
+		return critters.filter(function (c) { return c.def === def && !c.gone; }).length;
+	}
+
+	// Pick who shows up next, weighted, among critters that belong in this
+	// season and time of day and aren't already here in full force.
+	function pickArrival() {
+		var options = Object.keys(species).map(function (k) { return species[k]; }).filter(function (def) {
+			return inSeason(def) && countOf(def) < (def.when.max || 1);
+		});
+		if (!options.length || critters.length >= MAX_CRITTERS) return null;
+		var total = options.reduce(function (s, d) { return s + (d.when.weight || 1); }, 0);
+		var r = Math.random() * total;
+		for (var i = 0; i < options.length; i++) {
+			r -= options[i].when.weight || 1;
+			if (r <= 0) return options[i];
+		}
+		return options[options.length - 1];
+	}
+
+	// What species and event files get to use.
+	var api = {
+		yard: Y, SPOTS: SPOTS, rand: rand, chance: chance, pick: pick,
+		pose: pose, faceTo: faceTo, call: call, wait: wait, fly: fly, hop: hop, walk: walk, climb: climb,
+		leave: leave, gone: gone, claim: claim, freeSpots: freeSpots, groupBusy: groupBusy,
+		isTaken: function (name) { return !!taken[name]; },
+		flush: flush, spawn: spawn,
+		particle: function (p) { particles.push(p); },
+		critters: function () { return critters; },
+		scenery: null // the drawn yard, for critters that tuck behind parts of it
+	};
+	WIB.api = api;
+
+	// ---------------------------------------------------------- the canvas
+
+	var canvas = document.getElementById('birdfeeder');
+	var toggle = document.getElementById('birdfeeder-toggle');
+	var tip = document.getElementById('birdfeeder-tip');
+	var hint = document.getElementById('birdfeeder-hint');
+	var viewBar = document.getElementById('birdfeeder-view');
+	var noHover = window.matchMedia('(hover: none)');
+	var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+	if (!canvas || !toggle || !tip) return;
+
+	var spriteBase = canvas.getAttribute('data-sprites') || '';
+	var ctx = canvas.getContext('2d');
+	var scenery = document.createElement('canvas');
+	scenery.width = W;
+	scenery.height = H;
+	api.scenery = scenery;
+	var SCALE = 2;
+
+	canvas.width = W;
+	canvas.height = H;
+	function sizeCanvas() {
+		var avail = canvas.parentNode.clientWidth || W * SCALE;
+		// whole-number scales keep pixels even; narrow phones get a fitted one
+		SCALE = avail >= W ? Math.min(3, Math.floor(avail / W)) : avail / W;
+		canvas.style.width = W * SCALE + 'px';
+		canvas.style.height = H * SCALE + 'px';
+	}
+	sizeCanvas();
+	window.addEventListener('resize', sizeCanvas);
+
+	var drawnKey = '';
+	function sceneryKey() { return Y.season() + Y.foliage() + Y.timeOfDay(); }
+	function rebuildScenery() {
+		drawnKey = sceneryKey();
+		Y.drawScenery(scenery.getContext('2d'));
+		particles = particles.filter(function (p) { return !p.leaf; });
+		updateViewButtons();
+	}
+
+	function frameBox(c) {
+		var size = c.def.size;
+		var a = c.def.anchor[c.frame] || [size / 2, size];
+		var x = Math.round(c.face > 0 ? c.x - a[0] : c.x - (size - a[0]));
+		var y = Math.round(c.y - a[1] + (c.hopY || 0));
+		return { x: x, y: y };
+	}
+
+	function drawCritter(c) {
+		var def = c.def, size = def.size;
+		if (!def.sprite.alpha) return;
+		var i = def.frames.indexOf(c.frame);
+		var box = frameBox(c);
+		ctx.save();
+		if (c.face < 0) {
+			ctx.translate(box.x + size, box.y);
+			ctx.scale(-1, 1);
+			ctx.drawImage(def.sprite.image, i * size, 0, size, size, 0, 0, size, size);
+		} else {
+			ctx.drawImage(def.sprite.image, i * size, 0, size, size, box.x, box.y, size, size);
+		}
+		ctx.restore();
+		if (def.drawExtra) def.drawExtra(ctx, c, box, api);
+	}
+
+	var showSpots = false;
+
+	function draw() {
+		ctx.clearRect(0, 0, W, H);
+		ctx.drawImage(scenery, 0, 0);
+		ctx.save();
+		ctx.translate(0, OY);
+		activeEvents.forEach(function (a) { if (a.def.draw) a.def.draw(ctx, a.state, api); });
+		for (var i = 0; i < particles.length; i++) {
+			var p = particles[i];
+			ctx.globalAlpha = p.steam ? Math.max(0, Math.min(1, p.life / 1.5)) * 0.8 : 1;
+			ctx.fillStyle = p.color;
+			ctx.fillRect(Math.round(p.x), Math.round(p.y), p.w || 1, 1);
+			ctx.globalAlpha = 1;
+		}
+		// lower on screen = closer = drawn last
+		critters.slice().sort(function (a, b) { return (a.def.layer || 0) - (b.def.layer || 0) || a.y - b.y; })
+			.forEach(drawCritter);
+		if (showSpots) {
+			Object.keys(SPOTS).forEach(function (k) {
+				ctx.fillStyle = taken[k] ? '#e0245e' : '#17bf63';
+				ctx.fillRect(SPOTS[k].x - 1, SPOTS[k].y - 1, 3, 3);
+			});
+		}
+		ctx.restore();
+	}
+
+	// -------------------------------------------------------------- the loop
+
+	var running = false;
+	var last = 0;
+	var nextArrival = 1.5;
+	var sinceClock = 0;
+	var speed = 1; // the debug panel can fast-forward
+
+	function update(dt) {
+		sinceClock += dt;
+		if (sinceClock > 30) {
+			sinceClock = 0;
+			if (sceneryKey() !== drawnKey) rebuildScenery();
+		}
+
+		calmFor = Math.max(0, calmFor - dt);
+		nextArrival -= dt;
+		if (nextArrival <= 0 && !calmFor) {
+			var def = pickArrival();
+			if (def) spawn(def);
+			nextArrival = rand(10, 40);
+		}
+
+		events.forEach(function (ev) {
+			if (ev.when && ev.when.times && ev.when.times.indexOf(Y.timeOfDay()) < 0) return;
+			if (ev.when && ev.when.seasons && ev.when.seasons.indexOf(Y.season()) < 0) return;
+			if (activeEvents.some(function (a) { return a.def === ev; })) return;
+			ev.wait -= dt;
+			if (ev.wait <= 0) {
+				ev.wait = rand(ev.every[0], ev.every[1]);
+				startEvent(ev);
+			}
+		});
+		activeEvents.forEach(function (a) { a.done = a.def.update(a.state, dt, api); });
+		activeEvents = activeEvents.filter(function (a) { return !a.done; });
+
+		critters.forEach(function (c) { c.update(dt); });
+		critters = critters.filter(function (c) { return !c.gone; });
+
+		if (Math.random() < Y.leafFallRate() * dt) {
+			var cl = pick(Y.CROWN.concat(Y.TWIG_TUFTS));
+			particles.push({
+				x: Y.OX + cl[0] + rand(-cl[2], cl[2]) * 0.7, y: cl[1] + rand(-cl[2], cl[2]) * 0.5,
+				vx: rand(-3, 3), vy: rand(7, 11), leaf: true, w: 2, t: rand(0, 6),
+				color: pick(Y.FOLIAGE[Y.foliage()].colors), floor: GROUND - 1 - Math.floor(rand(0, 3)), life: 40
+			});
+		}
+
+		if (Y.isWinter() && Math.random() < 2 * dt) {
+			// steam off the heated bath
+			particles.push({
+				x: Y.BATH_X + rand(-14, 14), y: Y.BATH_RIM - 1, vx: rand(-2, 2), vy: -rand(3, 6), steam: true,
+				t: rand(0, 6), color: '#ffffff', floor: GROUND, life: rand(2, 3.2)
+			});
+		}
+
+		particles.forEach(function (p) {
+			if (p.steam) {
+				p.t += dt;
+				p.x += (p.vx + Math.sin(p.t * 1.7) * 3) * dt;
+				p.y += p.vy * dt;
+				p.life -= dt;
+				return;
+			}
+			if (p.leaf) {
+				// flutter side to side on the way down, then rest on the grass
+				if (p.y < p.floor) {
+					p.t += dt;
+					p.x += (p.vx + Math.sin(p.t * 2.2) * 10) * dt;
+					p.w = Math.sin(p.t * 2.2) > 0.6 ? 1 : 2;
+				}
+				p.y = Math.min(p.floor, p.y + p.vy * dt);
+				p.life -= dt;
+				return;
+			}
+			p.vy += 60 * dt;
+			p.x += p.vx * dt;
+			p.y = Math.min(p.floor, p.y + p.vy * dt);
+			p.life -= dt;
+		});
+		particles = particles.filter(function (p) { return p.life > 0; });
+	}
+
+	function startEvent(ev) {
+		activeEvents.push({ def: ev, state: ev.start(api) || {}, done: false });
+	}
+
+	function step(now) {
+		if (!running) return;
+		var dt = Math.min(0.1, (now - last) / 1000 || 0);
+		last = now;
+		// big jumps are split up so fast-forward doesn't skip past landings
+		for (var left = dt * speed; left > 0; left -= 0.05) update(Math.min(0.05, left));
+		draw();
+		requestAnimationFrame(step);
+	}
+
+	function stillLife() {
+		// For reduced motion: a still picture with whoever belongs here now.
+		critters = [];
+		particles = [];
+		taken = {};
+		Object.keys(species).forEach(function (k) {
+			var def = species[k];
+			if (def.still && inSeason(def)) critters = critters.concat(def.still(api, function () { return new Critter(def); }));
+		});
+		draw();
+	}
+
+	function ready() {
+		return Object.keys(species).every(function (k) { return species[k].sprite.alpha; });
+	}
+
+	function start() {
+		if (running || !ready()) return;
+		running = true;
+		last = performance.now();
+		requestAnimationFrame(step);
+	}
+
+	function stop() {
+		running = false;
+	}
+
+	// ----------------------------------------------------- hover and click
+
+	function toYard(clientX, clientY) {
+		var r = canvas.getBoundingClientRect();
+		return { x: (clientX - r.left) / r.width * W, y: (clientY - r.top) / r.height * H - OY, r: r };
+	}
+
+	function critterAt(clientX, clientY) {
+		var p = toYard(clientX, clientY);
+		if (clientX < p.r.left || clientX >= p.r.right || clientY < p.r.top || clientY >= p.r.bottom) return null;
+		var x = Math.floor(p.x), y = Math.floor(p.y);
+		var order = critters.slice().sort(function (a, b) { return (b.def.layer || 0) - (a.def.layer || 0) || b.y - a.y; });
+		for (var i = 0; i < order.length; i++) {
+			var c = order[i], size = c.def.size;
+			if (!c.def.sprite.alpha) continue;
+			var box = frameBox(c);
+			var sx = x - box.x;
+			var sy = y - box.y;
+			if (sx < 0 || sy < 0 || sx >= size || sy >= size) continue;
+			if (c.face < 0) sx = size - 1 - sx;
+			var fi = c.def.frames.indexOf(c.frame);
+			if (c.def.sprite.alpha[(sy * size * c.def.frames.length + fi * size + sx) * 4 + 3] > 0) return c;
+		}
+		return null;
+	}
+
+	function critterNear(clientX, clientY, reach) {
+		var p = toYard(clientX, clientY);
+		var best = null, bestD = reach * reach;
+		critters.forEach(function (c) {
+			var box = frameBox(c);
+			var dx = box.x + c.def.size / 2 - p.x, dy = box.y + c.def.size / 2 - p.y;
+			if (dx * dx + dy * dy < bestD) { best = c; bestD = dx * dx + dy * dy; }
+		});
+		return best;
+	}
+
+	var hovered = null;
+	var lastPointer = 'mouse';
+	var tipTimer = 0;
+	canvas.addEventListener('pointerdown', function (e) { lastPointer = e.pointerType; });
+	canvas.addEventListener('pointermove', function (e) { if (e.pointerType === 'mouse') lastPointer = 'mouse'; });
+
+	canvas.addEventListener('mousemove', function (e) {
+		if (lastPointer === 'touch' || lastPointer === 'pen') return; // taps are handled on click
+		var c = critterAt(e.clientX, e.clientY);
+		if (c) {
+			tip.textContent = c.def.name;
+			tip.style.left = e.clientX + 14 + 'px';
+			tip.style.top = e.clientY - 28 + 'px';
+			tip.hidden = false;
+			canvas.style.cursor = 'pointer';
+		} else if (hovered) {
+			tip.hidden = true;
+			canvas.style.cursor = '';
+		}
+		hovered = c;
+	});
+
+	canvas.addEventListener('mouseleave', function () {
+		if (lastPointer === 'touch' || lastPointer === 'pen') return;
+		tip.hidden = true;
+		canvas.style.cursor = '';
+		hovered = null;
+	});
+
+	// On touch screens there is no hover, so the first tap names the critter
+	// and a second tap on the same one opens iNaturalist.
+	canvas.addEventListener('click', function (e) {
+		var c = critterAt(e.clientX, e.clientY);
+		if (lastPointer !== 'touch' && lastPointer !== 'pen') {
+			if (c) window.open(c.def.url, '_blank', 'noopener');
+			return;
+		}
+		clearTimeout(tipTimer);
+		if (!c) c = critterNear(e.clientX, e.clientY, 14); // fingers are bigger than chickadees
+		if (c && c === hovered && !tip.hidden) {
+			tip.hidden = true;
+			hovered = null;
+			window.open(c.def.url, '_blank', 'noopener');
+			return;
+		}
+		hovered = c;
+		if (!c) { tip.hidden = true; return; }
+		tip.textContent = c.def.name;
+		tip.style.left = Math.max(4, Math.min(window.innerWidth - 180, e.clientX - 60)) + 'px';
+		tip.style.top = e.clientY - 40 + 'px';
+		tip.hidden = false;
+		tipTimer = setTimeout(function () { tip.hidden = true; hovered = null; }, 3000);
+	});
+
+	// ------------------------------------------------------------ on and off
+
+	function playing() {
+		try { return localStorage.getItem(STORAGE_KEY) !== 'off'; } catch (err) { return true; }
+	}
+
+	function apply() {
+		toggle.hidden = reducedMotion.matches;
+		toggle.textContent = playing() ? 'Pause' : 'Play';
+		toggle.setAttribute('aria-pressed', playing() ? 'false' : 'true');
+		updateHint();
+		if (reducedMotion.matches) { stop(); stillLife(); return; }
+		if (playing()) start(); else { stop(); draw(); }
+	}
+
+	function updateHint() {
+		if (!hint) return;
+		var anyone = Object.keys(species).some(function (k) { return inSeason(species[k]); });
+		if (!anyone) hint.textContent = 'Everyone is asleep for the night. Try Day to see them.';
+		else if (noHover.matches) hint.textContent = 'Tap a critter for its name, tap again for iNaturalist.';
+		else hint.textContent = 'Hover a critter for its name, click it for iNaturalist.';
+	}
+
+	// ------------------------------------------------- season and time buttons
+
+	function updateViewButtons() {
+		updateHint();
+		if (!viewBar) return;
+		var s = Y.season(), t = Y.timeOfDay();
+		Array.prototype.forEach.call(viewBar.querySelectorAll('button'), function (btn) {
+			var on = btn.hasAttribute('data-season') ? btn.getAttribute('data-season') === s
+				: btn.hasAttribute('data-time') ? btn.getAttribute('data-time') === t
+				: !Y.view.season && !Y.view.time;
+			btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+		});
+	}
+
+	function setView(seasonName, timeName) {
+		Y.view.season = seasonName;
+		Y.view.time = timeName;
+		if (!critters.length) nextArrival = Math.min(nextArrival, 1);
+		rebuildScenery();
+		if (reducedMotion.matches) stillLife();
+		else if (!running) draw();
+	}
+
+	if (viewBar) {
+		viewBar.hidden = false;
+		viewBar.addEventListener('click', function (e) {
+			var btn = e.target.closest ? e.target.closest('button') : null;
+			if (!btn) return;
+			if (btn.hasAttribute('data-season')) setView(btn.getAttribute('data-season'), Y.view.time);
+			else if (btn.hasAttribute('data-time')) setView(Y.view.season, btn.getAttribute('data-time'));
+			else setView(null, null);
+		});
+	}
+
+	toggle.addEventListener('click', function () {
+		try { localStorage.setItem(STORAGE_KEY, playing() ? 'off' : 'on'); } catch (err) { /* private mode */ }
+		apply();
+	});
+
+	function listen(mq, fn) {
+		if (mq.addEventListener) mq.addEventListener('change', fn);
+		else if (mq.addListener) mq.addListener(fn);
+	}
+
+	// --------------------------------------------------------- debug panel
+	// Add ?debug to the page URL for buttons that summon a critter, set off
+	// an event, show the spots, and fast-forward time.
+
+	function debugPanel() {
+		var panel = document.createElement('div');
+		panel.className = 'birdfeeder-debug';
+		function button(label, fn) {
+			var b = document.createElement('button');
+			b.type = 'button';
+			b.textContent = label;
+			b.addEventListener('click', fn);
+			panel.appendChild(b);
+			return b;
+		}
+		Object.keys(species).forEach(function (k) {
+			button('+ ' + k.toUpperCase(), function () { spawn(species[k]); });
+		});
+		events.forEach(function (ev) {
+			button(ev.name, function () { startEvent(ev); });
+		});
+		button('Spots', function () { showSpots = !showSpots; draw(); });
+		var speedBtn = button('Speed 1x', function () {
+			speed = speed === 1 ? 4 : speed === 4 ? 10 : 1;
+			speedBtn.textContent = 'Speed ' + speed + 'x';
+		});
+		var info = document.createElement('span');
+		panel.appendChild(info);
+		setInterval(function () {
+			info.textContent = critters.length + ' here: ' + critters.map(function (c) {
+				return c.def.code + (c.spot ? '@' + c.spot : '');
+			}).join(', ');
+		}, 500);
+		canvas.parentNode.insertBefore(panel, canvas.nextSibling);
+	}
+
+	// ---------------------------------------------------------------- start
+
+	function boot() {
+		rebuildScenery();
+		listen(noHover, apply);
+		listen(reducedMotion, apply);
+		if (/[?&]debug\b/.test(location.search)) debugPanel();
+		var codes = Object.keys(species);
+		codes.forEach(function (k) {
+			var def = species[k];
+			def.sprite.image.onload = function () {
+				var c = document.createElement('canvas');
+				c.width = def.sprite.image.width;
+				c.height = def.sprite.image.height;
+				var cc = c.getContext('2d');
+				cc.drawImage(def.sprite.image, 0, 0);
+				def.sprite.alpha = cc.getImageData(0, 0, c.width, c.height).data;
+				if (ready()) apply();
+			};
+			def.sprite.image.src = spriteBase + def.sheet;
+		});
+		if (!codes.length) apply();
+	}
+
+	// Species and event files load after this one; start once they have.
+	if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+	else setTimeout(boot, 0);
+})();

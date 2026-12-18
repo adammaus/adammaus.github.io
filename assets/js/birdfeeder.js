@@ -70,6 +70,20 @@
 	var GROUND = 128;
 	var TRAY_Y = 59;
 	var BRANCH_Y = 44;
+	// The low branch is crooked: its top edge zigzags through these points
+	// (tree x, rise or drop from BRANCH_Y), lifting at the thin tip.
+	var BRANCH_BENDS = [[150, -8], [158, -5], [168, -1], [178, 1], [190, -1], [198, -2], [208, 1], [218, 2], [230, 0], [244, 2], [257, 0]];
+	function branchTop(x) {
+		var b = BRANCH_BENDS;
+		if (x <= b[0][0]) return BRANCH_Y + b[0][1];
+		for (var i = 1; i < b.length; i++) {
+			if (x <= b[i][0]) {
+				var t = (x - b[i - 1][0]) / (b[i][0] - b[i - 1][0]);
+				return BRANCH_Y + Math.round(b[i - 1][1] + (b[i][1] - b[i - 1][1]) * t);
+			}
+		}
+		return BRANCH_Y + b[b.length - 1][1];
+	}
 	var BATH_X = 44, BATH_RIM = 100;
 
 	// Places a bird can be. kind decides which frames it uses there.
@@ -78,9 +92,9 @@
 		tray1: { x: OX + 145, y: TRAY_Y, kind: 'tray', group: 'feeder' },
 		cling: { x: OX + 152, y: 94, kind: 'cling', group: 'suet' },
 		hang: { x: OX + 164, y: 101, kind: 'hang', group: 'suet' },
-		branch0: { x: OX + 182, y: BRANCH_Y, kind: 'branch' },
-		branch1: { x: OX + 203, y: BRANCH_Y, kind: 'branch' },
-		branch2: { x: OX + 226, y: BRANCH_Y, kind: 'branch' },
+		branch0: { x: OX + 182, y: branchTop(182), kind: 'branch' },
+		branch1: { x: OX + 203, y: branchTop(203), kind: 'branch' },
+		branch2: { x: OX + 226, y: branchTop(226), kind: 'branch' },
 		trunk: { x: OX + 254, y: 84, kind: 'trunk' },
 		bathRim: { x: 30, y: BATH_RIM, kind: 'rim', group: 'bath' },
 		bathIn: { x: 44, y: BATH_RIM, kind: 'bath', group: 'bath' }
@@ -501,8 +515,10 @@
 		for (x = tip; x < cx - 9; x++) {
 			var t = (x - tip) / (cx - 9 - tip);
 			var th = 3 + Math.round(t * 4);
-			var lift = x < 172 ? Math.round((172 - x) / 5) : 0;
-			var top = BRANCH_Y - lift;
+			var top = branchTop(x);
+			// knuckles where it bends
+			var bend = BRANCH_BENDS.some(function (b) { return Math.abs(b[0] - x) < 2 && b[0] > 160 && b[0] < 250; });
+			if (bend) R(x, top + th, x, top + th, SHADE);
 			R(x, top, x, top + th - 1, BARK);
 			R(x, top, x, top, RIDGE);
 			R(x, top + th - 1, x, top + th - 1, SHADE);
@@ -519,6 +535,13 @@
 			[214, 43, 218, 35], [218, 35, 216, 30], [218, 35, 222, 31],
 			[238, 47, 242, 53]
 		];
+		// twigs follow the bends of the branch they grow from
+		var shiftAt = {};
+		twigs = twigs.map(function (tw) {
+			var dy = tw[1] >= BRANCH_Y - 2 ? branchTop(tw[0]) - BRANCH_Y : (shiftAt[tw[0] + ',' + tw[1]] || 0);
+			shiftAt[tw[2] + ',' + tw[3]] = dy;
+			return [tw[0], tw[1] + dy, tw[2], tw[3] + dy];
+		});
 		twigs.forEach(function (tw) {
 			line(R, tw[0], tw[1], tw[2], tw[3], SHADE);
 			if (winter) R(tw[2], tw[3] - 1, tw[2], tw[3] - 1, '#f4f7fa');

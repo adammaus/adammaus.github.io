@@ -68,20 +68,35 @@
 	function season() { return view.season || seasonNow(); }
 	function isWinter() { return season() === 'winter'; }
 
-	// Rough sunrise and sunset for southern Wisconsin from the day of the
-	// year, on the visitor's own clock (an hour later during daylight time).
-	function timeNow() {
-		var d = new Date();
+	// Sunrise and sunset at Madison's latitude for today, on the visitor's
+	// own clock: the sun's declination and the equation of time, with solar
+	// noon at 12:00 local standard time (13:00 in daylight time). Dawn runs
+	// from civil twilight, when chickadees start calling, to a bit after
+	// sunrise; dusk mirrors it.
+	var LATITUDE = 43.07;
+	function sunTimes(d) {
 		var doy = (d - new Date(d.getFullYear(), 0, 0)) / 864e5;
-		var dayLength = 12 + 3.2 * Math.sin(2 * Math.PI * (doy - 80) / 365.25);
+		var g = 2 * Math.PI / 365 * (doy - 1);
+		var decl = 0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g) - 0.006758 * Math.cos(2 * g) +
+			0.000907 * Math.sin(2 * g) - 0.002697 * Math.cos(3 * g) + 0.00148 * Math.sin(3 * g);
+		var eqTime = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g) -
+			0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g)); // minutes
+		var lat = LATITUDE * Math.PI / 180;
+		var cosH = (Math.sin(-0.833 * Math.PI / 180) - Math.sin(lat) * Math.sin(decl)) / (Math.cos(lat) * Math.cos(decl));
+		var halfDay = Math.acos(Math.max(-1, Math.min(1, cosH))) * 180 / Math.PI / 15; // hours
 		var jan = new Date(d.getFullYear(), 0, 1).getTimezoneOffset();
 		var jul = new Date(d.getFullYear(), 6, 1).getTimezoneOffset();
-		var noon = 12 + (d.getTimezoneOffset() < Math.max(jan, jul) ? 1 : 0);
+		var noon = 12 - eqTime / 60 + (d.getTimezoneOffset() < Math.max(jan, jul) ? 1 : 0);
+		return { rise: noon - halfDay, set: noon + halfDay };
+	}
+
+	function timeNow() {
+		var d = new Date();
+		var sun = sunTimes(d);
 		var h = d.getHours() + d.getMinutes() / 60;
-		var rise = noon - dayLength / 2, set = noon + dayLength / 2;
-		if (Math.abs(h - rise) < 0.5) return 'dawn';
-		if (Math.abs(h - set) < 0.5) return 'dusk';
-		return h > rise && h < set ? 'day' : 'night';
+		if (h >= sun.rise - 0.6 && h < sun.rise + 0.4) return 'dawn';
+		if (h >= sun.set - 0.4 && h < sun.set + 0.6) return 'dusk';
+		return h > sun.rise && h < sun.set ? 'day' : 'night';
 	}
 	function timeOfDay() { return view.time || timeNow(); }
 	function isNight() { return timeOfDay() === 'night'; }

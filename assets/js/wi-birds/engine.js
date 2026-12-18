@@ -104,7 +104,8 @@
 	Critter.prototype.update = function (dt) {
 		if (!this.task) {
 			if (!this.tasks.length) {
-				if (!inSeason(this.def) && !this.leaving) leave(this); // e.g. night falls
+				// e.g. night falls (critters summoned from the debug panel stay)
+				if (!inSeason(this.def) && !this.leaving && !this.summoned) leave(this);
 				else this.def.decide(this, api);
 			}
 			this.task = this.tasks.shift();
@@ -723,7 +724,7 @@
 			return b;
 		}
 		Object.keys(species).forEach(function (k) {
-			button('+ ' + k.toUpperCase(), function () { spawn(species[k]); });
+			button('+ ' + k.toUpperCase(), function () { spawn(species[k]).summoned = true; });
 		});
 		events.forEach(function (ev) {
 			button(ev.name, function () { startEvent(ev); });

@@ -313,7 +313,7 @@
 	// season and time of day and aren't already here in full force.
 	function pickArrival() {
 		var options = Object.keys(species).map(function (k) { return species[k]; }).filter(function (def) {
-			return inSeason(def) && countOf(def) < Math.min(def.when.max || 1, MAX_PER_SPECIES);
+			return loaded(def) && inSeason(def) && countOf(def) < Math.min(def.when.max || 1, MAX_PER_SPECIES);
 		});
 		if (!options.length || critters.length >= MAX_CRITTERS) return null;
 		var total = options.reduce(function (s, d) { return s + (d.when.weight || 1); }, 0);
@@ -350,6 +350,8 @@
 	if (!canvas || !toggle || !tip) return;
 
 	var spriteBase = canvas.getAttribute('data-sprites') || '';
+	// changes with every site build, so browsers fetch fresh sprite sheets
+	var spriteVersion = canvas.getAttribute('data-version') ? '?v=' + canvas.getAttribute('data-version') : '';
 	var ctx = canvas.getContext('2d');
 	var scenery = document.createElement('canvas');
 	scenery.width = W;
@@ -534,14 +536,17 @@
 		taken = {};
 		Object.keys(species).forEach(function (k) {
 			var def = species[k];
-			if (def.still && inSeason(def)) critters = critters.concat(def.still(api, function () { return new Critter(def); }));
+			if (def.still && loaded(def) && inSeason(def)) critters = critters.concat(def.still(api, function () { return new Critter(def); }));
 		});
 		draw();
 	}
 
+	// Every sprite sheet has loaded (or failed and been dropped).
 	function ready() {
-		return Object.keys(species).every(function (k) { return species[k].sprite.alpha; });
+		return Object.keys(species).every(function (k) { return species[k].sprite.alpha || species[k].sprite.failed; });
 	}
+
+	function loaded(def) { return !!def.sprite.alpha; }
 
 	function start() {
 		if (running || !ready()) return;
@@ -735,7 +740,7 @@
 		var adders = Object.keys(species).map(function (k) {
 			var def = species[k];
 			var b = button('+ ' + k.toUpperCase(), 'Call in a ' + def.name + ' (up to ' + MAX_PER_SPECIES + ')', function () {
-				if (countOf(def) >= MAX_PER_SPECIES) return;
+				if (!loaded(def) || countOf(def) >= MAX_PER_SPECIES) return;
 				spawn(def).summoned = true;
 				refresh();
 			});
@@ -757,7 +762,7 @@
 			panel.appendChild(info);
 		}
 		function refresh() {
-			adders.forEach(function (a) { a.button.disabled = countOf(a.def) >= MAX_PER_SPECIES; });
+			adders.forEach(function (a) { a.button.disabled = !loaded(a.def) || countOf(a.def) >= MAX_PER_SPECIES; });
 			if (info) {
 				info.textContent = critters.length + ' here: ' + critters.map(function (c) {
 					return c.def.code + (c.spot ? '@' + c.spot : '');
@@ -776,6 +781,7 @@
 
 	function boot() {
 		rebuildScenery();
+		draw(); // show the yard right away; birds join once their sprites load
 		listen(noHover, apply);
 		listen(reducedMotion, apply);
 		yardPanel(/[?&]debug\b/.test(location.search));
@@ -791,7 +797,11 @@
 				def.sprite.alpha = cc.getImageData(0, 0, c.width, c.height).data;
 				if (ready()) apply();
 			};
-			def.sprite.image.src = spriteBase + def.sheet;
+			def.sprite.image.onerror = function () {
+				def.sprite.failed = true; // leave this species out rather than stall the yard
+				if (ready()) apply();
+			};
+			def.sprite.image.src = spriteBase + def.sheet + spriteVersion;
 		});
 		if (!codes.length) apply();
 	}

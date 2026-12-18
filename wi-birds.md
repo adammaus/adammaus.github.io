@@ -5,7 +5,7 @@ permalink: /wi-birds/
 ---
 
 <div class="wi-birds">
-	<canvas id="birdfeeder" class="birdfeeder" data-sprites="{{ "/assets/birds/" | relative_url }}" aria-label="A pixel-art Wisconsin backyard with a bird feeder, suet cage, bird bath and tree, visited by Black-capped Chickadees."></canvas>
+	<canvas id="birdfeeder" class="birdfeeder" data-sprites="{{ "/assets/birds/" | relative_url }}" data-version="{{ site.time | date: '%s' }}" aria-label="A pixel-art Wisconsin backyard with a bird feeder, suet cage, bird bath and tree, visited by Black-capped Chickadees and Dark-eyed Juncos."></canvas>
 	<div id="birdfeeder-controls" class="birdfeeder-controls">
 		<button type="button" id="birdfeeder-toggle" class="birdfeeder-toggle" hidden>Pause</button>
 		<span id="birdfeeder-hint" class="birdfeeder-note">Hover a bird for its name, click it for iNaturalist.</span>
@@ -28,8 +28,8 @@ permalink: /wi-birds/
 	<div id="birdfeeder-tip" class="birdfeeder-tip" role="tooltip" hidden></div>
 </div>
 
-<script src="{{ "/assets/js/wi-birds/yard.js" | relative_url }}" defer></script>
-<script src="{{ "/assets/js/wi-birds/engine.js" | relative_url }}" defer></script>
-<script src="{{ "/assets/js/wi-birds/species/bcch.js" | relative_url }}" defer></script>
-<script src="{{ "/assets/js/wi-birds/species/deju.js" | relative_url }}" defer></script>
-<script src="{{ "/assets/js/wi-birds/events/hawk.js" | relative_url }}" defer></script>
+<script src="{{ "/assets/js/wi-birds/yard.js" | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
+<script src="{{ "/assets/js/wi-birds/engine.js" | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
+<script src="{{ "/assets/js/wi-birds/species/bcch.js" | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
+<script src="{{ "/assets/js/wi-birds/species/deju.js" | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
+<script src="{{ "/assets/js/wi-birds/events/hawk.js" | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>

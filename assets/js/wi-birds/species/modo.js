@@ -112,9 +112,7 @@
 
 	// Doves often come in pairs.
 	function bringMate(c, api) {
-		var all = api.critters();
-		var mine = all.filter(function (o) { return o.def === c.def && !o.gone; }).length;
-		if (mine >= 2 || all.length >= 6 || !chance(0.5)) return;
+		if (api.countOf(c.def) >= api.maxOf(c.def) || api.full() || !chance(0.5)) return;
 		var m = api.spawn(c.def);
 		m.groundX = c.groundX + pick([-1, 1]) * rand(18, 34);
 		m.x = c.x - rand(10, 30);
@@ -189,8 +187,8 @@
 			speed: 120,
 			landFrame: function () { return 'perch'; }
 		},
-		// year-round, dawn to dusk, often a pair
-		when: { times: ['dawn', 'day', 'dusk'], weight: 1, max: 2 },
+		// year-round, dawn to dusk, often a pair, up to 3
+		when: { times: ['dawn', 'day', 'dusk'], weight: 1, max: 3 },
 		init: function (c) {
 			c.frame = 'up';
 			c.landed = false;

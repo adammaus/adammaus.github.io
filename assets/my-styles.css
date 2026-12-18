@@ -57,13 +57,13 @@
 .birdfeeder[hidden],
 .birdfeeder-tip[hidden],
 .birdfeeder-toggle[hidden],
-.birdfeeder-note[hidden],
-.birdfeeder-controls[hidden] {
+.birdfeeder-note[hidden] {
 	display: none;
 }
 
 .birdfeeder-controls {
 	display: flex;
+	flex-wrap: wrap;
 	gap: 12px;
 	align-items: center;
 	justify-content: center;

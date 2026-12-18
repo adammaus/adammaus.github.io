@@ -49,11 +49,14 @@
 		tray1: { x: OX + 145, y: TRAY_Y, kind: 'tray', group: 'feeder' },
 		cling: { x: OX + 152, y: 94, kind: 'cling', group: 'suet', faceRight: true },
 		hang: { x: OX + 164, y: 101, kind: 'hang', group: 'suet' },
+		clingR: { x: OX + 176, y: 94, kind: 'cling', group: 'suet', faceLeft: true },
+		suetTop: { x: OX + 170, y: 71, kind: 'top', group: 'suet' },
 		branch0: { x: OX + 182, y: branchTop(182), kind: 'branch' },
 		branch1: { x: OX + 203, y: branchTop(203), kind: 'branch' },
 		branch2: { x: OX + 226, y: branchTop(226), kind: 'branch' },
 		trunk: { x: OX + 254, y: 84, kind: 'trunk', faceRight: true },
-		bathRim: { x: 30, y: BATH_RIM, kind: 'rim', group: 'bath' },
+		bathRim: { x: 30, y: BATH_RIM, kind: 'rim', faceRight: true },
+		bathRim2: { x: 60, y: BATH_RIM, kind: 'rim', faceLeft: true },
 		bathIn: { x: 44, y: BATH_RIM, kind: 'bath', group: 'bath' }
 	};
 

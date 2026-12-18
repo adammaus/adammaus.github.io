@@ -13,7 +13,7 @@
  *     sheet: 'bcch.png', size: 20, frames: [...], anchor: { frame: [x, y] },
  *     // or w and h instead of size for frames wider than tall (long tails)
  *     kit: 'flier' | 'walker' | 'climber',      // how it arrives and leaves
- *     when: { seasons: [...], times: [...], weight: 1, max: 3 },
+ *     when: { seasons: [...], times: [...], weight: 1, max: 3 }, // max at once, default 3
  *     init(c), decide(c, api), drawExtra(ctx, c, api), still(api) -> critters
  *   });
  *
@@ -30,8 +30,8 @@
 	var rand = Y.rand, chance = Y.chance, pick = Y.pick;
 
 	var STORAGE_KEY = 'birdfeeder';
-	var MAX_CRITTERS = 6;
-	var MAX_PER_SPECIES = 3;
+	var MAX_CRITTERS = 10;
+	var DEFAULT_MAX = 3; // per species, unless its when.max says otherwise
 
 	var species = {}; // code -> definition
 	var events = []; // yard events (hawk shadow, ...)
@@ -164,6 +164,7 @@
 				arc = Math.min(22, dist * 0.25);
 				if (tx !== sx) c.face = tx > sx ? 1 : -1;
 				if (spotName && SPOTS[spotName].faceRight) c.face = 1;
+				if (spotName && SPOTS[spotName].faceLeft) c.face = -1;
 			},
 			run: function (c, t) {
 				var p = Math.min(1, t / dur);
@@ -319,6 +320,15 @@
 		return c;
 	}
 
+	function maxOf(def) {
+		return def.when.max || DEFAULT_MAX;
+	}
+
+	// true when the yard has all the critters it can hold
+	function full() {
+		return critters.filter(function (c) { return !c.gone; }).length >= MAX_CRITTERS;
+	}
+
 	function countOf(def) {
 		return critters.filter(function (c) { return c.def === def && !c.gone; }).length;
 	}
@@ -327,7 +337,7 @@
 	// season and time of day and aren't already here in full force.
 	function pickArrival() {
 		var options = Object.keys(species).map(function (k) { return species[k]; }).filter(function (def) {
-			return loaded(def) && inSeason(def) && countOf(def) < Math.min(def.when.max || 1, MAX_PER_SPECIES);
+			return loaded(def) && inSeason(def) && countOf(def) < maxOf(def);
 		});
 		if (!options.length || critters.length >= MAX_CRITTERS) return null;
 		var total = options.reduce(function (s, d) { return s + (d.when.weight || 1); }, 0);
@@ -345,7 +355,7 @@
 		pose: pose, faceTo: faceTo, call: call, wait: wait, fly: fly, hop: hop, walk: walk, climb: climb,
 		leave: leave, gone: gone, claim: claim, freeSpots: freeSpots, groupBusy: groupBusy,
 		isTaken: function (name) { return !!taken[name]; },
-		flush: flush, spawn: spawn,
+		flush: flush, spawn: spawn, full: full, countOf: countOf, maxOf: maxOf,
 		particle: function (p) { particles.push(p); },
 		critters: function () { return critters; },
 		scenery: null // the drawn yard, for critters that tuck behind parts of it
@@ -753,8 +763,8 @@
 		}
 		var adders = Object.keys(species).map(function (k) {
 			var def = species[k];
-			var b = button('+ ' + k.toUpperCase(), 'Call in a ' + def.name + ' (up to ' + MAX_PER_SPECIES + ')', function () {
-				if (!loaded(def) || countOf(def) >= MAX_PER_SPECIES) return;
+			var b = button('+ ' + k.toUpperCase(), 'Call in a ' + def.name + ' (up to ' + maxOf(def) + ')', function () {
+				if (!loaded(def) || countOf(def) >= maxOf(def)) return;
 				spawn(def).summoned = true;
 				refresh();
 			});
@@ -776,7 +786,7 @@
 			panel.appendChild(info);
 		}
 		function refresh() {
-			adders.forEach(function (a) { a.button.disabled = !loaded(a.def) || countOf(a.def) >= MAX_PER_SPECIES; });
+			adders.forEach(function (a) { a.button.disabled = !loaded(a.def) || countOf(a.def) >= maxOf(a.def); });
 			if (info) {
 				info.textContent = critters.length + ' here: ' + critters.map(function (c) {
 					return c.def.code + (c.spot ? '@' + c.spot : '');

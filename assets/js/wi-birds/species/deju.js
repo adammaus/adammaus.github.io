@@ -91,12 +91,10 @@
 		api.leave(c);
 	}
 
-	// Juncos travel in little groups: whoever arrives first may bring friends.
+	// Juncos travel in little flocks: whoever arrives first may bring friends.
 	function bringFriends(c, api) {
-		var all = api.critters();
-		var mine = all.filter(function (o) { return o.def === c.def && !o.gone; }).length;
-		var friends = Math.floor(rand(1, 3));
-		for (var i = 0; i < friends && mine < 3 && all.length < 6; i++, mine++) {
+		var friends = Math.floor(rand(1, 5));
+		for (var i = 0; i < friends && api.countOf(c.def) < api.maxOf(c.def) && !api.full(); i++) {
 			var f = api.spawn(c.def);
 			f.groundX = c.groundX + pick([-1, 1]) * rand(10, 24);
 			f.x = c.x - rand(8, 30);
@@ -167,7 +165,7 @@
 			landFrame: function () { return 'perch'; }
 		},
 		// a winter bird here: fall through spring, dawn to dusk
-		when: { seasons: ['fall', 'winter', 'spring'], times: ['dawn', 'day', 'dusk'], weight: 2, max: 3 },
+		when: { seasons: ['fall', 'winter', 'spring'], times: ['dawn', 'day', 'dusk'], weight: 2, max: 5 },
 		init: function (c) {
 			c.frame = 'up';
 			c.landed = false;

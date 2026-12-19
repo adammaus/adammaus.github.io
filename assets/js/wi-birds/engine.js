@@ -16,7 +16,8 @@
  *                          // each critter gets c.sex and draws from its row
  *     kit: 'flier' | 'walker' | 'climber',      // how it arrives and leaves
  *     when: { seasons: [...], times: [...], weight: 1, max: 3 }, // max at once, default 3
- *     init(c), decide(c, api), drawExtra(ctx, c, api), still(api) -> critters
+ *     init(c), decide(c, api), drawExtra(ctx, c, box, api), drawUnder(ctx, c, box, api),
+ *     still(api) -> critters
  *   });
  *
  * decide() is called whenever a critter has nothing left to do; it queues
@@ -426,6 +427,7 @@
 		if (!def.sprite.alpha) return;
 		var i = def.frames.indexOf(c.frame);
 		var box = frameBox(c);
+		if (def.drawUnder) def.drawUnder(ctx, c, box, api);
 		ctx.save();
 		if (c.face < 0) {
 			ctx.translate(box.x + w, box.y);

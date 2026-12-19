@@ -168,9 +168,8 @@
 				var dist = Math.sqrt((tx - sx) * (tx - sx) + (ty - sy) * (ty - sy));
 				dur = Math.max(0.5, dist / (opts.speed || 95));
 				arc = Math.min(22, dist * 0.25);
+				// fly facing the way it's going; turn to the spot's facing on landing
 				if (tx !== sx) c.face = tx > sx ? 1 : -1;
-				if (spotName && SPOTS[spotName].faceRight) c.face = 1;
-				if (spotName && SPOTS[spotName].faceLeft) c.face = -1;
 			},
 			run: function (c, t) {
 				var p = Math.min(1, t / dur);
@@ -196,6 +195,8 @@
 				if (p >= 1) {
 					c.x = tx;
 					c.y = ty;
+					if (spotName && SPOTS[spotName].faceRight) c.face = 1;
+					if (spotName && SPOTS[spotName].faceLeft) c.face = -1;
 					var kind = spotName ? SPOTS[spotName].kind : null;
 					c.frame = opts.landFrame ? opts.landFrame(kind) : c.def.frames[0];
 					return true;

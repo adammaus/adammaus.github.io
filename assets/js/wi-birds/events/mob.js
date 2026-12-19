@@ -7,9 +7,10 @@
  * for a bigger threat). They flick their wings, hop closer, and now and
  * then one dive-bombs over the owl's head. The owl dozes, then glares,
  * bobs and looks back and forth faster and faster, and finally gives up
- * and flies off to the left. One chickadee chases it out, comes back,
- * and wears a tiny crown for a moment. The other birds slip away when it
- * starts and nobody new drops in until it's over.
+ * and flies off to the left. One chickadee chases it out and comes back,
+ * and every chickadee in the mob wears a tiny crown for a moment. The
+ * other birds slip away when it starts and nobody new drops in until
+ * it's over.
  *
  * This file only directs the scene. What each bird does in it lives in
  * its own species file (the owl's mobbed(), the chickadee's mob()).
@@ -118,12 +119,19 @@
 						chaser.mob.chase = true;
 						chaser.clear();
 					}
+					// the rest stay put and wear their crowns too
+					birds.forEach(function (b) {
+						if (b === chaser || !b.mob.settled) return;
+						b.mob.victory = true;
+						b.mob.dive = null;
+						b.clear();
+					});
 				}
 				return false;
 			}
 
 			// the owl is gone: the rest settle down after a few seconds and go back to their day
-			if (s.t >= s.leftAt + 5) birds.forEach(function (b) { if (!b.mob.chase) release(b); });
+			if (s.t >= s.leftAt + 8) birds.forEach(function (b) { if (!b.mob.chase) release(b); });
 			if (s.t >= s.leftAt + 30) birds.forEach(release); // never hang on forever
 			return !alive(owl) && !birds.length;
 		}

@@ -225,6 +225,16 @@
 				api.call(function (b) { b.crown = false; m.done = true; }));
 			return;
 		}
+		if (m.victory) {
+			// the owl is gone: every mobber gets a crown for a moment
+			m.victory = false;
+			if (Math.abs(c.x - m.x) > 1 || Math.abs(c.y - perchY) > 1) c.push(api.fly(null, m.x, perchY)); // back from a dive
+			c.push(scolding(false), api.pose('front', rand(0.2, 0.6)),
+				api.call(function (b) { b.crown = true; }),
+				api.pose('front', rand(1.2, 1.8)), api.pose('blink', 0.12), api.pose('front', rand(1, 1.6)),
+				api.call(function (b) { b.crown = false; m.done = true; }));
+			return;
+		}
 		if (!m.settled) {
 			m.settled = true;
 			c.push(scolding(true), api.fly(null, m.x, perchY), api.faceTo(m.face));

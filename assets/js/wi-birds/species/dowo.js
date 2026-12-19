@@ -1,5 +1,5 @@
 /*
- * WI Birds species: Downy Woodpecker (DOWO), male.
+ * WI Birds species: Downy Woodpecker (DOWO), male or female (no red nape).
  *
  * A year-round, less common visitor. Lands low on the oak trunk, hitches up
  * the bark in little jerks, taps for insects (bark chips fly) and now and
@@ -72,18 +72,8 @@
 		c.push(api.pose('cling', rand(0.3, 0.6)));
 	}
 
-	// on top of the cage, hammering down through the bars
-	function onSuetTop(c, api) {
-		c.face = chance(0.5) ? 1 : -1;
-		var n = Math.floor(rand(4, 8));
-		for (var i = 0; i < n; i++) {
-			c.push(api.pose('perch', rand(0.2, 0.5)), api.pose('perch_peck', 0.1), chips(api, 1, ['#d9c27a', '#c9ad5c']));
-		}
-		c.push(api.pose('perch', rand(0.3, 0.6)));
-	}
-
 	function suetSpots(api) {
-		return api.freeSpots(function (s) { return s.kind === 'cling' || s.kind === 'top'; });
+		return api.freeSpots(function (s) { return s.kind === 'cling'; });
 	}
 
 	function onBranch(c, api) {
@@ -110,7 +100,6 @@
 			c.busy = true;
 			if (kind === 'trunk') onTrunk(c, api);
 			else if (kind === 'cling') atSuet(c, api);
-			else if (kind === 'top') onSuetTop(c, api);
 			else onBranch(c, api);
 			return;
 		}
@@ -121,7 +110,7 @@
 		if (c.visits > 0) {
 			var options = [];
 			if (kind !== 'trunk' && !api.isTaken('trunk')) options.push('trunk');
-			if (kind !== 'cling' && kind !== 'top') { var s2 = suetSpots(api); if (s2.length) options.push(pick(s2)); }
+			if (kind !== 'cling') { var s2 = suetSpots(api); if (s2.length) options.push(pick(s2)); }
 			var branches = api.freeSpots(function (s) { return s.kind === 'branch'; });
 			if (kind !== 'branch' && branches.length && chance(0.4)) options.push(pick(branches));
 			if (options.length) { c.push(api.fly(pick(options))); return; }
@@ -135,6 +124,7 @@
 		url: 'https://www.inaturalist.org/taxa/792988-Dryobates-pubescens',
 		sheet: 'dowo.png',
 		size: 25,
+		sexes: ['m', 'f'], // atlas row 2 is the female, same frames without the red nape
 		frames: ['cling', 'blink', 'cling_back', 'cling_tap', 'hitch', 'perch', 'perch_peck', 'up', 'down', 'bound'],
 		// clinging frames are anchored where the feet grip the bark
 		anchor: {
@@ -150,7 +140,7 @@
 			undulate: { period: 0.6, flap: 0.45, amp: 4 },
 			glide: 'bound',
 			speed: 110,
-			landFrame: function (kind) { return kind === 'branch' || kind === 'top' ? 'perch' : 'cling'; }
+			landFrame: function (kind) { return kind === 'branch' ? 'perch' : 'cling'; }
 		},
 		// year-round, dawn to dusk, and not too often
 		when: { times: ['dawn', 'day', 'dusk'], weight: 0.4, max: 1 },

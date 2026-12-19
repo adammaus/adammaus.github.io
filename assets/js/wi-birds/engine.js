@@ -12,6 +12,8 @@
  *     code: 'bcch', name: 'Black-capped Chickadee', url: 'https://www.inaturalist.org/...',
  *     sheet: 'bcch.png', size: 20, frames: [...], anchor: { frame: [x, y] },
  *     // or w and h instead of size for frames wider than tall (long tails)
+ *     sexes: ['m', 'f'],   // optional: one atlas row per sex, same frames;
+ *                          // each critter gets c.sex and draws from its row
  *     kit: 'flier' | 'walker' | 'climber',      // how it arrives and leaves
  *     when: { seasons: [...], times: [...], weight: 1, max: 3 }, // max at once, default 3
  *     init(c), decide(c, api), drawExtra(ctx, c, api), still(api) -> critters
@@ -91,6 +93,9 @@
 		this.task = null;
 		this.t = 0;
 		this.gone = false;
+		// birds whose sexes look different draw from their own atlas row
+		this.row = def.sexes ? Math.floor(Math.random() * def.sexes.length) : 0;
+		this.sex = def.sexes ? def.sexes[this.row] : null;
 		KITS[def.kit].arrive(this);
 		if (def.init) def.init(this);
 	}
@@ -356,6 +361,7 @@
 		leave: leave, gone: gone, claim: claim, freeSpots: freeSpots, groupBusy: groupBusy,
 		isTaken: function (name) { return !!taken[name]; },
 		flush: flush, spawn: spawn,
+		setSex: function (c, sex) { c.row = Math.max(0, c.def.sexes.indexOf(sex)); c.sex = c.def.sexes[c.row]; },
 		// nobody new shows up for a while (events still spawn their own cast)
 		calm: function (secs) { calmFor = Math.max(calmFor, secs); }, full: full, countOf: countOf, maxOf: maxOf,
 		particle: function (p) { particles.push(p); },
@@ -424,9 +430,9 @@
 		if (c.face < 0) {
 			ctx.translate(box.x + w, box.y);
 			ctx.scale(-1, 1);
-			ctx.drawImage(def.sprite.image, i * w, 0, w, h, 0, 0, w, h);
+			ctx.drawImage(def.sprite.image, i * w, c.row * h, w, h, 0, 0, w, h);
 		} else {
-			ctx.drawImage(def.sprite.image, i * w, 0, w, h, box.x, box.y, w, h);
+			ctx.drawImage(def.sprite.image, i * w, c.row * h, w, h, box.x, box.y, w, h);
 		}
 		ctx.restore();
 		if (def.drawExtra) def.drawExtra(ctx, c, box, api);
@@ -607,7 +613,7 @@
 			if (sx < 0 || sy < 0 || sx >= w || sy >= h) continue;
 			if (c.face < 0) sx = w - 1 - sx;
 			var fi = c.def.frames.indexOf(c.frame);
-			if (c.def.sprite.alpha[(sy * w * c.def.frames.length + fi * w + sx) * 4 + 3] > 0) return c;
+			if (c.def.sprite.alpha[((c.row * h + sy) * w * c.def.frames.length + fi * w + sx) * 4 + 3] > 0) return c;
 		}
 		return null;
 	}

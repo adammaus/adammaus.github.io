@@ -41,6 +41,7 @@
 
 	WIB.addEvent({
 		name: 'Junco battle',
+		critter: 'deju', // its button sits with the junco
 		when: { seasons: ['fall', 'winter', 'spring'], times: ['dawn', 'day', 'dusk'] },
 		every: [600, 1800], // seconds between squabbles
 		start: function (api) {

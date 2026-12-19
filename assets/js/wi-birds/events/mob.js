@@ -39,6 +39,7 @@
 
 	WIB.addEvent({
 		name: 'Chickadee mob',
+		critter: 'bcch',
 		when: { times: ['dawn'] },
 		every: [500, 1400], // seconds of dawn between mobs
 		start: function (api) {

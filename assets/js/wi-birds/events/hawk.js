@@ -13,7 +13,8 @@
 	var Y = WIB.yard;
 
 	WIB.addEvent({
-		name: 'Hawk shadow',
+		name: 'Hawk flyover',
+		critter: 'coha',
 		when: { times: ['day'] },
 		every: [240, 720], // seconds between passes
 		start: function () {

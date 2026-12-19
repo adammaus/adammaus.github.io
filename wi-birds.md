@@ -4,10 +4,13 @@ title: WI Birds
 permalink: /wi-birds/
 ---
 
+<p class="wi-birds-intro">Welcome to Madison, Wisconsin. Pick a season or time to see who shows up.</p>
+
 <div class="wi-birds">
 	<canvas id="birdfeeder" class="birdfeeder" data-sprites="{{ "/assets/birds/" | relative_url }}" data-version="{{ site.time | date: '%s' }}" aria-label="A pixel-art Wisconsin backyard with a bird feeder, suet cage, bird bath and tree, visited by Black-capped Chickadees, Dark-eyed Juncos, Downy Woodpeckers, Mourning Doves, Northern Cardinals, Red-bellied Woodpeckers, White-breasted Nuthatches and American Crows by day, and a Great Horned Owl at night."></canvas>
 	<div id="birdfeeder-controls" class="birdfeeder-controls">
 		<button type="button" id="birdfeeder-toggle" class="birdfeeder-toggle" hidden>Pause</button>
+		<button type="button" id="birdfeeder-speed" class="birdfeeder-toggle" title="Speed up time" hidden>Speed 1x</button>
 		<span id="birdfeeder-hint" class="birdfeeder-note">Hover a bird for its name, click it for iNaturalist.</span>
 	</div>
 	<div id="birdfeeder-view" class="birdfeeder-view" hidden>
@@ -25,18 +28,24 @@ permalink: /wi-birds/
 		</div>
 		<button type="button" class="birdfeeder-now">Now</button>
 	</div>
+	<section id="birdfeeder-who" class="birdfeeder-who" hidden>
+		<h2 class="birdfeeder-who-title">Who comes around</h2>
+		<div class="birdfeeder-grid"></div>
+		<p class="birdfeeder-away"></p>
+	</section>
 	<div id="birdfeeder-tip" class="birdfeeder-tip" role="tooltip" hidden></div>
 </div>
 
 <script src="{{ "/assets/js/wi-birds/yard.js" | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
 <script src="{{ "/assets/js/wi-birds/engine.js" | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
+<!-- species are listed under the yard in the order they load here -->
 <script src="{{ "/assets/js/wi-birds/species/bcch.js" | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
 <script src="{{ "/assets/js/wi-birds/species/deju.js" | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
-<script src="{{ "/assets/js/wi-birds/species/dowo.js" | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
-<script src="{{ "/assets/js/wi-birds/species/modo.js" | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
 <script src="{{ "/assets/js/wi-birds/species/noca.js" | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
-<script src="{{ "/assets/js/wi-birds/species/rbwo.js" | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
+<script src="{{ "/assets/js/wi-birds/species/modo.js" | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
 <script src="{{ "/assets/js/wi-birds/species/wbnu.js" | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
+<script src="{{ "/assets/js/wi-birds/species/dowo.js" | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
+<script src="{{ "/assets/js/wi-birds/species/rbwo.js" | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
 <script src="{{ "/assets/js/wi-birds/species/amcr.js" | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
 <script src="{{ "/assets/js/wi-birds/species/coha.js" | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
 <script src="{{ "/assets/js/wi-birds/species/ghow.js" | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>

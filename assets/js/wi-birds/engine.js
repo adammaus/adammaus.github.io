@@ -3,8 +3,10 @@
  *
  * Runs the critters that species files register with WIBirds.addSpecies()
  * and the yard events they register with WIBirds.addEvent(). Handles the
- * animation loop, drawing, hover and click, the Pause and season/time
- * buttons, reduced motion, and a hidden test panel (add ?debug to the URL).
+ * animation loop, drawing, hover and click, the Pause, Speed and
+ * season/time buttons, the "Who comes around" list under the yard (with +
+ * buttons and each critter's special scenes), reduced motion, and a hidden
+ * test panel (add ?debug to the URL).
  *
  * A species file describes one critter:
  *
@@ -15,6 +17,7 @@
  *     sexes: ['m', 'f'],   // optional: one atlas row per sex, same frames;
  *                          // each critter gets c.sex and draws from its row
  *     kit: 'flier' | 'walker' | 'climber',      // how it arrives and leaves
+ *     bird: false,         // optional: not a bird, so no banding code in the list
  *     when: { seasons: [...], times: [...], weight: 1, max: 3 }, // max at once, default 3
  *     init(c), decide(c, api), drawExtra(ctx, c, box, api), drawUnder(ctx, c, box, api),
  *     still(api) -> critters
@@ -22,6 +25,16 @@
  *
  * decide() is called whenever a critter has nothing left to do; it queues
  * tasks (pose, fly, hop, walk, climb, ...) from the api.
+ *
+ * An event file describes one scene:
+ *
+ *   WIBirds.addEvent({
+ *     name: 'Crows and a mouse',   // also its button label
+ *     critter: 'amcr',             // its button sits under this critter in the
+ *                                  // list; without one it goes under "Yard"
+ *     when: { seasons: [...], times: [...] }, every: [min, max], // seconds
+ *     start(api) -> state, update(state, dt, api) -> done, draw(ctx, state)
+ *   });
  */
 (function () {
 	'use strict';
@@ -36,7 +49,7 @@
 	var MAX_CRITTERS = 10;
 	var DEFAULT_MAX = 3; // per species, unless its when.max says otherwise
 
-	var species = {}; // code -> definition
+	var species = {}; // code -> definition, in the order the files load
 	var events = []; // yard events (hawk shadow, ...)
 
 	WIB.addSpecies = function (def) {
@@ -474,7 +487,7 @@
 	var last = 0;
 	var nextArrival = 1.5;
 	var sinceClock = 0;
-	var speed = 1; // the debug panel can fast-forward
+	var speed = 1; // the Speed button can fast-forward
 
 	function update(dt) {
 		sinceClock += dt;
@@ -694,6 +707,8 @@
 
 	function apply() {
 		toggle.hidden = reducedMotion.matches;
+		if (speedBtn) speedBtn.hidden = reducedMotion.matches;
+		if (who) who.classList.toggle('birdfeeder-still', reducedMotion.matches); // nothing to call in when nothing moves
 		if (panel) panel.hidden = reducedMotion.matches;
 		toggle.textContent = playing() ? 'Pause' : 'Play';
 		toggle.setAttribute('aria-pressed', playing() ? 'false' : 'true');
@@ -714,6 +729,7 @@
 
 	function updateViewButtons() {
 		updateHint();
+		renderWho();
 		if (!viewBar) return;
 		var s = Y.season(), t = Y.timeOfDay();
 		Array.prototype.forEach.call(viewBar.querySelectorAll('button'), function (btn) {
@@ -754,63 +770,194 @@
 		else if (mq.addListener) mq.addListener(fn);
 	}
 
-	// ----------------------------------------------------------- yard panel
-	// Buttons under the yard to call in a critter (up to three of a kind),
-	// set off an event, or speed things up. Add ?debug to the page URL for
-	// the spot markers and a list of who's where.
+	// ------------------------------------------------------ speed button
 
-	var panel = null;
-
-	function yardPanel(debug) {
-		panel = document.createElement('div');
-		panel.className = 'birdfeeder-panel';
-		function button(label, title, fn) {
-			var b = document.createElement('button');
-			b.type = 'button';
-			b.textContent = label;
-			b.title = title;
-			b.addEventListener('click', fn);
-			panel.appendChild(b);
-			return b;
-		}
-		var adders = Object.keys(species).map(function (k) {
-			var def = species[k];
-			var b = button('+ ' + k.toUpperCase(), 'Call in a ' + def.name + ' (up to ' + maxOf(def) + ')', function () {
-				if (!loaded(def) || countOf(def) >= maxOf(def)) return;
-				spawn(def).summoned = true;
-				refresh();
-			});
-			return { def: def, button: b };
-		});
-		events.forEach(function (ev) {
-			button(ev.name, ev.name, function () {
-				if (!activeEvents.some(function (a) { return a.def === ev; })) startEvent(ev);
-			});
-		});
-		var speedBtn = button('Speed 1x', 'Speed up time', function () {
+	var speedBtn = document.getElementById('birdfeeder-speed');
+	if (speedBtn) {
+		speedBtn.hidden = false;
+		speedBtn.addEventListener('click', function () {
 			speed = speed === 1 ? 4 : speed === 4 ? 10 : 1;
 			speedBtn.textContent = 'Speed ' + speed + 'x';
 		});
-		var info = null;
-		if (debug) {
-			button('Spots', 'Show the spots critters can use', function () { showSpots = !showSpots; draw(); });
-			info = document.createElement('span');
-			panel.appendChild(info);
-		}
-		function refresh() {
-			adders.forEach(function (a) { a.button.disabled = !loaded(a.def) || countOf(a.def) >= maxOf(a.def); });
-			if (info) {
-				info.textContent = critters.length + ' here: ' + critters.map(function (c) {
-					return c.def.code + (c.spot ? '@' + c.spot : '');
-				}).join(', ');
-			}
-		}
-		setInterval(refresh, 500);
-		controlsRow().parentNode.insertBefore(panel, controlsRow().nextSibling);
 	}
 
-	function controlsRow() {
-		return document.getElementById('birdfeeder-controls') || canvas;
+	// ---------------------------------------------------- who comes around
+	// A list under the yard of every critter that visits in the season and
+	// time of day being shown: sprite, banding code, name (links to
+	// iNaturalist), when it comes, a + button to call in another (up to its
+	// max), and buttons for the scenes it stars in. Critters that aren't
+	// around right now are listed at the bottom; clicking one goes to a
+	// season and time when it is.
+
+	var who = document.getElementById('birdfeeder-who');
+	var whoTitle = who && who.querySelector('.birdfeeder-who-title');
+	var whoGrid = who && who.querySelector('.birdfeeder-grid');
+	var whoAway = who && who.querySelector('.birdfeeder-away');
+	var whoRows = [];
+	var whoKey = '';
+
+	var SEASONS = ['spring', 'summer', 'fall', 'winter'];
+	var TIMES = ['dawn', 'day', 'dusk', 'night'];
+
+	function cap(word) { return word.charAt(0).toUpperCase() + word.slice(1); }
+
+	function whenText(w) {
+		var s = !w.seasons ? 'Year-round'
+			: w.seasons.join() === 'fall,winter,spring' ? 'Fall to spring'
+			: w.seasons.map(cap).join(', ');
+		var t = !w.times ? 'any time'
+			: w.times.join() === 'dawn,day,dusk' ? 'dawn to dusk'
+			: w.times.join(' and ');
+		return s + ', ' + t;
+	}
+
+	function fits(w, s, t) {
+		return (!w || !w.seasons || w.seasons.indexOf(s) >= 0) && (!w || !w.times || w.times.indexOf(t) >= 0);
+	}
+
+	// Show a season and time when w fits, staying as close to the current
+	// view as we can, then run fn.
+	function goWhen(w, fn) {
+		var s = Y.season(), t = Y.timeOfDay();
+		if (!fits(w, s, t)) {
+			var ss = w.seasons && w.seasons.indexOf(s) < 0 ? w.seasons[0] : s;
+			var tt = w.times && w.times.indexOf(t) < 0 ? w.times[0] : t;
+			setView(ss === Y.season() ? Y.view.season : ss, tt === Y.timeOfDay() ? Y.view.time : tt);
+		}
+		if (fn) fn();
+	}
+
+	function el(tag, cls, text) {
+		var e = document.createElement(tag);
+		if (cls) e.className = cls;
+		if (text) e.textContent = text;
+		return e;
+	}
+
+	function whoButton(cls, label, title, fn) {
+		var b = el('button', cls, label);
+		b.type = 'button';
+		if (title) b.title = title;
+		b.addEventListener('click', fn);
+		return b;
+	}
+
+	// the critter's first frame, at up to 2x but no bigger than the owl
+	function thumb(def) {
+		var c = el('canvas');
+		var k = Math.min(2, 40 / def.h, 56 / def.w);
+		c.width = def.w;
+		c.height = def.h;
+		c.style.width = Math.round(def.w * k) + 'px';
+		c.style.height = Math.round(def.h * k) + 'px';
+		c.setAttribute('aria-hidden', 'true');
+		c.getContext('2d').drawImage(def.sprite.image, 0, 0, def.w, def.h, 0, 0, def.w, def.h);
+		return c;
+	}
+
+	function sceneButton(ev) {
+		return whoButton('birdfeeder-scene', ev.name, null, function () {
+			goWhen(ev.when, function () {
+				if (!activeEvents.some(function (a) { return a.def === ev; })) startEvent(ev);
+			});
+		});
+	}
+
+	function renderWho() {
+		if (!who) return;
+		var s = Y.season(), t = Y.timeOfDay();
+		var defs = Object.keys(species).map(function (k) { return species[k]; }).filter(loaded);
+		var key = s + t + defs.length;
+		if (key === whoKey) return;
+		whoKey = key;
+		who.hidden = false;
+
+		whoTitle.textContent = 'Who comes around: ' + cap(s) + ' ' + (t === 'day' ? 'daytime' : t);
+		whoGrid.textContent = '';
+		whoAway.textContent = '';
+		whoRows = [];
+		var away = [];
+		defs.forEach(function (def) {
+			if (!inSeason(def)) { away.push(def); return; }
+			var row = el('div', 'birdfeeder-critter');
+			var pic = el('div', 'birdfeeder-thumb');
+			pic.appendChild(el('div', 'birdfeeder-pic')).appendChild(thumb(def));
+			if (def.bird !== false) pic.appendChild(el('span', 'birdfeeder-code', def.code.toUpperCase()));
+			row.appendChild(pic);
+
+			var about = el('div', 'birdfeeder-about');
+			var link = el('a', null, def.name);
+			link.href = def.url;
+			link.target = '_blank';
+			link.rel = 'noopener';
+			about.appendChild(link);
+			about.appendChild(el('span', 'birdfeeder-when', whenText(def.when) + ' \u00b7 up to ' + maxOf(def)));
+			var scenes = events.filter(function (ev) { return ev.critter === def.code; });
+			if (scenes.length) {
+				var box = el('div', 'birdfeeder-scenes');
+				scenes.forEach(function (ev) { box.appendChild(sceneButton(ev)); });
+				about.appendChild(box);
+			}
+			row.appendChild(about);
+
+			var plus = whoButton('birdfeeder-plus', '+', 'Call in another ' + def.name, function () {
+				if (countOf(def) >= maxOf(def)) return;
+				spawn(def).summoned = true;
+				refreshWho();
+			});
+			plus.setAttribute('aria-label', 'Call in another ' + def.name);
+			row.appendChild(plus);
+			whoGrid.appendChild(row);
+			whoRows.push({ def: def, plus: plus });
+		});
+
+		// scenes that don't belong to one critter (or whose critter isn't on the page)
+		var loose = events.filter(function (ev) {
+			return !ev.critter || !species[ev.critter] || !loaded(species[ev.critter]);
+		}).filter(function (ev) { return fits(ev.when, s, t); });
+		if (loose.length) {
+			var yardRow = el('div', 'birdfeeder-critter birdfeeder-yard');
+			var yardAbout = el('div', 'birdfeeder-about');
+			yardAbout.appendChild(el('span', 'birdfeeder-yard-label', 'Yard'));
+			var yardScenes = el('div', 'birdfeeder-scenes');
+			loose.forEach(function (ev) { yardScenes.appendChild(sceneButton(ev)); });
+			yardAbout.appendChild(yardScenes);
+			yardRow.appendChild(yardAbout);
+			whoGrid.appendChild(yardRow);
+		}
+
+		if (away.length) {
+			whoAway.appendChild(document.createTextNode('Not around right now: '));
+			away.forEach(function (def, i) {
+				if (i) whoAway.appendChild(document.createTextNode(', '));
+				whoAway.appendChild(whoButton('birdfeeder-go', def.name, 'Go to when it comes around', function () { goWhen(def.when); }));
+				whoAway.appendChild(document.createTextNode(' (' + whenText(def.when).replace('Year-round, ', '') + ')'));
+			});
+		}
+		refreshWho();
+	}
+
+	function refreshWho() {
+		whoRows.forEach(function (r) { r.plus.disabled = countOf(r.def) >= maxOf(r.def); });
+	}
+
+	// ------------------------------------------------------------ debug panel
+	// Add ?debug to the page URL for the spot markers and a list of who's where.
+
+	var panel = null;
+
+	function debugPanel() {
+		panel = el('div', 'birdfeeder-panel');
+		panel.appendChild(whoButton('', 'Spots', 'Show the spots critters can use', function () { showSpots = !showSpots; draw(); }));
+		var info = el('span');
+		panel.appendChild(info);
+		setInterval(function () {
+			info.textContent = critters.length + ' here: ' + critters.map(function (c) {
+				return c.def.code + (c.spot ? '@' + c.spot : '');
+			}).join(', ');
+		}, 500);
+		var after = document.getElementById('birdfeeder-controls') || canvas;
+		after.parentNode.insertBefore(panel, after.nextSibling);
 	}
 
 	// ---------------------------------------------------------------- start
@@ -820,7 +967,8 @@
 		draw(); // show the yard right away; birds join once their sprites load
 		listen(noHover, apply);
 		listen(reducedMotion, apply);
-		yardPanel(/[?&]debug\b/.test(location.search));
+		if (/[?&]debug\b/.test(location.search)) debugPanel();
+		setInterval(refreshWho, 500);
 		var codes = Object.keys(species);
 		codes.forEach(function (k) {
 			var def = species[k];
@@ -831,6 +979,7 @@
 				var cc = c.getContext('2d');
 				cc.drawImage(def.sprite.image, 0, 0);
 				def.sprite.alpha = cc.getImageData(0, 0, c.width, c.height).data;
+				renderWho();
 				if (ready()) apply();
 			};
 			def.sprite.image.onerror = function () {

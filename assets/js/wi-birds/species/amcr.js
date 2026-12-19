@@ -166,6 +166,7 @@
 
 	WIB.addEvent({
 		name: 'Crow flyover',
+		critter: 'amcr',
 		when: { times: ['dawn', 'day', 'dusk'] },
 		every: [150, 480],
 		start: function (api) {
@@ -203,6 +204,7 @@
 
 	WIB.addEvent({
 		name: 'Crows and a mouse',
+		critter: 'amcr',
 		when: { times: ['dawn', 'day'] },
 		every: [360, 1080],
 		start: function (api) {

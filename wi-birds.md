@@ -42,3 +42,4 @@ permalink: /wi-birds/
 <script src="{{ "/assets/js/wi-birds/species/ghow.js" | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
 <script src="{{ "/assets/js/wi-birds/events/hawk.js" | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
 <script src="{{ "/assets/js/wi-birds/events/mob.js" | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
+<script src="{{ "/assets/js/wi-birds/events/battle.js" | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>

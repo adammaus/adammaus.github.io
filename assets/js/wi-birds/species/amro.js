@@ -1,0 +1,182 @@
+/*
+ * WI Birds species: American Robin (AMRO).
+ *
+ * Here from spring through fall. Hunts the lawn the robin way: a quick
+ * run, a dead stop, head cocked to look (and listen) at the grass, then a
+ * lunge. Sometimes the lunge finds a worm and there's a tug-of-war before
+ * it comes free and gets gulped down. Robins love the bird bath: in they
+ * hop, belly down, wings flicking water everywhere.
+ */
+(function () {
+	'use strict';
+
+	var WIB = window.WIBirds;
+	if (!WIB || !WIB.addSpecies) return;
+	var Y = WIB.yard;
+	var SPOTS = Y.SPOTS;
+	var rand = Y.rand, chance = Y.chance, pick = Y.pick;
+
+	var LAWN = [Y.BATH_X + 30, Y.W - 30];
+	var W = 36, H = 26;
+	// the worm props sit in the atlas after the robin frames, 8x8 in the corner of each cell
+	var WORM = { worm_in: [4, 7], worm_stretch: [5, 7], worm_free: [3, 0] };
+	var BILL = { stand: [28, 7], cock: [28, 16], gulp: [28, 5] };
+
+	function clampX(x) { return Math.max(LAWN[0], Math.min(LAWN[1], x)); }
+
+	function set(key, val) {
+		return { run: function (c) { c[key] = val; return true; } };
+	}
+
+	function splash(api, n) {
+		return api.call(function (c) {
+			for (var i = 0; i < n; i++) {
+				api.particle({
+					x: c.x + rand(-12, 12), y: Y.BATH_RIM - rand(1, 5), vx: rand(-35, 35), vy: rand(-55, -25),
+					color: chance(0.5) ? '#7fc0ea' : '#bfe4f7', floor: Y.GROUND - 1, life: rand(0.4, 0.8)
+				});
+			}
+		});
+	}
+
+	// The worm hunt: run, stop, cock the head, maybe lunge.
+	function hunt(c, api) {
+		var x = c.x;
+		var face = pick([-1, 1]);
+		var rounds = Math.floor(rand(3, 6));
+		for (var i = 0; i < rounds; i++) {
+			var dx = face * rand(12, 40);
+			if (clampX(x + dx) !== x + dx) { face = -face; dx = -dx; }
+			x += dx;
+			c.push(api.walk(dx, 55, ['run_a', 'run_b'], 0.07), api.pose('stand', rand(0.3, 0.8)),
+				api.pose('cock', rand(0.6, 1.4)));
+			var r = Math.random();
+			if (r < 0.25 && !c.ate) {
+				// a worm! it shows at the bill tip, then the tug-of-war
+				c.ate = true;
+				c.push(set('worm', 'worm_in'), api.pose('cock', 0.4), api.pose('lunge', 0.25), set('worm', null),
+					api.pose('tug_a', 0.35), api.pose('tug_b', 0.45), api.pose('tug_a', 0.25), api.pose('tug_b', 0.6),
+					api.pose('tug_a', 0.2), set('worm', 'worm_free'), api.pose('stand', 0.6),
+					set('worm', null), api.pose('gulp', 0.5), api.pose('stand', 0.3), api.pose('gulp', 0.3),
+					api.pose('stand', rand(0.5, 1)));
+			} else if (r < 0.55) {
+				c.push(api.pose('lunge', 0.25), api.pose('stand', rand(0.3, 0.6)));
+			} else if (r < 0.7) {
+				c.push(api.faceTo(-face), api.pose('front', rand(0.6, 1.4)), api.pose('blink', 0.12),
+					api.pose('front', rand(0.3, 0.8)), api.faceTo(face), api.pose('stand', 0.2));
+			}
+		}
+	}
+
+	// Hop in from the rim, splash around, then out and off to dry.
+	function goBath(c, api) {
+		var rims = api.freeSpots(function (s) { return s.kind === 'rim'; });
+		if (!rims.length || api.isTaken('bathIn')) return false;
+		var rim = pick(rims);
+		var rimX = SPOTS[rim].x, inX = SPOTS.bathIn.x;
+		var toWater = rimX < inX ? 1 : -1;
+		var into = { crouch: 'stand', air: 'stand', stand: 'bathe_dip' };
+		var out = { crouch: 'bathe_flick', air: 'stand', stand: 'stand' };
+		c.push(api.fly(rim), api.faceTo(toWater), api.pose('stand', rand(0.4, 0.8)), api.pose('cock', 0.6),
+			api.call(function (b) { api.claim(b, 'bathIn'); }), api.hop(inX - rimX, into));
+		var dunks = Math.floor(rand(5, 10));
+		for (var j = 0; j < dunks; j++) {
+			c.push(api.pose('bathe_dip', rand(0.2, 0.35)), splash(api, 3), api.pose('bathe_flick', 0.18), splash(api, 4));
+			if (chance(0.2)) c.push(api.faceTo(-toWater));
+		}
+		c.push(api.pose('bathe_dip', 0.3), api.call(function (b) { api.claim(b, rim); }), api.faceTo(-toWater),
+			api.hop(rimX - inX, out), api.faceTo(toWater), splash(api, 3), api.pose('stand', 0.3),
+			api.pose('front', rand(0.6, 1.2)), api.pose('blink', 0.12), api.pose('stand', 0.3));
+		c.bathed = true;
+		return true;
+	}
+
+	function decide(c, api) {
+		var kind = c.spot ? SPOTS[c.spot].kind : null;
+		if (kind === 'rim') {
+			// wet from the bath: off to the lawn or away
+			if (c.visits > 0 && chance(0.5)) { c.push(api.fly(null, rand(LAWN[0], LAWN[1]), Y.GROUND)); return; }
+			api.leave(c);
+			return;
+		}
+		if (!c.landed) {
+			c.landed = true;
+			if (chance(0.25) && goBath(c, api)) return;
+			c.push(api.fly(null, rand(LAWN[0], LAWN[1]), Y.GROUND), api.pose('stand', rand(0.4, 0.8)));
+			hunt(c, api);
+			return;
+		}
+		c.visits--;
+		if (c.visits <= 0) { api.leave(c); return; }
+		if (!c.bathed && chance(0.3) && goBath(c, api)) return;
+		hunt(c, api);
+	}
+
+	// one worm prop from the atlas, its anchor at (x, y), mirrored to face
+	function drawWorm(ctx, c, name, x, y) {
+		var i = c.def.frames.indexOf(name), a = WORM[name];
+		ctx.save();
+		ctx.translate(Math.round(x), Math.round(y));
+		if (c.face < 0) ctx.scale(-1, 1);
+		ctx.drawImage(c.def.sprite.image, i * W, 0, 8, 8, -a[0], -a[1], 8, 8);
+		ctx.restore();
+	}
+
+	function drawExtra(ctx, c, box, api) {
+		if (c.worm === 'worm_in') drawWorm(ctx, c, 'worm_in', c.x + c.face * 12, Y.GROUND);
+		if (c.worm === 'worm_free' && BILL[c.frame]) {
+			var b = BILL[c.frame];
+			drawWorm(ctx, c, 'worm_free', c.face > 0 ? box.x + b[0] : box.x + W - 1 - b[0], box.y + b[1] + 1);
+		}
+		if (c.frame === 'bathe_dip' || c.frame === 'bathe_flick') {
+			// sitting in the water: the basin front goes back over the belly
+			var bx = Y.BATH_X, rim = Y.BATH_RIM;
+			ctx.drawImage(api.scenery, bx - 18, Y.OY + rim + 1, 37, 6, bx - 18, rim + 1, 37, 6);
+			ctx.fillStyle = '#5fa8d8';
+			ctx.fillRect(bx - 16, rim, 33, 1);
+			ctx.fillRect(Math.round(c.x) - 9, rim - 1, 19, 1);
+			ctx.fillStyle = '#a9dcf5';
+			ctx.fillRect(Math.round(c.x) - 6 + (Math.floor(c.t * 8) % 4), rim - 1, 3, 1);
+		}
+	}
+
+	WIB.addSpecies({
+		code: 'amro',
+		name: 'American Robin',
+		url: 'https://www.inaturalist.org/taxa/12727-Turdus-migratorius',
+		sheet: 'amro.png',
+		w: W, h: H,
+		frames: ['front', 'blink', 'stand', 'run_a', 'run_b', 'cock', 'lunge', 'tug_a', 'tug_b', 'gulp',
+			'bathe_dip', 'bathe_flick', 'up', 'down', 'glide',
+			'worm_in', 'worm_stretch', 'worm_free'], // props, drawn by drawExtra
+		// standing frames between the feet; bathing frames at the water line
+		anchor: {
+			front: [18, 25], blink: [18, 25], stand: [18, 25], run_a: [17, 25], run_b: [17, 25],
+			cock: [17, 25], lunge: [15, 25], tug_a: [15, 25], tug_b: [15, 25], gulp: [18, 25],
+			bathe_dip: [16, 19], bathe_flick: [16, 19], up: [16, 19], down: [16, 19], glide: [19, 21]
+		},
+		kit: 'flier',
+		flight: {
+			frames: ['up', 'down'],
+			glide: 'glide',
+			speed: 110,
+			landFrame: function () { return 'stand'; }
+		},
+		// spring through fall (a few stay the winter, but they keep to the fruit trees)
+		when: { seasons: ['spring', 'summer', 'fall'], times: ['dawn', 'day', 'dusk'], weight: 1.3, max: 3 },
+		init: function (c) {
+			c.frame = 'up';
+			c.landed = false;
+			c.worm = null;
+			c.visits = Math.floor(rand(2, 5));
+		},
+		onFlush: function (c) { c.worm = null; },
+		decide: decide,
+		drawExtra: drawExtra,
+		still: function (api, make) {
+			var a = make();
+			a.x = Y.BATH_X + 50; a.y = Y.GROUND; a.frame = 'cock'; a.face = 1;
+			return [a];
+		}
+	});
+})();

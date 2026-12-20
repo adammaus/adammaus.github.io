@@ -125,6 +125,7 @@
 	};
 
 	Critter.prototype.update = function (dt) {
+		if (this.frozen > 0) { this.frozen -= dt; return; } // holding still (a jay's hawk call)
 		if (!this.task) {
 			if (!this.tasks.length) {
 				// e.g. night falls (critters summoned from the debug panel stay)
@@ -324,14 +325,18 @@
 	// Something scared the yard (hawk, coyote, cat): everyone who scares
 	// bolts, and nothing new shows up for a while.
 	function flush(calmSeconds) {
-		critters.forEach(function (c) {
-			if (c.def.fearless || c.leaving) return;
-			c.clear();
-			c.leaving = true;
-			if (c.def.onFlush) c.def.onFlush(c, api);
-			KITS[c.def.kit].leave(c, true);
-		});
+		critters.forEach(scare);
 		calmFor = Math.max(calmFor, calmSeconds || rand(25, 45));
+	}
+
+	// One critter bolts (a jay barging onto the tray, say).
+	function scare(c) {
+		if (c.def.fearless || c.leaving) return;
+		c.clear();
+		c.frozen = 0;
+		c.leaving = true;
+		if (c.def.onFlush) c.def.onFlush(c, api);
+		KITS[c.def.kit].leave(c, true);
 	}
 
 	function spawn(def) {
@@ -375,7 +380,7 @@
 		pose: pose, faceTo: faceTo, call: call, wait: wait, fly: fly, hop: hop, walk: walk, climb: climb,
 		leave: leave, gone: gone, claim: claim, freeSpots: freeSpots, groupBusy: groupBusy,
 		isTaken: function (name) { return !!taken[name]; },
-		flush: flush, spawn: spawn,
+		flush: flush, scare: scare, spawn: spawn,
 		setSex: function (c, sex) { c.row = Math.max(0, c.def.sexes.indexOf(sex)); c.sex = c.def.sexes[c.row]; },
 		// nobody new shows up for a while (events still spawn their own cast)
 		calm: function (secs) { calmFor = Math.max(calmFor, secs); }, full: full, countOf: countOf, maxOf: maxOf,
@@ -804,6 +809,7 @@
 	function whenText(w) {
 		var s = !w.seasons ? 'Year-round'
 			: w.seasons.join() === 'fall,winter,spring' ? 'Fall to spring'
+			: w.seasons.join() === 'spring,summer,fall' ? 'Spring to fall'
 			: w.seasons.map(cap).join(', ');
 		var t = !w.times ? 'any time'
 			: w.times.join() === 'dawn,day,dusk' ? 'dawn to dusk'

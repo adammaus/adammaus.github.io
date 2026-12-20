@@ -41,6 +41,8 @@
 		return BRANCH_Y + b[b.length - 1][1];
 	}
 	var BATH_X = 44, BATH_RIM = 100;
+	// The wren's nest box on its post, on the lawn just right of the bath.
+	var BOX_X = 74, BOX_TOP = 70; // top-left of the box; the post stands on the ground
 
 	// Places a critter can be. kind says what sort of place it is; group
 	// lets a species keep, say, the whole feeder to one bird at a time.
@@ -62,7 +64,10 @@
 		trunk: { x: OX + 254, y: 84, kind: 'trunk', faceRight: true },
 		bathRim: { x: 30, y: BATH_RIM, kind: 'rim', faceRight: true },
 		bathRim2: { x: 60, y: BATH_RIM, kind: 'rim', faceLeft: true },
-		bathIn: { x: 44, y: BATH_RIM, kind: 'bath', group: 'bath' }
+		bathIn: { x: 44, y: BATH_RIM, kind: 'bath', group: 'bath' },
+		// the nest box: on its roof, and feet on the rim of the entrance hole
+		boxRoof: { x: BOX_X + 9, y: BOX_TOP, kind: 'boxRoof' },
+		boxHole: { x: BOX_X + 9, y: BOX_TOP + 14, kind: 'boxHole', faceRight: true }
 	};
 
 	// The yard follows the visitor's date and clock unless they pick a
@@ -337,6 +342,7 @@
 		}
 
 		drawBirdBath(R, winter);
+		drawNestBox(R, winter);
 
 		c.save();
 		c.translate(OX, 0);
@@ -396,6 +402,32 @@
 	}
 
 	// A stone bird bath at the left of the yard.
+	// The nest box: a wooden box with a round hole, on a post (18 x 58).
+	var NEST_BOX = {
+		colors: { a: '#2a1d14', b: '#7a5a3c', c: '#d9b27c', d: '#b88a55', e: '#160f0a', f: '#7a6042', g: '#543e28' },
+		rows: [
+			'..aaaaaaaaaaaaaaa.', '.abbbbbbbbbbbbbbba', 'abbbbbbbbbbbbbbbba', 'aaaaaaaaaaaaaaaaa.',
+			'.acccccccccccccda.', '.acccccccccccccda.', '.acccccccccccccda.', '.acccccccccccccda.',
+			'.acccccaaaaccccda.', '.accccaeeeeacccda.', '.accccaeeeeacccda.', '.accccaeeeeacccda.',
+			'.acccccaaaaccccda.', '.acccccccccccccda.', '.acccccccccccccda.', '.acccccccccccccda.',
+			'.acccccccccccccda.', '.acccccccccccccda.', '.acccccccccccccda.', '.acccccccccccccda.',
+			'.acccccccccccccda.', '.adddddddddddddda.', '.aaaaaaaaaaaaaaaa.'
+		],
+		post: '......afffga......', foot: '....aafffggaa.....'
+	};
+	function drawNestBox(R, winter) {
+		var rows = NEST_BOX.rows.slice();
+		while (rows.length < GROUND - BOX_TOP - 1) rows.push(NEST_BOX.post);
+		rows.push(NEST_BOX.foot);
+		rows.forEach(function (row, y) {
+			for (var x = 0; x < row.length; x++) {
+				var k = row[x];
+				if (k !== '.') R(BOX_X + x, BOX_TOP + y, BOX_X + x, BOX_TOP + y, NEST_BOX.colors[k]);
+			}
+		});
+		if (winter) R(BOX_X + 2, BOX_TOP - 1, BOX_X + 16, BOX_TOP - 1, '#f4f7fa'); // snow on the roof
+	}
+
 	function drawBirdBath(R, winter) {
 		var cx = BATH_X;
 		var rim = BATH_RIM;

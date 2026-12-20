@@ -20,6 +20,7 @@
  *     bird: false,         // optional: not a bird, so no banding code in the list
  *     when: { seasons: [...], times: [...], weight: 1, max: 3 }, // max at once, default 3
  *     init(c), decide(c, api), drawExtra(ctx, c, box, api), drawUnder(ctx, c, box, api),
+ *     // a critter with c.hidden set isn't drawn (a wren inside its nest box)
  *     still(api) -> critters
  *   });
  *
@@ -335,6 +336,7 @@
 		c.clear();
 		c.frozen = 0;
 		c.leaving = true;
+		c.hidden = false;
 		if (c.def.onFlush) c.def.onFlush(c, api);
 		KITS[c.def.kit].leave(c, true);
 	}
@@ -443,7 +445,7 @@
 
 	function drawCritter(c) {
 		var def = c.def, w = def.w, h = def.h;
-		if (!def.sprite.alpha) return;
+		if (!def.sprite.alpha || c.hidden) return; // hidden: inside a nest box, say
 		var i = def.frames.indexOf(c.frame);
 		var box = frameBox(c);
 		if (def.drawUnder) def.drawUnder(ctx, c, box, api);
@@ -627,7 +629,7 @@
 		var order = critters.slice().sort(function (a, b) { return (b.def.layer || 0) - (a.def.layer || 0) || b.y - a.y; });
 		for (var i = 0; i < order.length; i++) {
 			var c = order[i], w = c.def.w, h = c.def.h;
-			if (!c.def.sprite.alpha) continue;
+			if (!c.def.sprite.alpha || c.hidden) continue;
 			var box = frameBox(c);
 			var sx = x - box.x;
 			var sy = y - box.y;

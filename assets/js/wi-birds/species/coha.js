@@ -4,7 +4,7 @@
  * Every so often by day the hawk itself drops in. It rockets in low with
  * its wings swept back, and every small bird bolts. It throws its feet
  * forward to land on an oak branch, then sits watching the empty feeder:
- * blinks, sweeps its head side to side like the owl, looks back over its
+ * blinks, sights its prey owl-style (eyes left and right, head bobs, a hard stare), looks back over its
  * shoulder, turns to face us, puffs up on cold
  * days. Then it leans forward and rockets off, flap-flap-glide. Nothing
  * comes back to the feeder until it's gone for a while. The passing shadow
@@ -21,17 +21,24 @@
 
 	var SEATS = ['branch0', 'branch1', 'branch2']; // the low oak branch, watching the feeder
 
-	// scanning for prey: facing us, the head swings to one side, back to
-	// center, then the other way (front_look mirrored), like the owl
+	// sighting prey, owl-style: facing us, the eyes slide left and right,
+	// then the head bobs side to side over the shoulders to judge the
+	// distance, and now and then it locks on with a hard stare
 	function sweep(c, api) {
-		var face = c.face;
 		var turns = Math.floor(rand(2, 4));
+		var first = pick(['sight_l', 'sight_r']);
 		c.push(api.pose('front', rand(0.4, 0.8)));
 		for (var i = 0; i < turns; i++) {
-			var dir = i % 2 ? -face : face;
-			c.push(api.faceTo(dir), api.pose('front_look', rand(0.6, 1.2)), api.pose('front', rand(0.25, 0.5)));
+			var look = i % 2 ? (first === 'sight_l' ? 'sight_r' : 'sight_l') : first;
+			c.push(api.pose(look, rand(0.5, 1.1)), api.pose('front', rand(0.2, 0.45)));
 		}
-		c.push(api.faceTo(face), api.pose('perch', rand(0.3, 0.6)));
+		if (chance(0.7)) {
+			var bobs = Math.floor(rand(2, 5));
+			for (var j = 0; j < bobs; j++) c.push(api.pose('bob_l', rand(0.14, 0.2)), api.pose('bob_r', rand(0.14, 0.2)));
+			c.push(api.pose('front', rand(0.2, 0.4)));
+		}
+		if (chance(0.35)) c.push(api.pose('stare', rand(0.9, 1.6)), api.pose('front', rand(0.3, 0.6)));
+		c.push(api.pose('perch', rand(0.3, 0.6)));
 	}
 
 	// sitting and watching, with the odd look around
@@ -57,8 +64,9 @@
 				c.push(api.pose('perch', rand(1, 2)), api.pose('blink', 0.14), api.pose('perch', rand(0.5, 1)));
 			}
 		}
-		// crouches, then launches
-		c.push(api.pose('perch', rand(0.4, 0.8)), api.pose('lean', rand(0.4, 0.7)));
+		// locks on, crouches, then launches
+		c.push(api.pose('front', rand(0.3, 0.6)), api.pose('stare', rand(0.8, 1.3)),
+			api.pose('perch', rand(0.3, 0.6)), api.pose('lean', rand(0.4, 0.7)));
 	}
 
 	function decide(c, api) {
@@ -89,12 +97,13 @@
 		sheet: 'coha.png',
 		w: 56, h: 36,
 		frames: ['perch', 'blink', 'look_back', 'lean', 'puff', 'front', 'front_blink', 'front_look',
-			'flap_up', 'glide', 'flap_down', 'dash', 'strike'],
+			'flap_up', 'glide', 'flap_down', 'dash', 'strike', 'sight_l', 'sight_r', 'bob_l', 'bob_r', 'stare'],
 		// perched frames are anchored at the feet; flight frames at the body;
 		// strike (feet thrown forward) is the landing flare, so it's anchored at the feet too
 		anchor: {
 			perch: [28, 29], blink: [28, 29], look_back: [28, 29], lean: [28, 29], puff: [28, 29],
 			front: [28, 29], front_blink: [28, 29], front_look: [28, 29],
+			sight_l: [28, 29], sight_r: [28, 29], bob_l: [28, 29], bob_r: [28, 29], stare: [28, 29],
 			flap_up: [30, 18], glide: [30, 18], flap_down: [30, 18], dash: [30, 18], strike: [40, 27]
 		},
 		kit: 'flier',

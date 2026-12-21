@@ -7,13 +7,25 @@ permalink: /wi-birds/
 <p class="wi-birds-intro">Welcome to Madison, Wisconsin. Pick a season or time to see who shows up.</p>
 
 <div class="wi-birds">
-	<canvas id="birdfeeder" class="birdfeeder" data-sprites="{{ "/assets/birds/" | relative_url }}" data-version="{{ site.time | date: '%s' }}" aria-label="A pixel-art Wisconsin backyard with a bird feeder, suet cage, bird bath and tree, visited by Black-capped Chickadees, Dark-eyed Juncos, White-throated Sparrows, American Goldfinches, Northern Cardinals, Blue Jays, American Robins, Downy Woodpeckers, Mourning Doves, Red-bellied Woodpeckers, White-breasted Nuthatches and American Crows by day, a House Wren nesting in the box in spring and summer, a Common Green Darner dragonfly in summer, and a Great Horned Owl at night."></canvas>
+	<div class="birdfeeder-stage">
+		<canvas id="birdfeeder" class="birdfeeder" data-sprites="{{ "/assets/birds/" | relative_url }}" data-version="{{ site.time | date: '%s' }}" aria-label="A pixel-art Wisconsin backyard with a bird feeder, suet cage, bird bath and bur oak, and a second scene with a garden, a pond and a nest box, visited by Black-capped Chickadees, Dark-eyed Juncos, White-throated Sparrows, American Goldfinches, Northern Cardinals, Blue Jays, American Robins, Downy Woodpeckers, Mourning Doves, Red-bellied Woodpeckers, White-breasted Nuthatches and American Crows by day, a House Wren nesting in the box by the pond in spring and summer, a Common Green Darner dragonfly in summer, and a Great Horned Owl at night."></canvas>
+		<button type="button" id="birdfeeder-prev" class="birdfeeder-arrow birdfeeder-arrow-left" hidden>&lsaquo;</button>
+		<button type="button" id="birdfeeder-next" class="birdfeeder-arrow birdfeeder-arrow-right" hidden>&rsaquo;</button>
+		<div id="birdfeeder-dots" class="birdfeeder-dots" role="group" aria-label="Scenes">
+			<button type="button" data-scene="0" aria-label="Feeder"></button>
+			<button type="button" data-scene="1" aria-label="Garden &amp; pond"></button>
+		</div>
+	</div>
 	<div id="birdfeeder-controls" class="birdfeeder-controls">
 		<button type="button" id="birdfeeder-toggle" class="birdfeeder-toggle" hidden>Pause</button>
 		<button type="button" id="birdfeeder-speed" class="birdfeeder-toggle" title="Speed up time" hidden>Speed 1x</button>
 		<span id="birdfeeder-hint" class="birdfeeder-note">Hover a bird for its name, click it for iNaturalist.</span>
 	</div>
 	<div id="birdfeeder-view" class="birdfeeder-view" hidden>
+		<div class="birdfeeder-group" role="group" aria-label="Scene">
+			<button type="button" data-scene="0">Feeder</button>
+			<button type="button" data-scene="1">Garden &amp; pond</button>
+		</div>
 		<div class="birdfeeder-group" role="group" aria-label="Season">
 			<button type="button" data-season="spring">Spring</button>
 			<button type="button" data-season="summer">Summer</button>

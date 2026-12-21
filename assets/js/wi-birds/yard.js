@@ -72,12 +72,26 @@
 		trunk: { x: OX + 254, y: 84, kind: 'trunk', faceRight: true },
 		bathRim: { x: 30, y: BATH_RIM, kind: 'rim', faceRight: true },
 		bathRim2: { x: 60, y: BATH_RIM, kind: 'rim', faceLeft: true },
-		bathIn: { x: 44, y: BATH_RIM, kind: 'bath', group: 'bath' }
+		bathIn: { x: 44, y: BATH_RIM, kind: 'bath', group: 'bath' },
+
+		// scene 2 (garden & pond), world x W and up
+		// along the top of the oak's big lower limb, out over the pond
+		limb0: { x: W + 32, y: 58, kind: 'branch' },
+		limb1: { x: W + 48, y: 55, kind: 'branch' },
+		limb2: { x: W + 80, y: 57, kind: 'branch' },
+		limb3: { x: W + 96, y: 59, kind: 'branch' },
+		// the wren's nest box by the pond: on its roof, and feet on the rim of the hole
+		boxRoof: { x: W + 214, y: 55, kind: 'boxRoof' },
+		boxHole: { x: W + 215, y: 72, kind: 'boxHole', faceRight: true }
 	};
+	// which scene a world x is in (0 = feeder, 1 = garden & pond)
+	function sceneOf(x) { return x < W ? 0 : 1; }
+	var SCENES = ['Feeder', 'Garden & pond'];
 
 	// The yard follows the visitor's date and clock unless they pick a
 	// season or time of day with the buttons under the scene.
-	var view = { season: null, time: null, camera: 0 };
+	// camera: where the window starts in the world (slides between scenes)
+	var view = { season: null, time: null, scene: 0, camera: 0 };
 	function camera() { return view.camera; }
 
 	function seasonNow() {
@@ -360,7 +374,8 @@
 			farTwigs(R, x2, y2, ang + da + (rnd() - 0.5) * 0.4, len * (0.6 + rnd() * 0.15), color, rnd, depth - 1);
 		});
 	}
-	function farRoundTree(R, x, base, h, col, rnd, winter) {
+	function farRoundTree(R, x, base, h, col, rnd, winter, detail) {
+		detail = detail || 0.6;
 		var trunk = css(shadeRGB(col, -40)), mid = css(col);
 		if (winter) {
 			// bare: a forked trunk and fine twigs
@@ -373,12 +388,12 @@
 		lineF(R, x, base - h * 0.32, x + h * 0.17, base - h * 0.52, trunk);
 		var cw = h * 0.42, ch = h * 0.36, cy = base - h * 0.62, k;
 		// a crown of leafy clumps, lit from the upper left
-		for (k = 0; k < 8; k++) {
+		for (k = 0; k < Math.floor(9 * detail) + 3; k++) {
 			var ox = (rnd() * 2 - 1) * cw * 0.8, oy = (rnd() * 2 - 1) * ch * 0.8, rr = h * (0.12 + rnd() * 0.08);
 			ellipse(R, x + ox - rr, cy + oy - rr * 0.8, x + ox + rr, cy + oy + rr * 0.8, mid);
 		}
 		var lit = css(shadeRGB(col, 16)), dim = css(shadeRGB(col, -18));
-		for (k = 0; k < h * h * 0.15; k++) {
+		for (k = 0; k < h * h * 0.25 * detail; k++) {
 			var px = (rnd() * 2 - 1) * cw, py = (rnd() * 2 - 1) * ch;
 			if ((px / cw) * (px / cw) + (py / ch) * (py / ch) > 1) continue;
 			var l = -px / cw - py / ch;
@@ -542,6 +557,195 @@
 		}
 	}
 
+	// ---------------------------------------------------- scene 2: garden & pond
+
+	// Scene 2's own colors by season: the farm hill, its field rows, the hill trees.
+	var HILL = {
+		spring: { hill: [166, 200, 148], rows: [[172, 150, 124], [150, 188, 128]], trees: [[176, 208, 150], [190, 214, 160], [232, 232, 236]] },
+		summer: { hill: [150, 188, 140], rows: [[128, 176, 108], [108, 156, 92]], trees: [[132, 176, 138], [146, 186, 146], [124, 166, 130]] },
+		fall: { hill: [196, 186, 144], rows: [[222, 198, 124], [196, 170, 106]], trees: [[222, 168, 104], [214, 140, 96], [226, 200, 120]] },
+		winter: { hill: [224, 232, 242], rows: [[236, 240, 246], [212, 220, 232]], trees: [[178, 176, 192], [186, 184, 198], [170, 170, 186]] }
+	};
+	var HILL_FADE = 0.35; // the hill and farm fade this far toward the sky, so the garden pops
+	var S2 = W; // scene 2 starts at this world x; its art below uses scene x (0 to W)
+
+	function toRGB(c) {
+		if (c.charAt(0) === '#') return hexRGB(c);
+		return c.slice(4, -1).split(',').map(Number);
+	}
+	// a painter for scene 2 in scene x, optionally faded toward a color
+	function scene2Painter(R, fadeTo, t) {
+		return function (x0, y0, x1, y1, color) {
+			R(x0 + S2, y0, x1 + S2, y1, fadeTo ? css(mixRGB(toRGB(color), fadeTo, t)) : color);
+		};
+	}
+
+	// The small hill on scene 2's right with field rows, a dairy barn, two
+	// silos, cows or hay bales, and trees on its shoulders. Canvas coordinates.
+	function drawFarmHill(R0, look) {
+		var s = season(), winter = s === 'winter', p = HILL[s], GY = OY + GROUND, x, y, k;
+		var sky = hexRGB(look.bands[look.bands.length - 1]);
+		var R = scene2Painter(R0, sky, HILL_FADE);
+		var hx = 262, hw = 120, hh = 34;
+		var hy = function (px) { var c = Math.cos(Math.min(1, Math.abs(px - hx) / hw) * Math.PI / 2); return GY - hh * c * c; };
+		for (x = hx - hw; x < W; x++) {
+			var y0 = Math.floor(hy(x));
+			R(x, y0, x, GY, css(p.hill));
+			if (Math.abs(x - hx) >= hw * 0.85) continue;
+			for (k = 0; k < 7; k++) { // field rows follow the slope
+				var yy = Math.floor(y0 + (GY - y0) * (0.18 + k * (0.82 / 6)));
+				R(x, yy, x, yy + 1, css(p.rows[k % 2]));
+			}
+		}
+		// the farm, a little hazier still
+		var hz = function (c, t) { return css(mixRGB(c, sky, 0.22 + (t || 0))); };
+		var red = hz([178, 62, 52]), red2 = hz([150, 48, 42]), white = hz([240, 238, 232]);
+		var roof = winter ? hz([246, 248, 252]) : hz([92, 96, 108]), roof2 = winter ? hz([220, 228, 238]) : hz([76, 80, 92]);
+		var bx = 232, by = Math.floor(hy(bx + 14)) + 3;
+		R(bx, by - 14, bx + 28, by, red); // gambrel-roofed dairy barn
+		for (x = bx + 1; x < bx + 28; x += 2) R(x, by - 14, x, by, red2);
+		polygon(R, [[bx - 2, by - 14], [bx + 3, by - 22], [bx + 14, by - 27], [bx + 25, by - 22], [bx + 30, by - 14]], roof);
+		R(bx + 3, by - 22, bx + 25, by - 22, roof2);
+		R(bx + 12, by - 31, bx + 16, by - 27, white); // cupola
+		polygon(R, [[bx + 11, by - 31], [bx + 14, by - 34], [bx + 17, by - 31]], roof2);
+		R(bx + 9, by - 9, bx + 19, by, red2); // the X door
+		[[bx + 9, by - 9, bx + 19, by - 9], [bx + 9, by, bx + 19, by], [bx + 9, by - 9, bx + 9, by], [bx + 19, by - 9, bx + 19, by],
+			[bx + 9, by - 9, bx + 19, by], [bx + 19, by - 9, bx + 9, by]].forEach(function (l) { line(R, l[0], l[1], l[2], l[3], white); });
+		R(bx + 12, by - 20, bx + 16, by - 16, white); // hayloft
+		R(bx + 13, by - 19, bx + 15, by - 17, red2);
+		[bx + 3, bx + 23].forEach(function (wx) { R(wx, by - 11, wx + 2, by - 9, white); });
+		R(bx, by - 14, bx, by, white);
+		R(bx + 28, by - 14, bx + 28, by, white);
+		var sx = bx + 31; // a concrete stave silo and a blue glass-lined one
+		R(sx, by - 34, sx + 6, by, hz([206, 204, 198]));
+		for (y = by - 32; y < by; y += 3) R(sx, y, sx + 6, y, hz([186, 184, 178]));
+		ellipse(R, sx, by - 37, sx + 6, by - 31, winter ? hz([248, 250, 252]) : hz([150, 156, 164]));
+		R(sx + 8, by - 28, sx + 13, by, hz([44, 70, 110]));
+		ellipse(R, sx + 8, by - 31, sx + 13, by - 25, winter ? hz([248, 250, 252]) : hz([44, 70, 110]));
+		R(sx + 9, by - 26, sx + 9, by, hz([70, 98, 140]));
+		var rnd = seeded(5);
+		if (!winter) {
+			[292, 300, 305, 316].forEach(function (cx) { // Holsteins
+				var cy = Math.floor(hy(cx)) + 6 + Math.floor(rnd() * 4);
+				R(cx, cy, cx + 3, cy + 1, hz([250, 250, 250]));
+				R(cx + 1, cy, cx + 1, cy, hz([30, 30, 30]));
+				R(cx + 3, cy + 1, cx + 3, cy + 1, hz([30, 30, 30]));
+				R(cx, cy + 2, cx, cy + 2, hz([40, 40, 40]));
+				R(cx + 3, cy + 2, cx + 3, cy + 2, hz([40, 40, 40]));
+			});
+		}
+		if (s === 'fall') {
+			[196, 206, 214].forEach(function (cx) { // round hay bales
+				var cy = Math.floor(hy(cx)) + 8;
+				ellipse(R, cx, cy, cx + 4, cy + 3, hz([214, 182, 110]));
+				R(cx + 2, cy + 1, cx + 2, cy + 1, hz([180, 150, 90]));
+			});
+		}
+		// trees on the hill's shoulders (spring has a few in blossom)
+		rnd = seeded(4);
+		[[160, 20], [171, 26], [331, 24], [344, 18], [300, 15]].forEach(function (t) {
+			var col = p.trees[Math.floor(rnd() * p.trees.length)];
+			if (s === 'spring' && rnd() < 0.5) col = [236, 228, 232];
+			farRoundTree(R, t[0], Math.floor(hy(t[0])) + 3, t[1], col, rnd, winter, 1);
+		});
+	}
+
+	// The pond with its stone rim and cattails, the wren's nest box on a pole,
+	// the raised garden bed and the stepping stones. Canvas coordinates.
+	function drawGarden(R0, winter) {
+		var R = scene2Painter(R0), s = season(), rnd = seeded(4), x, y, i;
+		var SNOW = '#fafcff';
+		// pond
+		var px0 = 50, py0 = 172, px1 = 190, py1 = 187, cx = (px0 + px1) / 2, cy = (py0 + py1) / 2;
+		ellipse(R, px0 - 4, py0 - 3, px1 + 4, py1 + 3, winter ? '#e2e8f0' : '#969692');
+		var stones = ['#807e7a', '#a8a49c', '#6e6c68'];
+		for (i = 0; i < 40; i++) {
+			var a = i / 40 * 6.283, sx = Math.round(cx + Math.cos(a) * ((px1 - px0) / 2 + 3)), sy = Math.round(cy + Math.sin(a) * ((py1 - py0) / 2 + 2));
+			var sc = stones[Math.floor(rnd() * 3)];
+			if (winter && Math.sin(a) < 0.2) sc = SNOW;
+			R(sx - 2, sy - 1, sx + 2, sy + 1, sc);
+		}
+		if (winter) {
+			ellipse(R, px0, py0, px1, py1, '#bad6e8');
+			ellipse(R, px0 + 10, py0 + 3, px1 - 30, py1 - 6, '#cee4f2');
+			[[90, 176, 108, 179], [108, 179, 116, 183], [140, 176, 152, 180], [152, 180, 170, 178], [108, 179, 104, 184]].forEach(function (l) {
+				line(R, l[0], l[1], l[2], l[3], '#96b8d2'); // cracks in the ice
+			});
+		} else {
+			ellipse(R, px0, py0, px1, py1, '#346084');
+			ellipse(R, px0 + 8, py0 + 2, px1 - 8, py1 - 4, '#40749a');
+			[[80, 177], [120, 180], [150, 176], [102, 183]].forEach(function (r) { R(r[0], r[1], r[0] + 8, r[1], '#84b6d6'); });
+			if (s !== 'fall') {
+				[[132, 182], [144, 180], [72, 179]].forEach(function (l) { // lily pads, each with its notch
+					ellipse(R, l[0] - 5, l[1] - 2, l[0] + 5, l[1] + 2, '#468a40');
+					R(l[0] + 4, l[1] - 1, l[0] + 4, l[1] - 1, '#346084');
+				});
+			}
+			if (s === 'summer') { R(143, 179, 145, 180, '#f6d6e2'); R(144, 179, 144, 179, '#fadc5a'); }
+			if (s === 'fall') [[110, 178], [138, 182], [160, 176]].forEach(function (l) { R(l[0], l[1], l[0] + 1, l[1], '#d68c46'); });
+		}
+		// cattails at the pond's left end
+		for (i = 0, x = 42; x < 60; x += 3, i++) {
+			var h = (s === 'spring' ? 14 : 22) + (i * 7) % 9, tx = x + (i % 2);
+			line(R, x, 182, tx, 182 - h, s === 'spring' || s === 'summer' ? '#708046' : '#96825a');
+			if (s === 'spring') continue;
+			R(tx - 1, 182 - h + 2, tx + 1, 182 - h + 8, '#684228');
+			if (winter) R(tx - 1, 182 - h + 2, tx + 1, 182 - h + 2, SNOW);
+		}
+		// the wren's nest box on a pole with a cone baffle
+		var bx = 214;
+		R(bx, 113, bx + 1, 183, '#5a5e64');
+		polygon(R, [[bx - 9, 153], [bx + 10, 153], [bx + 4, 145], [bx - 3, 145]], '#787e86');
+		R(bx - 9, 153, bx + 10, 153, '#565a62');
+		R(bx - 9, 97, bx + 10, 121, '#b29165');
+		for (y = 99; y < 121; y += 4) R(bx - 8, y, bx + 9, y, '#8c713c');
+		polygon(R, [[bx - 12, 98], [bx + 13, 93], [bx + 13, 96], [bx - 12, 101]], '#71646c');
+		if (winter) polygon(R, [[bx - 12, 97], [bx + 13, 92], [bx + 13, 93], [bx - 12, 98]], SNOW);
+		ellipse(R, bx - 3, 102, bx + 4, 109, '#241a14');
+		R(bx, 113, bx, 113, '#613c28');
+		// the raised garden bed: coneflower, black-eyed Susan, grasses, milkweed
+		var gx0 = 240, gx1 = 354;
+		R(gx0, 175, gx1, 183, '#7c5c3e');
+		R(gx0, 175, gx1, 175, '#ab7652');
+		R(gx0 + 1, 171, gx1 - 1, 174, winter ? '#f6f8fc' : '#543c2c');
+		var green = s === 'spring' || s === 'summer';
+		for (i = 0, x = gx0 + 5; x < gx1 - 2; x += 7, i++) {
+			var kind = ['cone', 'susan', 'grass', 'milk'][i % 4];
+			var ph = { cone: 34, susan: 26, grass: 30, milk: 40 }[kind] + Math.floor(rnd() * 9) - 4;
+			if (s === 'spring') ph = Math.floor(ph / 3) + 3;
+			var stem = green ? '#4e8038' : '#8a6e4c';
+			if (kind === 'grass') {
+				for (var g = -3; g < 4; g += 2) line(R, x, 172, x + g * 2, 172 - ph + Math.abs(g) * 3, green ? '#a5af5a' : '#c4aa78');
+				continue;
+			}
+			line(R, x, 172, x, 172 - ph, stem);
+			line(R, x, 165 - Math.floor(ph / 3), x - 3, 162 - Math.floor(ph / 3), stem);
+			y = 172 - ph;
+			if (s === 'spring') {
+				R(x - 1, y, x - 1, y, '#6eaa50');
+				R(x + 1, y, x + 1, y, '#6eaa50');
+			} else if (!green) { // seed heads
+				R(x - 1, y - 1, x + 1, y + 1, '#3a281e');
+				if (winter) R(x, y - 2, x, y - 2, SNOW);
+				if (kind === 'milk') { polygon(R, [[x - 2, y + 6], [x, y + 1], [x + 2, y + 6]], '#aaa56e'); R(x + 3, y + 2, x + 3, y + 2, '#fafafa'); }
+			} else if (kind === 'cone') {
+				[[-3, 1], [3, 1], [-2, 2], [2, 2], [-4, 0], [4, 0]].forEach(function (d) { R(x + d[0], y + d[1], x + d[0], y + d[1], '#c86eaa'); });
+				R(x - 1, y - 1, x + 1, y, '#be6028');
+			} else if (kind === 'susan') {
+				[[-3, 0], [3, 0], [-2, -1], [2, -1], [-2, 1], [2, 1], [0, -2], [0, 2]].forEach(function (d) { R(x + d[0], y + d[1], x + d[0], y + d[1], '#fac428'); });
+				R(x, y, x, y, '#462c1a');
+			} else { // milkweed blossom and its leaves
+				ellipse(R, x - 3, y - 2, x + 3, y + 2, '#de8caa');
+				R(x, y, x, y, '#f0b4c8');
+				R(x - 3, y + 8, x + 3, y + 10, '#548c46');
+			}
+		}
+		// stepping stones from the pond to the garden
+		[[196, 187], [206, 184], [218, 182], [230, 180]].forEach(function (st) {
+			ellipse(R, st[0] - 5, st[1] - 2, st[0] + 5, st[1] + 2, winter ? '#e2e8f0' : '#a09c96');
+		});
+	}
+
 	// ---------------------------------------------------- the oak's reach
 
 	// The bur oak is one tree across both scenes: a big lower limb grows out
@@ -602,6 +806,7 @@
 		var x, y, i;
 		var winter = isWinter();
 		drawHouse(R, SKY[timeOfDay()]);
+		drawFarmHill(R, SKY[timeOfDay()]);
 		c.save();
 		c.translate(0, OY);
 
@@ -648,6 +853,7 @@
 		// these are drawn in canvas coordinates (y counts from the top of the sky)
 		drawOakReach(R, winter);
 		drawFeeder(R, winter);
+		drawGarden(R, winter);
 	}
 
 	// A stone bird bath at the left of the yard.
@@ -905,7 +1111,7 @@
 		W: W, WW: WW, H: H, CHIMNEY: [129, 129 - OY], OX: OX, OY: OY, GROUND: GROUND, TRAY_Y: TRAY_Y, BRANCH_Y: BRANCH_Y, FEEDER_X: FEEDER_X,
 		BATH_X: BATH_X, BATH_RIM: BATH_RIM, TRUNK_X: OX + 266,
 		branchTop: branchTop, SPOTS: SPOTS,
-		view: view, camera: camera, season: season, isWinter: isWinter, timeOfDay: timeOfDay, isNight: isNight,
+		view: view, camera: camera, sceneOf: sceneOf, SCENES: SCENES, season: season, isWinter: isWinter, timeOfDay: timeOfDay, isNight: isNight,
 		foliage: foliage, leafFallRate: leafFallRate, FOLIAGE: FOLIAGE, CROWN: CROWN, TWIG_TUFTS: TWIG_TUFTS,
 		drawScenery: drawScenery, line: line, painter: painter,
 		rand: rand, chance: chance, pick: pick

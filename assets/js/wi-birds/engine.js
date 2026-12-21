@@ -82,8 +82,12 @@
 			(!w.times || w.times.indexOf(Y.timeOfDay()) >= 0);
 	}
 
+	// Free spots that pass the filter, in the scene on screen when it has any
+	// (birds off screen carry on, but newcomers pick where you're looking).
 	function freeSpots(filter) {
-		return Object.keys(SPOTS).filter(function (k) { return !taken[k] && filter(SPOTS[k], k); });
+		var all = Object.keys(SPOTS).filter(function (k) { return !taken[k] && filter(SPOTS[k], k); });
+		var here = all.filter(function (k) { return Y.sceneOf(SPOTS[k].x) === Y.view.scene; });
+		return here.length ? here : all;
 	}
 
 	function groupBusy(group, me) {
@@ -297,24 +301,24 @@
 		flier: {
 			arrive: function (c) {
 				var fromLeft = chance(0.6);
-				c.x = fromLeft ? -20 : rand(Y.OX + 40, Y.OX + 150);
+				c.x = Y.view.scene * W + (fromLeft ? -20 : rand(Y.OX + 40, Y.OX + 150)); // into the scene on screen
 				c.y = fromLeft ? rand(-20, 40) : -OY - 20;
 				c.frame = (c.def.flight && c.def.flight.frames || ['up'])[0];
 			},
 			leave: function (c, fast) {
 				var right = chance(0.3);
-				c.push(fly(null, right ? W + 20 : -20, rand(-OY, 30), fast ? { speed: 180, frames: c.def.flight && c.def.flight.frames } : null), call(gone));
+				c.push(fly(null, Y.camera() + (right ? W + 20 : -20), rand(-OY, 30), fast ? { speed: 180, frames: c.def.flight && c.def.flight.frames } : null), call(gone));
 			}
 		},
 		walker: {
 			arrive: function (c) {
 				c.face = chance(0.5) ? 1 : -1;
-				c.x = c.face > 0 ? -20 : W + 20;
+				c.x = Y.view.scene * W + (c.face > 0 ? -20 : W + 20);
 				c.y = GROUND;
 			},
 			leave: function (c, fast) {
 				var g = c.def.gait || {};
-				var target = c.x < W / 2 ? -25 : W + 25;
+				var cam = Y.camera(), target = c.x < cam + W / 2 ? cam - 25 : cam + W + 25;
 				c.push(walk(target - c.x, (g.speed || 20) * (fast ? 3 : 1), g.frames || [c.def.frames[0]], g.frameTime), call(gone));
 			}
 		},
@@ -423,7 +427,9 @@
 	canvas.width = W;
 	canvas.height = H;
 	function sizeCanvas() {
-		var avail = canvas.parentNode.clientWidth || W * SCALE;
+		// the stage around the canvas shrinks to fit it, so measure what holds the stage
+		var host = canvas.parentNode.classList.contains('birdfeeder-stage') ? canvas.parentNode.parentNode : canvas.parentNode;
+		var avail = host.clientWidth || W * SCALE;
 		// whole-number scales keep pixels even; narrow phones get a fitted one
 		SCALE = avail >= W ? Math.min(3, Math.floor(avail / W)) : avail / W;
 		canvas.style.width = W * SCALE + 'px';
@@ -770,7 +776,8 @@
 		if (!viewBar) return;
 		var s = Y.season(), t = Y.timeOfDay();
 		Array.prototype.forEach.call(viewBar.querySelectorAll('button'), function (btn) {
-			var on = btn.hasAttribute('data-season') ? btn.getAttribute('data-season') === s
+			var on = btn.hasAttribute('data-scene') ? +btn.getAttribute('data-scene') === Y.view.scene
+				: btn.hasAttribute('data-season') ? btn.getAttribute('data-season') === s
 				: btn.hasAttribute('data-time') ? btn.getAttribute('data-time') === t
 				: !Y.view.season && !Y.view.time;
 			btn.setAttribute('aria-pressed', on ? 'true' : 'false');
@@ -786,12 +793,61 @@
 		else if (!running) draw();
 	}
 
+	// ---------------------------------------------------- moving between scenes
+
+	var prevBtn = document.getElementById('birdfeeder-prev');
+	var nextBtn = document.getElementById('birdfeeder-next');
+	var dots = document.getElementById('birdfeeder-dots');
+	var slide = null;
+	function updateSceneControls() {
+		var n = Y.SCENES.length, at = Y.view.scene;
+		if (prevBtn) { prevBtn.hidden = at <= 0; prevBtn.setAttribute('aria-label', at > 0 ? 'Go to ' + Y.SCENES[at - 1] : ''); }
+		if (nextBtn) { nextBtn.hidden = at >= n - 1; nextBtn.setAttribute('aria-label', at < n - 1 ? 'Go to ' + Y.SCENES[at + 1] : ''); }
+		if (dots) {
+			Array.prototype.forEach.call(dots.querySelectorAll('button'), function (d, i) {
+				d.setAttribute('aria-current', i === at ? 'true' : 'false');
+			});
+		}
+		updateViewButtons();
+	}
+	// slide the camera over (about 300 ms, eased), or jump with reduced motion
+	function setScene(n) {
+		n = Math.max(0, Math.min(Y.SCENES.length - 1, n));
+		Y.view.scene = n;
+		var to = n * W, from = Y.view.camera;
+		updateSceneControls();
+		if (reducedMotion.matches || from === to) {
+			Y.view.camera = to;
+			if (reducedMotion.matches) stillLife();
+			else draw();
+			return;
+		}
+		var t0 = performance.now(), me = slide = {};
+		(function tick(now) {
+			if (slide !== me) return;
+			var k = Math.min(1, (now - t0) / 300);
+			var e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+			Y.view.camera = Math.round(from + (to - from) * e);
+			if (!running) draw();
+			if (k < 1) requestAnimationFrame(tick);
+		})(t0);
+	}
+	if (prevBtn) prevBtn.addEventListener('click', function () { setScene(Y.view.scene - 1); });
+	if (nextBtn) nextBtn.addEventListener('click', function () { setScene(Y.view.scene + 1); });
+	if (dots) {
+		dots.addEventListener('click', function (e) {
+			var d = e.target.closest ? e.target.closest('button') : null;
+			if (d) setScene(+d.getAttribute('data-scene'));
+		});
+	}
+
 	if (viewBar) {
 		viewBar.hidden = false;
 		viewBar.addEventListener('click', function (e) {
 			var btn = e.target.closest ? e.target.closest('button') : null;
 			if (!btn) return;
-			if (btn.hasAttribute('data-season')) setView(btn.getAttribute('data-season'), Y.view.time);
+			if (btn.hasAttribute('data-scene')) setScene(+btn.getAttribute('data-scene'));
+			else if (btn.hasAttribute('data-season')) setView(btn.getAttribute('data-season'), Y.view.time);
 			else if (btn.hasAttribute('data-time')) setView(Y.view.season, btn.getAttribute('data-time'));
 			else setView(null, null);
 		});
@@ -1013,6 +1069,7 @@
 
 	function boot() {
 		rebuildScenery();
+		updateSceneControls();
 		draw(); // show the yard right away; birds join once their sprites load
 		listen(noHover, apply);
 		listen(reducedMotion, apply);

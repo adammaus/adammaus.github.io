@@ -121,7 +121,7 @@
 	// Drink from the rim: dip, then tip the head back to swallow. Sometimes
 	// hop in for a bath: belly down, wings flicking, then a fluffy shake.
 	function goBath(c, api) {
-		var rims = api.freeSpots(function (s) { return s.kind === 'rim'; });
+		var rims = api.freeSpots(Y.canDrink);
 		if (!rims.length) return false;
 		var rim = pick(rims);
 		var rimX = SPOTS[rim].x, inX = SPOTS.bathIn.x;
@@ -160,12 +160,13 @@
 
 	// In fall and winter, out in the garden: seeds picked from a coneflower or
 	// black-eyed Susan head, or a goldenrod gall hammered open for the grub.
-	// More likely when the garden is the scene on screen.
+	// More likely when the garden is the scene on screen. Galls are the rarer
+	// find: about one garden visit in eight.
 	function goGarden(c, api, odds) {
 		if (!Y.seedSeason() || !chance(Y.view.scene === 1 ? odds * 3 : odds)) return false;
 		var galls = api.freeSpots(function (s) { return s.kind === 'gall'; });
 		var heads = api.freeSpots(function (s) { return s.kind === 'seedHead'; });
-		if (galls.length && (!heads.length || chance(0.5))) {
+		if (galls.length && chance(0.12)) {
 			c.push(api.fly(pick(galls)), api.pose('cling', rand(0.3, 0.6)));
 			var hits = Math.floor(rand(6, 12));
 			for (var i = 0; i < hits; i++) c.push(api.pose('cling_peck', 0.12), chip(api), api.pose('cling', rand(0.1, 0.3)));
@@ -264,7 +265,7 @@
 			// see the owl off, come back, and enjoy it for a moment
 			var x = Y.OX + rand(30, 60);
 			c.push(scolding(true),
-				api.fly(null, x, rand(5, 20), { frames: ['up', 'down'], speed: 130, undulate: { period: 0.45, flap: 0.55, amp: 3 }, tucked: 'hop_air' }),
+				api.fly(null, x, rand(5, 20), { frames: ['up', 'down'], speed: 130, undulate: { period: 0.5, flap: 0.3, amp: 4 }, tucked: 'hop_air' }),
 				api.fly(null, m.home, Y.branchTop(m.home - Y.OX)),
 				scolding(false), api.faceTo(1), api.pose('front', 0.4),
 				api.call(function (b) { b.crown = true; }), // who rules the roost
@@ -465,9 +466,9 @@
 		kit: 'flier',
 		flight: {
 			frames: ['up', 'down'],
-			// bouncy: a few flaps, then a short sink with wings tucked
+			// bouncy: a quick burst of flaps, then a longer dive with wings tucked
 			tucked: 'hop_air',
-			undulate: { period: 0.45, flap: 0.55, amp: 3 },
+			undulate: { period: 0.5, flap: 0.3, amp: 4 },
 			glide: 'glide',
 			landFrame: function (kind) {
 				return kind === 'cling' || kind === 'trunk' || kind === 'gall' ? 'cling' : kind === 'hang' ? 'hang' : 'perch';

@@ -99,7 +99,7 @@
 
 	// Dip to the water, then tip the head back to swallow.
 	function goBath(c, api) {
-		var rims = api.freeSpots(function (s) { return s.kind === 'rim'; });
+		var rims = api.freeSpots(Y.canDrink);
 		if (!rims.length) return false;
 		flyTo(c, api, pick(rims));
 		c.push(api.pose('perch', rand(0.3, 0.6)));

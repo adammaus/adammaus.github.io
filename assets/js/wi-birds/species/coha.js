@@ -4,7 +4,8 @@
  * Every so often by day the hawk itself drops in. It rockets in low with
  * its wings swept back, and every small bird bolts. It throws its feet
  * forward to land on an oak branch, then sits watching the empty feeder:
- * blinks, looks back over its shoulder, turns to face us, puffs up on cold
+ * blinks, sweeps its head side to side like the owl, looks back over its
+ * shoulder, turns to face us, puffs up on cold
  * days. Then it leans forward and rockets off, flap-flap-glide. Nothing
  * comes back to the feeder until it's gone for a while. The passing shadow
  * (events/hawk.js) still happens too.
@@ -20,6 +21,19 @@
 
 	var SEATS = ['branch0', 'branch1', 'branch2']; // the low oak branch, watching the feeder
 
+	// scanning for prey: facing us, the head swings to one side, back to
+	// center, then the other way (front_look mirrored), like the owl
+	function sweep(c, api) {
+		var face = c.face;
+		var turns = Math.floor(rand(2, 4));
+		c.push(api.pose('front', rand(0.4, 0.8)));
+		for (var i = 0; i < turns; i++) {
+			var dir = i % 2 ? -face : face;
+			c.push(api.faceTo(dir), api.pose('front_look', rand(0.6, 1.2)), api.pose('front', rand(0.25, 0.5)));
+		}
+		c.push(api.faceTo(face), api.pose('perch', rand(0.3, 0.6)));
+	}
+
 	// sitting and watching, with the odd look around
 	function watch(c, api) {
 		var cold = Y.isWinter();
@@ -27,11 +41,13 @@
 		c.push(api.pose('perch', rand(0.8, 1.6)));
 		for (var i = 0; i < rounds; i++) {
 			var r = Math.random();
-			if (r < 0.25) {
+			if (r < 0.15) {
 				c.push(api.pose('blink', 0.14), api.pose('perch', rand(0.8, 1.8)));
-			} else if (r < 0.45) {
+			} else if (r < 0.5) {
+				sweep(c, api);
+			} else if (r < 0.62) {
 				c.push(api.pose('look_back', rand(0.7, 1.4)), api.pose('perch', rand(0.6, 1.2)));
-			} else if (r < 0.75) {
+			} else if (r < 0.8) {
 				// turns to face us
 				c.push(api.pose('front', rand(0.8, 1.6)), api.pose(pick(['front_look', 'front_blink']), rand(0.14, 0.9)),
 					api.pose('front', rand(0.5, 1.2)), api.pose('perch', rand(0.4, 0.9)));

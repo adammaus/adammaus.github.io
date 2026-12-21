@@ -38,7 +38,8 @@
 	function shell(api) {
 		return api.call(function (c) {
 			api.particle({
-				x: c.x + (c.face > 0 ? 7 : -7), y: c.y - 2, vx: rand(-12, 12) * 0.5, vy: rand(-18, -6),
+				// off the bill tip, or the seed between the toes for the foot frames
+				x: c.x + c.face * (/^(foot_|front_)/.test(c.frame) ? 1 : 7), y: c.y - 2, vx: rand(-12, 12) * 0.5, vy: rand(-18, -6),
 				color: pick(['#3a3a3c', '#e8e4da']), floor: Y.GROUND - 1, life: 3
 			});
 		});
@@ -173,11 +174,26 @@
 		}
 		if (!heads.length) return false;
 		c.push(api.fly(pick(heads)), api.pose('perch', rand(0.3, 0.5)));
-		var pecks = Math.floor(rand(3, 6));
-		for (var j = 0; j < pecks; j++) c.push(api.pose('peck', 0.15), api.pose('perch', rand(0.2, 0.5)));
+		footPecks(c, api, Math.floor(rand(1, 3))); // the seed sits on the flower head
 		if (chance(0.4)) c.push(api.pose(pick(['look_l', 'look_r']), rand(0.3, 0.6)), api.pose('perch', 0.2));
 		return true;
 	}
+	// The approved seed-in-feet timing: hold, four quick pecks, a pause.
+	function footPecks(c, api, rounds) {
+		for (var r = 0; r < rounds; r++) {
+			c.push(api.pose('foot_hold', 0.6));
+			for (var i = 0; i < 4; i++) c.push(api.pose('foot_peck', 0.13), shell(api), api.pose('foot_hold', 0.17));
+			c.push(api.pose('foot_hold', 0.7));
+		}
+	}
+	function frontPecks(c, api) {
+		c.push(api.pose('front_hold', 0.6));
+		for (var i = 0; i < 3; i++) {
+			c.push(api.pose('front_bow', 0.09), api.pose('front_peck', 0.12), shell(api), api.pose('front_bow', 0.09), api.pose('front_hold', 0.14));
+		}
+		c.push(api.pose('front_hold', 0.5));
+	}
+
 	// a fleck of gall flying off the bill
 	function chip(api) {
 		return api.call(function (c) {
@@ -346,10 +362,9 @@
 				return;
 			}
 			if (c.seed) {
-				var hits = Math.floor(rand(4, 8));
-				for (var i = 0; i < hits; i++) {
-					c.push(api.pose('perch', rand(0.12, 0.3)), api.pose('hammer', 0.1), shell(api));
-				}
+				// pin the seed under its toes and peck it open, side on or facing us
+				if (chance(0.5)) footPecks(c, api, Math.floor(rand(1, 3)));
+				else frontPecks(c, api);
 				c.push(api.call(function (b) { b.seed = false; b.lookedFrom = b.spot; }), api.pose('perch', 0.3));
 				c.push.apply(c, lookAround(api));
 				return;
@@ -432,7 +447,9 @@
 		// frames in the sprite sheet, left to right
 		frames: ['front', 'blink', 'look_l', 'look_r', 'puff', 'perch', 'hop_crouch', 'hop_air',
 			'peck', 'hammer', 'hang', 'cling', 'cling_peck', 'cling_seed', 'glide', 'up', 'down',
-			'hang_peck', 'sip', 'bathe_dip', 'bathe_flick', 'dip'],
+			'hang_peck', 'sip', 'bathe_dip', 'bathe_flick', 'dip',
+			// a seed held in the feet and pecked open (the seed is drawn in)
+			'foot_hold', 'foot_peck', 'front_hold', 'front_bow', 'front_peck'],
 		// where each frame touches its perch, in sprite pixels
 		anchor: {
 			front: [12, 20], blink: [12, 20], look_l: [12, 20], look_r: [12, 20], puff: [12, 20],
@@ -441,7 +458,9 @@
 			hang: [15, 1], hang_peck: [15, 1],
 			dip: [15, 20], sip: [15, 20],
 			bathe_dip: [14, 17], bathe_flick: [14, 18], // sitting in the water
-			cling: [19, 15], cling_peck: [19, 15], cling_seed: [19, 15]
+			cling: [19, 15], cling_peck: [19, 15], cling_seed: [19, 15],
+			foot_hold: [17, 20], foot_peck: [17, 20], // same anchor: only the head bobs
+			front_hold: [12, 20], front_bow: [12, 20], front_peck: [12, 20]
 		},
 		kit: 'flier',
 		flight: {

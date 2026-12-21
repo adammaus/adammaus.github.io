@@ -85,7 +85,11 @@
 		}
 		c.push(api.pose('carry_stick', 0.3), api.fly('boxHole'), api.pose('enter', 0.5),
 			set('stick', false), set('hidden', true), api.wait(rand(3, 7)),
-			set('hidden', false), api.pose('enter', 0.4));
+			set('hidden', false));
+		// back out head first: a peek or three from the hole, then out
+		var looks = Math.floor(rand(1, 4));
+		for (var j = 0; j < looks; j++) c.push(api.pose(pick(['exit_peek', 'exit_peek_front', 'exit_peek_left']), rand(0.4, 0.9)));
+		c.push(api.pose('exit_emerge', rand(0.3, 0.5)));
 		c.nested = true;
 	}
 
@@ -93,7 +97,7 @@
 		var kind = c.spot ? SPOTS[c.spot].kind : null;
 
 		if (kind === 'boxHole') {
-			// back out and up onto the roof (or a branch if the mate is there)
+			// out of the hole and up onto the roof (or a branch if the mate is there)
 			if (!api.isTaken('boxRoof')) {
 				c.push(api.fly('boxRoof'), api.faceTo(-1));
 				sing(c, api);
@@ -166,11 +170,13 @@
 		sheet: 'howr.png',
 		w: 24, h: 20,
 		frames: ['front', 'blink', 'look', 'perch', 'perch_tail_down', 'sing_a', 'sing_b', 'hop_crouch', 'hop_air',
-			'peck', 'carry_stick', 'enter', 'up', 'down', 'glide', 'tuck'],
+			'peck', 'carry_stick', 'enter', 'up', 'down', 'glide', 'tuck',
+			'exit_peek', 'exit_peek_front', 'exit_peek_left', 'exit_emerge'], // head-first exit from the box
 		anchor: {
 			front: [12, 20], blink: [12, 20], look: [12, 20], perch: [12, 20], perch_tail_down: [12, 20],
 			sing_a: [12, 20], sing_b: [12, 20], hop_crouch: [12, 20], hop_air: [12, 19], peck: [12, 20],
-			carry_stick: [12, 20], enter: [12, 20], up: [13, 17], down: [13, 17], glide: [13, 17], tuck: [13, 17]
+			carry_stick: [12, 20], enter: [12, 20], up: [13, 17], down: [13, 17], glide: [13, 17], tuck: [13, 17],
+			exit_peek: [12, 20], exit_peek_front: [12, 20], exit_peek_left: [12, 20], exit_emerge: [12, 20]
 		},
 		kit: 'flier',
 		flight: {

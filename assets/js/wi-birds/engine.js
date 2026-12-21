@@ -611,8 +611,20 @@
 		activeEvents.push({ def: ev, state: ev.start(api) || {}, done: false });
 	}
 
+	// Scrolled out of view, the yard holds still instead of drawing frames
+	// nobody can see (hidden tabs already stop animation frames).
+	var onScreen = true;
+	if (window.IntersectionObserver) {
+		new IntersectionObserver(function (entries) { onScreen = entries[0].isIntersecting; }).observe(canvas);
+	}
+
 	function step(now) {
 		if (!running) return;
+		if (!onScreen) {
+			last = now;
+			requestAnimationFrame(step);
+			return;
+		}
 		var dt = Math.min(0.1, (now - last) / 1000 || 0);
 		last = now;
 		// big jumps are split up so fast-forward doesn't skip past landings

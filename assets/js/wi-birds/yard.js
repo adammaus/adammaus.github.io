@@ -204,9 +204,12 @@
 		night: { bands: ['#0c1428', '#111b33', '#16213d', '#1b2847', '#213052'], far: '#2a3552', near: '#232d48', tint: 'rgba(14, 22, 52, 0.55)' }
 	};
 
+	// Fills a box of pixels, inclusive. Setting fillStyle parses the color, so
+	// it is only set when the color changes.
 	function painter(c) {
+		var last = null;
 		return function (x0, y0, x1, y1, color) {
-			c.fillStyle = color;
+			if (color !== last) { c.fillStyle = color; last = color; }
 			c.fillRect(x0, y0, x1 - x0 + 1, y1 - y0 + 1);
 		};
 	}
@@ -223,19 +226,20 @@
 		for (var y = 0; y < H; y++) {
 			var band = Math.min(look.bands.length - 1, Math.floor(y / bandH));
 			var into = y - band * bandH;
-			for (var x = 0; x < WW; x += 1) {
-				var b = band;
-				if (band > 0 && into < 2 && (x + y) % 2 === 0) b = band - 1;
-				R(x, y, x, y, look.bands[b]);
+			// one fill per row; the two seam rows get every other pixel from the band above
+			R(0, y, WW - 1, y, look.bands[band]);
+			if (band > 0 && into < 2) {
+				for (var x = y % 2; x < WW; x += 2) R(x, y, x, y, look.bands[band - 1]);
 			}
 		}
 		if (time === 'night') drawNightSky(R);
 
-		c.save();
+		// (translate back rather than save/restore, which would undo the
+		// painter's fillStyle behind its back)
 		c.translate(0, OY);
 		drawFarForest(R, look, time);
 		drawBackdrop(R, look);
-		c.restore();
+		c.translate(0, -OY);
 
 		// the yard on its own layer, washed with the light of the hour
 		var layer = document.createElement('canvas');
@@ -873,7 +877,6 @@
 		var winter = isWinter();
 		drawHouse(R, SKY[timeOfDay()]);
 		drawFarmHill(R, SKY[timeOfDay()]);
-		c.save();
 		c.translate(0, OY);
 
 		// ground, edge to edge
@@ -901,7 +904,6 @@
 
 		drawBirdBath(R, winter);
 
-		c.save();
 		c.translate(OX, 0);
 
 		drawTree(R, winter);
@@ -913,8 +915,7 @@
 			R(x, y, x, y, i % 2 ? '#3a2a1a' : '#e3c27a');
 		}
 
-		c.restore(); // OX
-		c.restore(); // OY
+		c.translate(-OX, -OY);
 
 		// these are drawn in canvas coordinates (y counts from the top of the sky)
 		drawOakReach(R, winter);

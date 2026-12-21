@@ -850,7 +850,18 @@
 		return b;
 	}
 
-	// the critter's first frame, at up to 2x but no bigger than the owl
+	// a side view of the critter: def.thumb if it names one, else its perch
+	// or standing frame, else its first frame
+	function thumbFrame(def) {
+		var names = [def.thumb, 'perch', 'stand'];
+		for (var i = 0; i < names.length; i++) {
+			var k = names[i] ? def.frames.indexOf(names[i]) : -1;
+			if (k >= 0) return k;
+		}
+		return 0;
+	}
+
+	// the critter's side view, at up to 2x but no bigger than the owl
 	function thumb(def) {
 		var c = el('canvas');
 		var k = Math.min(2, 40 / def.h, 56 / def.w);
@@ -859,7 +870,7 @@
 		c.style.width = Math.round(def.w * k) + 'px';
 		c.style.height = Math.round(def.h * k) + 'px';
 		c.setAttribute('aria-hidden', 'true');
-		c.getContext('2d').drawImage(def.sprite.image, 0, 0, def.w, def.h, 0, 0, def.w, def.h);
+		c.getContext('2d').drawImage(def.sprite.image, thumbFrame(def) * def.w, 0, def.w, def.h, 0, 0, def.w, def.h);
 		return c;
 	}
 

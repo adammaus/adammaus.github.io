@@ -1,20 +1,25 @@
 /*
  * WI Birds, part 1 of 3: the yard itself.
  *
- * Sky, far-off backdrop, bird bath, feeder, suet cage and the bur oak, drawn
+ * Sky, far forest, house, bird bath, feeder, suet cage and the bur oak, drawn
  * for the visitor's season and time of day (or the ones picked with the
  * buttons). Also the shared places critters can stand (SPOTS).
  *
  * Everything is in art pixels. "Yard coordinates" start OY pixels below the
  * top of the canvas, so the sky can grow without moving anything else.
+ *
+ * The yard is one wide world (WW across) seen through a window W wide: x is
+ * a world x, and the camera says where the window starts. Scene 1, the
+ * feeder, is world x 0 to W; scene 2 (the garden and pond) is W to WW.
  */
 (function () {
 	'use strict';
 
 	var WIB = window.WIBirds = window.WIBirds || {};
 
-	var W = 360; // scene size in art pixels
+	var W = 360; // scene (window) size in art pixels
 	var H = 190;
+	var WW = 720; // the whole world: two scenes side by side
 	var OX = 80; // feeder, suet and tree sit this far right, leaving room for the bath
 	var OY = 40; // open sky above the yard; yard coordinates start below it
 
@@ -24,7 +29,8 @@
 
 
 	var GROUND = 128;
-	var TRAY_Y = 59;
+	var TRAY_Y = 58;
+	var FEEDER_X = 182; // the feeder pole's center (world x)
 	var BRANCH_Y = 44;
 	// The low branch is crooked: its top edge zigzags through these points
 	// (tree x, rise or drop from BRANCH_Y), lifting at the thin tip.
@@ -41,41 +47,38 @@
 		return BRANCH_Y + b[b.length - 1][1];
 	}
 	var BATH_X = 44, BATH_RIM = 100;
-	// The wren's nest box on its post, on the lawn just right of the bath.
-	var BOX_X = 74, BOX_TOP = 70; // top-left of the box; the post stands on the ground
 
 	// Places a critter can be. kind says what sort of place it is; group
 	// lets a species keep, say, the whole feeder to one bird at a time.
 	var SPOTS = {
-		tray0: { x: OX + 97, y: TRAY_Y, kind: 'tray', group: 'feeder' },
-		tray1: { x: OX + 145, y: TRAY_Y, kind: 'tray', group: 'feeder' },
+		tray0: { x: FEEDER_X - 21, y: TRAY_Y, kind: 'tray', group: 'feeder' },
+		tray1: { x: FEEDER_X + 23, y: TRAY_Y, kind: 'tray', group: 'feeder' },
 		// a woodpecker clinging to either end of the tray, bill reaching over the lip
-		trayEdgeL: { x: OX + 87, y: 64, kind: 'trayCling', group: 'feeder', faceRight: true },
-		trayEdgeR: { x: OX + 153, y: 64, kind: 'trayCling', group: 'feeder', faceLeft: true },
-		cling: { x: OX + 152, y: 94, kind: 'cling', group: 'suet', faceRight: true },
-		hang: { x: OX + 164, y: 101, kind: 'hang', group: 'suet' },
-		clingR: { x: OX + 176, y: 94, kind: 'cling', group: 'suet', faceLeft: true },
-		suetTop: { x: OX + 170, y: 71, kind: 'top', group: 'suet' },
+		trayEdgeL: { x: FEEDER_X - 31, y: 63, kind: 'trayCling', group: 'feeder', faceRight: true },
+		trayEdgeR: { x: FEEDER_X + 30, y: 63, kind: 'trayCling', group: 'feeder', faceLeft: true },
+		// the suet cage hanging from the scrolled arm (cage x FEEDER_X + 31 to + 49)
+		cling: { x: FEEDER_X + 31, y: 91, kind: 'cling', group: 'suet', faceRight: true },
+		hang: { x: FEEDER_X + 40, y: 99, kind: 'hang', group: 'suet' },
+		clingR: { x: FEEDER_X + 49, y: 91, kind: 'cling', group: 'suet', faceLeft: true },
+		suetTop: { x: FEEDER_X + 40, y: 74, kind: 'top', group: 'suet' },
 		branch0: { x: OX + 182, y: branchTop(182), kind: 'branch' },
 		branch1: { x: OX + 203, y: branchTop(203), kind: 'branch' },
 		branch2: { x: OX + 226, y: branchTop(226), kind: 'branch' },
 		// on the bur oak limb above, where it levels out toward its tip
 		upper0: { x: OX + 213, y: 0, kind: 'branch' },
 		upper1: { x: OX + 229, y: 4, kind: 'branch' },
-		// the knob on the very tip of the feeder roof (perched on like a branch)
-		feederTop: { x: OX + 120, y: 21, kind: 'branch', roof: true },
+		// the brass finial on the very tip of the feeder roof (perched on like a branch)
+		feederTop: { x: FEEDER_X - 1, y: 17, kind: 'branch', roof: true },
 		trunk: { x: OX + 254, y: 84, kind: 'trunk', faceRight: true },
 		bathRim: { x: 30, y: BATH_RIM, kind: 'rim', faceRight: true },
 		bathRim2: { x: 60, y: BATH_RIM, kind: 'rim', faceLeft: true },
-		bathIn: { x: 44, y: BATH_RIM, kind: 'bath', group: 'bath' },
-		// the nest box: on its roof, and feet on the rim of the entrance hole
-		boxRoof: { x: BOX_X + 9, y: BOX_TOP, kind: 'boxRoof' },
-		boxHole: { x: BOX_X + 9, y: BOX_TOP + 14, kind: 'boxHole', faceRight: true }
+		bathIn: { x: 44, y: BATH_RIM, kind: 'bath', group: 'bath' }
 	};
 
 	// The yard follows the visitor's date and clock unless they pick a
 	// season or time of day with the buttons under the scene.
-	var view = { season: null, time: null };
+	var view = { season: null, time: null, camera: 0 };
+	function camera() { return view.camera; }
 
 	function seasonNow() {
 		return ['winter', 'winter', 'spring', 'spring', 'spring', 'summer', 'summer', 'summer',
@@ -161,7 +164,7 @@
 		var time = timeOfDay();
 		var look = SKY[time];
 		var R = painter(c);
-		c.clearRect(0, 0, W, H);
+		c.clearRect(0, 0, WW, H);
 
 		// sky in flat bands with a dithered seam, the pixel-art way
 		var horizon = OY + GROUND;
@@ -169,7 +172,7 @@
 		for (var y = 0; y < H; y++) {
 			var band = Math.min(look.bands.length - 1, Math.floor(y / bandH));
 			var into = y - band * bandH;
-			for (var x = 0; x < W; x += 1) {
+			for (var x = 0; x < WW; x += 1) {
 				var b = band;
 				if (band > 0 && into < 2 && (x + y) % 2 === 0) b = band - 1;
 				R(x, y, x, y, look.bands[b]);
@@ -179,21 +182,23 @@
 
 		c.save();
 		c.translate(0, OY);
-		drawBackdrop(R, look, time);
+		drawFarForest(R, look, time);
+		drawBackdrop(R, look);
 		c.restore();
 
 		// the yard on its own layer, washed with the light of the hour
 		var layer = document.createElement('canvas');
-		layer.width = W;
+		layer.width = WW;
 		layer.height = H;
 		var lc = layer.getContext('2d');
 		drawYard(lc);
 		if (look.tint) {
 			lc.globalCompositeOperation = 'source-atop';
 			lc.fillStyle = look.tint;
-			lc.fillRect(0, 0, W, H);
+			lc.fillRect(0, 0, WW, H);
 		}
 		c.drawImage(layer, 0, 0);
+		drawHouseLights(R, time);
 	}
 
 	function drawNightSky(R) {
@@ -206,8 +211,9 @@
 			t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
 			return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 		};
-		for (var i = 0; i < 90; i++) {
-			var x = Math.floor(rnd() * W);
+		for (var i = 0; i < 180; i++) {
+			// the first 90 are scene 1's sky, the next 90 scene 2's
+			var x = Math.floor(rnd() * W) + (i < 90 ? 0 : W);
 			var y = Math.floor(Math.pow(rnd(), 1.4) * (OY + GROUND - 12)); // thinner near the horizon
 			var kind = rnd();
 			if (Math.abs(x - 64) < 9 && Math.abs(y - 26) < 9) continue; // not on the moon
@@ -237,13 +243,11 @@
 		}
 	}
 
-	// A neighbor's house and trees, far off and flat, sitting on the horizon.
+	// The neighbors' spruces and small oaks, flat and hazy on the horizon.
 	// Yard coordinates.
-	function drawBackdrop(R, look, time) {
+	function drawBackdrop(R, look) {
 		var g = GROUND;
-		var winter = isWinter();
-		var SNOW = time === 'night' ? '#7f8db0' : time === 'day' ? '#f4f7fa' : '#e9dde4';
-		var x, y;
+		var y;
 
 		// spruces
 		[[14, 40], [32, 30], [214, 34], [228, 26]].forEach(function (sp) {
@@ -285,44 +289,324 @@
 				}
 			});
 		});
+	}
 
-		// the house: gable roof, chimney, two windows and a door
-		var L = 80, Rt = 140, top = g - 28, peak = g - 48;
-		R(L, top, Rt, g - 1, look.far);
-		for (y = peak; y < top; y++) {
-			var half = Math.round((y - peak) * 1.6) + 2;
-			R(110 - half, y, 110 + half, y, look.near);
-		}
-		R(L - 3, top, Rt + 3, top + 1, look.near);
-		R(127, peak + 2, 132, peak + 12, look.near);
-		if (winter) {
-			for (y = peak; y < top; y++) {
-				var hw = Math.round((y - peak) * 1.6) + 2;
-				R(110 - hw, y, 110 - hw, y, SNOW);
-				R(110 + hw, y, 110 + hw, y, SNOW);
-			}
-			R(127, peak + 1, 132, peak + 1, SNOW);
-		}
-		var lit = time === 'night' || time === 'dusk';
-		var win = function (wx, on) {
-			R(wx, top + 7, wx + 7, top + 14, on ? '#f2cf6b' : look.near);
-			R(wx + 3, top + 7, wx + 4, top + 14, on ? '#d9a94a' : look.far);
+	// ---------------------------------------------------- small drawing helpers
+
+	function hexRGB(h) { return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]; }
+	function css(c) { return 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')'; }
+	// t of the way from color a to color b
+	function mixRGB(a, b, t) { return [0, 1, 2].map(function (i) { return Math.round(a[i] + (b[i] - a[i]) * t); }); }
+	function shadeRGB(c, k) { return c.map(function (v) { return Math.max(0, Math.min(255, v + k)); }); }
+	function seeded(seed) {
+		return function () {
+			seed = (seed + 0x6d2b79f5) | 0;
+			var t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+			t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+			return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 		};
-		win(88, lit);
-		win(124, time === 'night');
-		R(105, g - 15, 114, g - 1, look.near);
-		if (lit) R(107, g - 13, 112, g - 11, '#f2cf6b');
+	}
+	function dot(R, x, y, color) { x = Math.round(x); y = Math.round(y); R(x, y, x, y, color); }
+	// a filled ellipse inside the box x0..x1, y0..y1
+	function ellipse(R, x0, y0, x1, y1, color) {
+		var cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, rx = Math.max(0.5, (x1 - x0) / 2), ry = Math.max(0.5, (y1 - y0) / 2);
+		for (var y = Math.ceil(y0); y <= Math.floor(y1); y++) {
+			var k = 1 - ((y - cy) / ry) * ((y - cy) / ry);
+			if (k < 0) continue;
+			var hw = rx * Math.sqrt(k);
+			R(Math.round(cx - hw), y, Math.round(cx + hw), y, color);
+		}
+	}
+	// a filled polygon, row by row through pixel centers
+	function polygon(R, pts, color) {
+		var ys = pts.map(function (p) { return p[1]; });
+		for (var y = Math.floor(Math.min.apply(null, ys)); y <= Math.ceil(Math.max.apply(null, ys)); y++) {
+			var xs = [];
+			for (var i = 0; i < pts.length; i++) {
+				var a = pts[i], b = pts[(i + 1) % pts.length];
+				if ((a[1] <= y && b[1] > y) || (b[1] <= y && a[1] > y)) xs.push(a[0] + (y - a[1]) / (b[1] - a[1]) * (b[0] - a[0]));
+			}
+			xs.sort(function (p, q) { return p - q; });
+			for (var j = 0; j + 1 < xs.length; j += 2) R(Math.round(xs[j]), y, Math.round(xs[j + 1]), y, color);
+		}
+	}
+	// part of a circle's outline; angles in degrees, clockwise from 3 o'clock
+	function arc(R, cx, cy, r, a0, a1, color) {
+		for (var a = a0; a <= a1; a += 6) dot(R, cx + Math.cos(a * Math.PI / 180) * r, cy + Math.sin(a * Math.PI / 180) * r, color);
+	}
+	function lineF(R, x0, y0, x1, y1, color) { line(R, Math.round(x0), Math.round(y0), Math.round(x1), Math.round(y1), color); }
+
+	// ---------------------------------------------------- the far forest
+
+	// What the far treeline looks like by day in each season.
+	var FAR = { spring: [150, 186, 170], summer: [128, 170, 160], fall: [150, 176, 168], winter: [160, 190, 212] };
+
+	function farSpruce(R, x, base, h, col) {
+		var dark = css(shadeRGB(col, -14)), lite = css(shadeRGB(col, 10)), mid = css(col);
+		R(x, base - h, x, base, dark);
+		for (var i = 1; i < h; i++) {
+			// tiered, droopy boughs
+			var w = Math.floor(i * 0.34) + (i % 4 === 3 ? 1 : 0) - (i % 4 === 0 && i > 4 ? 1 : 0);
+			var y = base - h + i;
+			R(x - w, y, x, y, i % 4 === 1 || i % 4 === 2 ? lite : mid);
+			if (w > 0) R(x + 1, y, x + w, y, dark);
+		}
+	}
+	function farTwigs(R, x, y, ang, len, color, rnd, depth) {
+		if (!depth || len < 2) return;
+		var x2 = x + Math.cos(ang) * len, y2 = y - Math.sin(ang) * len;
+		lineF(R, x, y, x2, y2, color);
+		[-0.45, 0.4].forEach(function (da) {
+			farTwigs(R, x2, y2, ang + da + (rnd() - 0.5) * 0.4, len * (0.6 + rnd() * 0.15), color, rnd, depth - 1);
+		});
+	}
+	function farRoundTree(R, x, base, h, col, rnd, winter) {
+		var trunk = css(shadeRGB(col, -40)), mid = css(col);
+		if (winter) {
+			// bare: a forked trunk and fine twigs
+			lineF(R, x, base, x, base - h * 0.35, trunk);
+			[1.2, 1.6, 1.95].forEach(function (a0) { farTwigs(R, x, base - h * 0.35, a0 + (rnd() - 0.5) * 0.2, h * 0.32, mid, rnd, 4); });
+			return;
+		}
+		lineF(R, x, base, x, base - h * 0.4, trunk);
+		lineF(R, x, base - h * 0.3, x - h * 0.15, base - h * 0.5, trunk);
+		lineF(R, x, base - h * 0.32, x + h * 0.17, base - h * 0.52, trunk);
+		var cw = h * 0.42, ch = h * 0.36, cy = base - h * 0.62, k;
+		// a crown of leafy clumps, lit from the upper left
+		for (k = 0; k < 8; k++) {
+			var ox = (rnd() * 2 - 1) * cw * 0.8, oy = (rnd() * 2 - 1) * ch * 0.8, rr = h * (0.12 + rnd() * 0.08);
+			ellipse(R, x + ox - rr, cy + oy - rr * 0.8, x + ox + rr, cy + oy + rr * 0.8, mid);
+		}
+		var lit = css(shadeRGB(col, 16)), dim = css(shadeRGB(col, -18));
+		for (k = 0; k < h * h * 0.15; k++) {
+			var px = (rnd() * 2 - 1) * cw, py = (rnd() * 2 - 1) * ch;
+			if ((px / cw) * (px / cw) + (py / ch) * (py / ch) > 1) continue;
+			var l = -px / cw - py / ch;
+			if (l > 0.5) dot(R, x + px, cy + py, lit);
+			else if (l < -0.4) dot(R, x + px, cy + py, dim);
+		}
+	}
+
+	// One far-off treeline of spruces and round trees behind both scenes,
+	// paler than the yard's own backdrop trees. Yard coordinates.
+	function drawFarForest(R, look, time) {
+		var horizon = hexRGB(look.bands[look.bands.length - 1]);
+		var base = FAR[season()];
+		if (time !== 'day') base = mixRGB(base, hexRGB(look.far), 0.75);
+		var col = mixRGB(base, horizon, 0.35);
+		var winter = isWinter(), g = GROUND, rnd = seeded(21), x = 2;
+		while (x < WW) {
+			var h = 12 + Math.floor(rnd() * 19);
+			if (rnd() < 0.45) farSpruce(R, x, g - 4, h + 8, col);
+			else farRoundTree(R, x, g - 4, h + 6, col, rnd, winter);
+			x += 7 + Math.floor(rnd() * 8);
+		}
+		R(0, g - 6, WW - 1, g - 1, css(col));
+	}
+
+	// ---------------------------------------------------- the house
+
+	// A modest one-story house across the street: side-gable roof, a small
+	// porch and a chimney, hazy with distance. Canvas coordinates.
+	var HOUSE = { x0: 82, x1: 146, wall: 150, base: 167 };
+	function drawHouse(R, look) {
+		var sky = hexRGB(look.bands[look.bands.length - 1]);
+		var hz = function (c, t) { return css(mixRGB(c, sky, 0.28 + (t || 0))); };
+		var x0 = HOUSE.x0, x1 = HOUSE.x1, yw = HOUSE.wall, yb = HOUSE.base, x, y;
+		var s = season(), SNOW = '#fafcff';
+		var trim = hz([240, 242, 244]), win = hz([88, 104, 128]), roof = hz([96, 104, 120]), roof2 = hz([80, 88, 104]);
+		R(x0, yw, x1, yb, hz([214, 220, 226]));
+		for (y = yw + 2; y < yb; y += 2) R(x0, y, x1, y, hz([192, 200, 210])); // clapboards
+		polygon(R, [[x0 - 3, yw], [x0 + 9, 138], [x1 - 9, 138], [x1 + 3, yw]], roof);
+		for (y = 140; y < yw; y += 2) R(Math.round(x0 + 9 - (y - 138) * 0.9), y, Math.round(x1 - 9 + (y - 138) * 0.9), y, roof2);
+		R(x0 - 3, yw, x1 + 3, yw, roof2);
+		R(128, 131, 131, 140, hz([150, 110, 100])); // chimney
+		R(127, 130, 132, 131, hz([120, 96, 90]));
+		[88, 100, 133].forEach(function (wx) {
+			R(wx - 1, 153, wx + 7, 161, trim);
+			R(wx, 154, wx + 6, 160, win);
+			R(wx + 3, 154, wx + 3, 160, trim);
+			R(wx + 1, 155, wx + 1, 155, hz([128, 148, 172]));
+		});
+		R(118, 154, 124, yb - 1, hz([118, 92, 84])); // door
+		R(123, 160, 123, 160, trim);
+		polygon(R, [[112, 153], [130, 153], [127, 149], [115, 149]], roof); // porch roof
+		R(113, 153, 113, yb, trim);
+		R(129, 153, 129, yb, trim);
+		R(114, yb - 1, 128, yb, hz([170, 172, 176]));
+		if (s === 'winter') {
+			lineF(R, x0 - 3, yw - 1, x0 + 9, 137, SNOW);
+			R(x0 + 9, 137, x1 - 9, 137, SNOW);
+			lineF(R, x1 - 9, 137, x1 + 3, yw - 1, SNOW);
+			R(x0 + 10, 138, x1 - 10, 138, '#f2f6fa');
+			R(115, 148, 127, 148, SNOW);
+			arc(R, 121, 157, 2, 0, 360, hz([70, 120, 80])); // wreath
+			R(121, 159, 121, 159, hz([200, 60, 60]));
+		}
+		if (s === 'fall') [115, 126].forEach(function (px) { R(px, yb - 3, px + 2, yb - 1, hz([220, 130, 50])); }); // pumpkins
+		if (s === 'spring' || s === 'summer') {
+			for (x = 86; x < 110; x += 3) {
+				R(x, yb - 1, x, yb - 1, hz([120, 160, 100]));
+				R(x + 1, yb - 2, x + 1, yb - 2, hz(s === 'spring' ? [236, 170, 190] : [250, 214, 110]));
+			}
+		}
+	}
+	// lamps on in the evening, drawn over the dusk or night wash
+	function drawHouseLights(R, time) {
+		if (time !== 'night' && time !== 'dusk') return;
+		[88, 100].concat(time === 'night' ? [133] : []).forEach(function (wx) {
+			R(wx, 154, wx + 6, 160, '#d9a94a');
+			R(wx, 154, wx + 2, 160, '#f2cf6b');
+			R(wx + 4, 154, wx + 6, 160, '#f2cf6b');
+		});
+	}
+
+	// ---------------------------------------------------- the feeder
+
+	// Cedar hopper with seed windows under a green standing-seam roof, a tray
+	// with a lip, an iron pole with a torpedo baffle, and a scrolled arm that
+	// holds the suet cage. Canvas coordinates; cx is the pole's center.
+	function drawFeeder(R, winter) {
+		var cx = FEEDER_X, GY = OY + GROUND, rnd = seeded(3), x, y, k;
+		var cedar = '#b0764a', cedar2 = '#925e3a', cedar3 = '#cc9664';
+		var green = '#2e5c46', green2 = '#224636', green3 = '#54886a';
+		var iron = '#282a30', iron2 = '#4e525c';
+		var glass = '#c4dee8', seed = '#d6ba7e', seed2 = '#3c3632', SNOW = '#fafcff';
+		// pole with a ground stake and a highlight
+		R(cx - 2, 104, cx + 1, GY - 1, iron);
+		R(cx - 1, 104, cx - 1, GY - 1, iron2);
+		polygon(R, [[cx - 4, GY], [cx - 2, GY - 4], [cx + 1, GY - 4], [cx + 3, GY]], iron);
+		// torpedo squirrel baffle
+		R(cx - 7, 124, cx + 6, 142, green2);
+		R(cx - 5, 125, cx - 5, 141, green3);
+		ellipse(R, cx - 7, 121, cx + 6, 127, green);
+		R(cx - 7, 142, cx + 6, 142, iron);
+		// scrolled arm and the suet cage on two chains
+		[[cx + 1, 108, cx + 14, 106], [cx + 14, 106, cx + 28, 106], [cx + 28, 106, cx + 40, 108]].forEach(function (l) {
+			lineF(R, l[0], l[1], l[2], l[3], iron);
+			lineF(R, l[0], l[1] + 1, l[2], l[3] + 1, iron);
+		});
+		arc(R, cx + 10, 111, 4, 180, 360, iron);
+		arc(R, cx + 13, 112, 3, 0, 180, iron);
+		arc(R, cx + 40, 109, 2, 0, 360, iron);
+		var sx = cx + 31, sy = 116;
+		lineF(R, cx + 40, 111, sx + 2, sy, iron2);
+		lineF(R, cx + 40, 111, sx + 16, sy, iron2);
+		R(sx, sy, sx + 18, sy + 22, '#e6c46e');
+		var crumbs = ['#c49650', '#966e3c', '#f0d68c'];
+		for (k = 0; k < 20; k++) R(sx + 1 + Math.floor(rnd() * 17), sy + 1 + Math.floor(rnd() * 21), sx + 1 + Math.floor(rnd() * 17), sy + 1 + Math.floor(rnd() * 21), crumbs[Math.floor(rnd() * 3)]);
+		for (x = sx; x <= sx + 18; x += 3) R(x, sy, x, sy + 22, iron);
+		for (y = sy; y <= sy + 22; y += 3) R(sx, y, sx + 18, y, iron);
+		R(sx - 1, sy - 2, sx + 19, sy, green);
+		R(sx - 1, sy + 22, sx + 19, sy + 23, iron);
+		// tray with a lip, seed scattered on it, braces from the pole
+		R(cx - 30, 98, cx + 29, 104, cedar);
+		R(cx - 30, 98, cx + 29, 98, cedar3);
+		R(cx - 30, 104, cx + 29, 104, cedar2);
+		R(cx - 30, 95, cx - 28, 98, cedar2);
+		R(cx + 27, 95, cx + 29, 98, cedar2);
+		var bits = [seed2, seed, '#f0ece2'];
+		for (k = 0; k < 18; k++) dot(R, cx - 27 + Math.floor(rnd() * 54), 97, bits[Math.floor(rnd() * 3)]);
+		lineF(R, cx - 13, 105, cx - 1, 113, iron);
+		lineF(R, cx + 12, 105, cx, 113, iron);
+		// hopper: a cedar frame with two windows full of seed
+		var hx0 = cx - 18, hx1 = cx + 17, hy0 = 70, hy1 = 97;
+		R(hx0, hy0, hx1, hy1, cedar);
+		[[hx0 + 3, cx - 2], [cx + 2, hx1 - 3]].forEach(function (w) {
+			R(w[0], hy0 + 4, w[1], hy1 - 4, glass);
+			for (y = hy0 + 11; y < hy1 - 4; y++) {
+				for (x = w[0]; x <= w[1]; x++) if (rnd() < 0.55) R(x, y, x, y, rnd() < 0.7 ? seed : seed2);
+			}
+			R(w[0], hy0 + 4, w[0], hy1 - 4, '#e8f4f8');
+		});
+		R(hx0, hy0, hx0 + 2, hy1, cedar2);
+		R(hx1 - 2, hy0, hx1, hy1, cedar2);
+		R(cx - 1, hy0, cx + 1, hy1, cedar2);
+		R(hx0 - 1, hy1 - 2, hx1 + 1, hy1, cedar3); // seed slot rail
+		R(hx0 - 4, hy1 - 3, hx0, hy1 - 3, iron2); // perch pegs
+		R(hx1, hy1 - 3, hx1 + 4, hy1 - 3, iron2);
+		R(hx0 - 3, hy1 - 3, hx0 - 3, hy1, iron2);
+		R(hx1 + 3, hy1 - 3, hx1 + 3, hy1, iron2);
+		// green standing-seam roof with an overhang, ridge cap and a brass finial
+		polygon(R, [[cx - 25, hy0 + 1], [cx - 8, hy0 - 9], [cx + 7, hy0 - 9], [cx + 24, hy0 + 1]], green);
+		for (x = cx - 20; x <= cx + 20; x += 5) lineF(R, x, hy0, cx + (x - cx) * 0.4, hy0 - 8, green3);
+		R(cx - 25, hy0 + 1, cx + 24, hy0 + 1, green2);
+		R(cx - 8, hy0 - 9, cx + 7, hy0 - 9, green2);
+		R(cx - 1, hy0 - 13, cx, hy0 - 10, '#c4a046');
+		R(cx - 1, hy0 - 13, cx - 1, hy0 - 13, '#f0d278');
+		if (winter) {
+			polygon(R, [[cx - 22, hy0 - 1], [cx - 8, hy0 - 10], [cx + 7, hy0 - 10], [cx + 21, hy0 - 1], [cx + 7, hy0 - 8], [cx - 8, hy0 - 8]], SNOW);
+			R(cx - 28, 97, cx + 27, 97, SNOW);
+			R(sx, sy - 3, sx + 18, sy - 3, SNOW);
+			R(cx - 6, 120, cx + 5, 120, SNOW);
+		}
+	}
+
+	// ---------------------------------------------------- the oak's reach
+
+	// The bur oak is one tree across both scenes: a big lower limb grows out
+	// of the trunk's far side (past scene 1's right edge, x 359) and reaches
+	// over the pond, and a top branch spreads out above it. Canvas coordinates.
+	function drawOakReach(R, winter) {
+		var rnd = seeded(11);
+		var bark = ['#5f4d3e', '#7b6853', '#5f4d3e', '#3a2e25', '#5f4d3e', '#7b6853', '#4a3c30', '#5f4d3e', '#6b5846'];
+		var OUT = '#2e241d', SNOW = '#fafcff';
+		var tips = [];
+		// root: the trunk edge a limb grows out of; it swells into a collar there
+		function limb(x0, y0, x1, y1, w0, w1, bend, root) {
+			if (bend === undefined) bend = 1.2;
+			var n = Math.max(1, Math.floor(Math.sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0))));
+			for (var i = 0; i <= n; i++) {
+				var t = i / n, x = Math.round(x0 + (x1 - x0) * t), y = y0 + (y1 - y0) * t + Math.sin(t * 4) * bend, w = w0 + (w1 - w0) * t;
+				var outline = true;
+				if (root) {
+					var d = x - root;
+					if (d < 9) w += Math.pow((9 - d) / 9, 2) * w0 * 0.9; // the collar
+					outline = d > 0;
+				}
+				for (var yy = Math.round(y - w / 2); yy <= Math.round(y + w / 2); yy++) {
+					var c = bark[(Math.floor(x / 3) * 7 + yy * 3 + (rnd() < 0.5 ? 0 : 1)) % bark.length];
+					if (yy > y + w / 4) c = c === '#7b6853' ? '#5f4d3e' : '#4a3c30'; // the underside in shade
+					R(x, yy, x, yy, c);
+				}
+				if (outline) {
+					dot(R, x, Math.round(y - w / 2) - 1, winter ? SNOW : OUT);
+					dot(R, x, Math.round(y + w / 2) + 1, OUT);
+				}
+			}
+			return [x1, y1];
+		}
+		// lower limb: out of the trunk's far side, just past scene 1's edge
+		var c = limb(trunkRight(104) - 5, 104, 422, 96, 11, 6, 2, trunkRight(104)), e = limb(c[0], c[1], 470, 102, 6, 2);
+		tips.push(e, limb(c[0], c[1], 444, 78, 3, 1), limb(e[0], e[1], 492, 92, 2, 1), limb(390, 99, 404, 112, 2, 1));
+		// upper limb: the crown's top branch carries on and forks
+		var a = limb(trunkRight(17) - 5, 17.5, 404, 12, 9, 5, 1.2, trunkRight(17)), b = limb(a[0], a[1], 446, 20, 5, 2, 2);
+		tips.push(b, limb(a[0], a[1], 432, 2, 3, 1), limb(b[0], b[1], 486, 14, 2, 1), limb(b[0], b[1], 468, 32, 2, 1));
+		tips.forEach(function (tp) {
+			for (var j = 0; j < 3; j++) lineF(R, tp[0], tp[1], tp[0] - 5 + Math.floor(rnd() * 15), tp[1] - 3 - Math.floor(rnd() * 7), bark[Math.floor(rnd() * bark.length)]);
+		});
+		// leaves, as many as the season's oak carries
+		var look = FOLIAGE[foliage()];
+		var n = { buds: 40, spring: 120, summer: 260, earlyFall: 240, fall: 190, lateFall: 70 }[foliage()];
+		if (!n) return;
+		tips.concat([[370, 6], [390, 8], [420, 10], [380, 2], [460, 12], [400, 92], [430, 90], [455, 98]]).forEach(function (tp) {
+			for (var j = 0; j < n; j++) {
+				var ang = rnd() * 6.28, rad = rnd() * 12;
+				dot(R, tp[0] + Math.cos(ang) * rad * 1.4, tp[1] + Math.sin(ang) * rad * 0.8 - 3, look.colors[Math.floor(rnd() * look.colors.length)]);
+			}
+		});
 	}
 
 	function drawYard(c) {
 		var R = painter(c);
 		var x, y, i;
 		var winter = isWinter();
+		drawHouse(R, SKY[timeOfDay()]);
 		c.save();
 		c.translate(0, OY);
 
 		// ground, edge to edge
-		for (x = 0; x < W; x++) {
+		for (x = 0; x < WW; x++) {
 			y = GROUND;
 			if (winter) {
 				// a blanket of snow with soft drifts and blue-grey shadows
@@ -338,99 +622,35 @@
 			if ((x * 13) % 29 < 3) R(x, y + 6 + (x * 5) % 9, x, y + 6 + (x * 5) % 9, '#4f8638');
 			R(x, y, x, y + 1, '#6aa84f');
 		}
-		for (x = 15; x < W; x += 3) {
+		for (x = 15; x < WW; x += 3) {
 			// grass tufts; in winter only a few dry stalks poke through the snow
 			if (!winter && (x * 7) % 11 < 4) R(x, GROUND - 2, x, GROUND - 1, '#6aa84f');
 			if (winter && (x * 7) % 23 < 3) R(x, GROUND - 3, x, GROUND - 2, '#a39a7c');
 		}
 
 		drawBirdBath(R, winter);
-		drawNestBox(R, winter);
 
 		c.save();
 		c.translate(OX, 0);
 
 		drawTree(R, winter);
 
-		// pole
-		R(118, 62, 122, GROUND - 1, '#4a4d52');
-		R(121, 62, 122, GROUND - 1, '#2f3236');
-
-		// suet arm and cage
-		R(122, 66, 165, 67, '#2f3236');
-		R(164, 68, 164, 70, '#2f3236');
-		R(152, 71, 176, 101, '#2f3236');
-		R(154, 73, 174, 99, '#e6cf86');
-		var seed = 3;
-		function rnd(n) {
-			seed = (seed * 16807) % 2147483647;
-			return seed % n;
-		}
-		var speck = ['#b8994e', '#8a5a3a', '#d9bd6a'];
-		for (i = 0; i < 70; i++) R(154 + rnd(21), 73 + rnd(27), 154 + rnd(21), 73 + rnd(27), speck[rnd(3)]);
-		for (x = 156; x < 175; x += 4) R(x, 72, x, 100, '#2f3236');
-		for (y = 75; y < 100; y += 4) R(153, y, 175, y, '#2f3236');
-
-		// tray
-		R(88, TRAY_Y, 152, TRAY_Y + 2, '#7a4b2a');
-		R(88, TRAY_Y + 3, 152, TRAY_Y + 3, '#5c381f');
-		R(88, 56, 89, 58, '#7a4b2a');
-		R(151, 56, 152, 58, '#7a4b2a');
-		for (x = 91; x < 150; x += 3) R(x, 58, x + 1, 58, x % 2 ? '#3a2a1a' : '#e3c27a');
-
-		// hopper
-		R(102, 30, 138, 57, '#cfe6f0');
-		R(102, 30, 103, 57, '#8fb3c2');
-		R(137, 30, 138, 57, '#8fb3c2');
-		for (y = 42; y < 57; y++) {
-			for (x = 104; x < 137; x++) {
-				if ((x + y) % 3 === 0) R(x, y, x, y, '#3a2a1a');
-				else if ((x * y) % 5 === 0) R(x, y, x, y, '#e3c27a');
-				else R(x, y, x, y, '#d8be7c');
-			}
-		}
-		for (i = 0; i < 7; i++) R(98 + i * 2, 29 - i, 142 - i * 2, 29 - i, '#b23a2e');
-		R(96, 29, 144, 29, '#8c2a20');
-		R(119, 21, 121, 22, '#8c2a20');
-
 		// spilled seed under the feeder
 		for (i = 0; i < 16; i++) {
-			x = 96 + ((i * 37) % 50);
+			x = FEEDER_X - OX - 24 + ((i * 37) % 50);
 			y = GROUND - 1 - (i % 3 === 0 ? 1 : 0);
 			R(x, y, x, y, i % 2 ? '#3a2a1a' : '#e3c27a');
 		}
 
 		c.restore(); // OX
 		c.restore(); // OY
+
+		// these are drawn in canvas coordinates (y counts from the top of the sky)
+		drawOakReach(R, winter);
+		drawFeeder(R, winter);
 	}
 
 	// A stone bird bath at the left of the yard.
-	// The nest box: a wooden box with a round hole, on a post (18 x 58).
-	var NEST_BOX = {
-		colors: { a: '#2a1d14', b: '#7a5a3c', c: '#d9b27c', d: '#b88a55', e: '#160f0a', f: '#7a6042', g: '#543e28' },
-		rows: [
-			'..aaaaaaaaaaaaaaa.', '.abbbbbbbbbbbbbbba', 'abbbbbbbbbbbbbbbba', 'aaaaaaaaaaaaaaaaa.',
-			'.acccccccccccccda.', '.acccccccccccccda.', '.acccccccccccccda.', '.acccccccccccccda.',
-			'.acccccaaaaccccda.', '.accccaeeeeacccda.', '.accccaeeeeacccda.', '.accccaeeeeacccda.',
-			'.acccccaaaaccccda.', '.acccccccccccccda.', '.acccccccccccccda.', '.acccccccccccccda.',
-			'.acccccccccccccda.', '.acccccccccccccda.', '.acccccccccccccda.', '.acccccccccccccda.',
-			'.acccccccccccccda.', '.adddddddddddddda.', '.aaaaaaaaaaaaaaaa.'
-		],
-		post: '......afffga......', foot: '....aafffggaa.....'
-	};
-	function drawNestBox(R, winter) {
-		var rows = NEST_BOX.rows.slice();
-		while (rows.length < GROUND - BOX_TOP - 1) rows.push(NEST_BOX.post);
-		rows.push(NEST_BOX.foot);
-		rows.forEach(function (row, y) {
-			for (var x = 0; x < row.length; x++) {
-				var k = row[x];
-				if (k !== '.') R(BOX_X + x, BOX_TOP + y, BOX_X + x, BOX_TOP + y, NEST_BOX.colors[k]);
-			}
-		});
-		if (winter) R(BOX_X + 2, BOX_TOP - 1, BOX_X + 16, BOX_TOP - 1, '#f4f7fa'); // snow on the roof
-	}
-
 	function drawBirdBath(R, winter) {
 		var cx = BATH_X;
 		var rim = BATH_RIM;
@@ -494,6 +714,12 @@
 	// A bare oak: tapered trunk with a root flare, furrowed bark lit from the
 	// left, a tapering branch with forked twigs, a stub going up out of frame.
 	// Coordinates are relative to OX.
+	var TRUNK_REACH = 14; // extra trunk width on the right (scene 2's) side
+	// x of the trunk's right edge at canvas row y (for the limbs that leave it)
+	function trunkRight(y) {
+		var yy = y - OY, hw = 10 + Math.round(3 * Math.max(0, yy) / GROUND) - (yy < -20 ? 1 : 0);
+		return OX + 266 + hw + TRUNK_REACH;
+	}
 	function drawTree(R, winter) {
 		var cx = 266;
 		var x, y;
@@ -505,7 +731,9 @@
 			var flare = y > GROUND - 12 ? Math.round(Math.pow((y - (GROUND - 12)) / 12, 2) * 9) : 0;
 			// bark edges are never perfectly straight
 			var left = cx - hw - flare + Math.round(Math.sin(y * 0.21) * 0.8);
-			var right = cx + hw + flare + Math.round(Math.sin(y * 0.17 + 2) * 0.8);
+			// the far side bulges past scene 1's right edge, so the big limbs
+			// that reach into scene 2 grow out of it there
+			var right = cx + hw + TRUNK_REACH + flare + Math.round(Math.sin(y * 0.17 + 2) * 0.8);
 			for (x = left; x <= right; x++) {
 				var u = x - left;
 				var f = (u + Math.round(Math.sin(y * 0.18 + u * 0.9) * 1.4) + 50) % 5;
@@ -587,7 +815,7 @@
 
 		// roots meeting the ground
 		R(cx - 22, GROUND - 1, cx - 17, GROUND - 1, SHADE);
-		R(cx + 18, GROUND - 1, cx + 23, GROUND - 1, EDGE);
+		R(cx + 18 + TRUNK_REACH, GROUND - 1, cx + 23 + TRUNK_REACH, GROUND - 1, EDGE);
 		if (winter) R(cx - 21, GROUND - 2, cx - 16, GROUND - 2, '#f4f7fa');
 	}
 
@@ -673,10 +901,11 @@
 
 
 	WIB.yard = {
-		W: W, H: H, OX: OX, OY: OY, GROUND: GROUND, TRAY_Y: TRAY_Y, BRANCH_Y: BRANCH_Y,
+		// CHIMNEY: where the house's smoke comes out (yard coordinates)
+		W: W, WW: WW, H: H, CHIMNEY: [129, 129 - OY], OX: OX, OY: OY, GROUND: GROUND, TRAY_Y: TRAY_Y, BRANCH_Y: BRANCH_Y, FEEDER_X: FEEDER_X,
 		BATH_X: BATH_X, BATH_RIM: BATH_RIM, TRUNK_X: OX + 266,
 		branchTop: branchTop, SPOTS: SPOTS,
-		view: view, season: season, isWinter: isWinter, timeOfDay: timeOfDay, isNight: isNight,
+		view: view, camera: camera, season: season, isWinter: isWinter, timeOfDay: timeOfDay, isNight: isNight,
 		foliage: foliage, leafFallRate: leafFallRate, FOLIAGE: FOLIAGE, CROWN: CROWN, TWIG_TUFTS: TWIG_TUFTS,
 		drawScenery: drawScenery, line: line, painter: painter,
 		rand: rand, chance: chance, pick: pick

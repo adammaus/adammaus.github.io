@@ -440,10 +440,6 @@
 			lineF(R, x1 - 9, 137, x1 + 3, yw - 1, SNOW);
 			R(x0 + 10, 138, x1 - 10, 138, '#f2f6fa');
 			R(115, 148, 127, 148, SNOW);
-			[[0, -4], [2, -8], [5, -11], [9, -13]].forEach(function (d, k) { // chimney smoke
-				var cx = 129 + d[0], cy = 127 + d[1];
-				ellipse(R, cx - 2 - (k >> 1), cy - 2, cx + 2 + (k >> 1), cy + 1, hz([236, 238, 242], 0.15 + k * 0.1));
-			});
 			arc(R, 121, 157, 2, 0, 360, hz([70, 120, 80])); // wreath
 			R(121, 159, 121, 159, hz([200, 60, 60]));
 		}
@@ -893,7 +889,8 @@
 
 
 	WIB.yard = {
-		W: W, WW: WW, H: H, OX: OX, OY: OY, GROUND: GROUND, TRAY_Y: TRAY_Y, BRANCH_Y: BRANCH_Y, FEEDER_X: FEEDER_X,
+		// CHIMNEY: where the house's smoke comes out (yard coordinates)
+		W: W, WW: WW, H: H, CHIMNEY: [129, 129 - OY], OX: OX, OY: OY, GROUND: GROUND, TRAY_Y: TRAY_Y, BRANCH_Y: BRANCH_Y, FEEDER_X: FEEDER_X,
 		BATH_X: BATH_X, BATH_RIM: BATH_RIM, TRUNK_X: OX + 266,
 		branchTop: branchTop, SPOTS: SPOTS,
 		view: view, camera: camera, season: season, isWinter: isWinter, timeOfDay: timeOfDay, isNight: isNight,

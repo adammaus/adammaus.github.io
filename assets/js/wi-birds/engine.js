@@ -478,9 +478,10 @@
 		activeEvents.forEach(function (a) { if (a.def.draw) a.def.draw(ctx, a.state, api); });
 		for (var i = 0; i < particles.length; i++) {
 			var p = particles[i];
-			ctx.globalAlpha = p.steam ? Math.max(0, Math.min(1, p.life / 1.5)) * 0.8 : 1;
+			ctx.globalAlpha = p.steam ? Math.max(0, Math.min(1, p.life / 1.5)) * 0.8 :
+				p.smoke ? Math.max(0, p.life / p.span) * 0.75 : 1;
 			ctx.fillStyle = p.color;
-			ctx.fillRect(Math.round(p.x), Math.round(p.y), p.w || 1, 1);
+			ctx.fillRect(Math.round(p.x), Math.round(p.y), p.w || 1, p.h || 1);
 			ctx.globalAlpha = 1;
 		}
 		// lower on screen = closer = drawn last
@@ -551,7 +552,29 @@
 			});
 		}
 
+		if (Y.isWinter() && Math.random() < 3 * dt) {
+			// wood smoke from the house's chimney, drifting off on the breeze
+			var span = rand(3.5, 5.5);
+			particles.push({
+				x: Y.CHIMNEY[0] + rand(-1, 1), y: Y.CHIMNEY[1], vx: rand(2, 4), vy: -rand(2.5, 4), smoke: true,
+				t: rand(0, 6), color: { night: '#56607a', dusk: '#d4c6cf', dawn: '#e2d4d8' }[Y.timeOfDay()] || '#e9ecf1',
+				life: span, span: span, w: 1, h: 1, floor: GROUND
+			});
+		}
+
 		particles.forEach(function (p) {
+			if (p.smoke) {
+				// rises, spreads into a wider puff and fades away
+				p.t += dt;
+				p.x += (p.vx + Math.sin(p.t * 1.3) * 1.5) * dt;
+				p.y += p.vy * dt;
+				p.vy *= 1 - 0.15 * dt;
+				p.life -= dt;
+				var age = 1 - p.life / p.span;
+				p.w = age < 0.25 ? 2 : age < 0.6 ? 3 : 4;
+				p.h = age < 0.25 ? 1 : 2;
+				return;
+			}
 			if (p.steam) {
 				p.t += dt;
 				p.x += (p.vx + Math.sin(p.t * 1.7) * 3) * dt;

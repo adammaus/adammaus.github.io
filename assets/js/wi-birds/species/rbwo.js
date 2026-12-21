@@ -3,10 +3,11 @@
  *
  * Year-round, a bit shy and never more than one at a time. Lands on the
  * oak trunk, hitches up the bark, taps and gives its rolling churr call.
- * Grabs a nut from the feeder tray, carries it to the trunk, wedges it in
- * the bark and hammers it open. Also clings to the suet cage, sits on the
- * branch, and once in a while leans back to show off the faint red belly
- * it's named for. Bounding flight like the Downy's. The male's crown is
+ * Clings to the end of the feeder tray, reaches over the lip for a nut,
+ * carries it to the trunk, wedges it in the bark and hammers it open. Also
+ * clings to the suet cage, and once in a while leans back to show off the
+ * faint red belly it's named for. It only ever clings, never sits on a
+ * branch or the tray. Bounding flight like the Downy's. The male's crown is
  * red all the way to the bill; the female's crown is gray.
  */
 (function () {
@@ -97,16 +98,18 @@
 		if (chance(0.3)) churr(c, api);
 	}
 
-	// at the tray: reach down for a nut, then fly it to the trunk
+	// clinging to the end of the tray: reach over the lip for a nut, then fly
+	// it to the trunk
 	function atTray(c, api) {
-		c.push(api.pose('perch', rand(0.4, 0.8)), api.pose('reach', 0.35), api.pose('perch', 0.25), api.pose('reach', 0.35));
+		c.push(api.pose('cling', rand(0.4, 0.8)), api.pose('cling_back', 0.2), api.pose('cling_tap', 0.3),
+			api.pose('cling', 0.25), api.pose('cling_tap', 0.3));
 		if (!api.isTaken('trunk') && chance(0.75)) {
-			c.push(api.call(function (b) { b.nut = true; }), api.pose('perch_nut', rand(0.5, 0.8)));
+			c.push(api.call(function (b) { b.nut = true; }), api.pose('cling_nut', rand(0.5, 0.8)));
 			c.carrying = true;
 		} else {
 			// a few bites right there instead
 			var n = Math.floor(rand(2, 5));
-			for (var i = 0; i < n; i++) c.push(api.pose('perch_peck', 0.12), api.pose('perch', rand(0.3, 0.6)));
+			for (var i = 0; i < n; i++) c.push(api.pose('cling_back', 0.12), api.pose('cling_tap', 0.12), api.pose('cling', rand(0.3, 0.6)));
 		}
 	}
 
@@ -120,20 +123,13 @@
 		c.push(api.pose('cling', rand(0.3, 0.6)));
 	}
 
-	function onBranch(c, api) {
-		c.face = chance(0.5) ? 1 : -1;
-		c.push(api.pose('perch', rand(0.6, 1.4)));
-		var n = Math.floor(rand(1, 3));
-		for (var i = 0; i < n; i++) c.push(api.pose('perch_peck', 0.12), api.pose('perch', rand(0.4, 0.9)));
-	}
-
 	function suetSpots(api) {
 		return api.freeSpots(function (s) { return s.kind === 'cling'; });
 	}
 
 	function traySpots(api, c) {
 		if (api.groupBusy('feeder', c)) return [];
-		return api.freeSpots(function (s) { return s.kind === 'tray'; });
+		return api.freeSpots(function (s) { return s.kind === 'trayCling'; });
 	}
 
 	function decide(c, api) {
@@ -153,9 +149,8 @@
 			c.busy = true;
 			if (kind === 'trunk' && c.nut) wedgeNut(c, api);
 			else if (kind === 'trunk') onTrunk(c, api);
-			else if (kind === 'tray') atTray(c, api);
-			else if (kind === 'cling') atSuet(c, api);
-			else onBranch(c, api);
+			else if (kind === 'trayCling') atTray(c, api);
+			else atSuet(c, api);
 			return;
 		}
 
@@ -169,10 +164,8 @@
 		if (c.visits > 0) {
 			var options = [];
 			if (kind !== 'trunk' && !api.isTaken('trunk')) options.push('trunk');
-			if (kind !== 'tray') options = options.concat(traySpots(api, c));
+			if (kind !== 'trayCling') options = options.concat(traySpots(api, c));
 			if (kind !== 'cling') { var s = suetSpots(api); if (s.length) options.push(pick(s)); }
-			var branches = api.freeSpots(function (s) { return s.kind === 'branch' && !s.roof; });
-			if (kind !== 'branch' && branches.length && chance(0.4)) options.push(pick(branches));
 			if (options.length) { c.push(api.fly(pick(options))); return; }
 		}
 		api.leave(c);
@@ -184,6 +177,7 @@
 		url: 'https://www.inaturalist.org/taxa/18205-Melanerpes-carolinus',
 		sheet: 'rbwo.png',
 		w: 32, h: 26, // wide frames for the long bill and tail
+		thumb: 'cling',
 		sexes: ['m', 'f'], // atlas row 2 is the female (gray crown)
 		frames: ['cling', 'blink', 'cling_back', 'cling_tap', 'hitch', 'churr', 'cling_nut', 'belly',
 			'perch', 'perch_peck', 'reach', 'perch_nut', 'up', 'down', 'bound'],
@@ -198,12 +192,10 @@
 		flight: {
 			frames: ['up', 'down'],
 			tucked: 'bound',
-			undulate: { period: 0.65, flap: 0.45, amp: 4 },
+			undulate: { period: 0.6, flap: 0.4, amp: 5 }, // deep bounds, a touch deeper than the Downy's
 			glide: 'bound',
 			speed: 110,
-			landFrame: function (kind) {
-				return kind === 'branch' || kind === 'tray' ? 'perch' : 'cling';
-			}
+			landFrame: function () { return 'cling'; } // it only ever clings
 		},
 		// year-round, dawn to dusk, one at a time
 		when: { times: ['dawn', 'day', 'dusk'], weight: 0.35, max: 1 },

@@ -3,8 +3,9 @@
  *
  * Here from spring through fall. Hunts the lawn the robin way: a quick
  * run, a dead stop, head cocked to look (and listen) at the grass, then a
- * lunge. Sometimes the lunge finds a worm and there's a tug-of-war before
- * it comes free and gets gulped down. Robins love the bird bath: in they
+ * lunge, and over and over the lunge comes up empty. Only now and then
+ * does it find a worm, and then there's a tug-of-war before it comes free
+ * and gets gulped down. Robins love the bird bath: in they
  * hop, belly down, wings flicking water everywhere.
  */
 (function () {
@@ -39,19 +40,22 @@
 		});
 	}
 
-	// The worm hunt: run, stop, cock the head, maybe lunge.
+	// The worm hunt, over and over: run, dead stop, cock the head to look
+	// (and listen) at the grass, then lunge. Most lunges come up empty; only
+	// now and then is there a worm and a tug-of-war.
 	function hunt(c, api) {
 		var x = c.x;
 		var face = pick([-1, 1]);
-		var rounds = Math.floor(rand(3, 6));
+		var rounds = Math.floor(rand(4, 8));
+		var misses = 0;
 		for (var i = 0; i < rounds; i++) {
-			var dx = face * rand(12, 40);
+			var dx = face * rand(10, 36);
 			if (clampX(x + dx) !== x + dx) { face = -face; dx = -dx; }
 			x += dx;
-			c.push(api.walk(dx, 55, ['run_a', 'run_b'], 0.07), api.pose('stand', rand(0.3, 0.8)),
-				api.pose('cock', rand(0.6, 1.4)));
+			c.push(api.walk(dx, 55, ['run_a', 'run_b'], 0.07), api.pose('stand', rand(0.25, 0.6)),
+				api.pose('cock', rand(0.6, 1.3)));
 			var r = Math.random();
-			if (r < 0.25 && !c.ate) {
+			if (!c.ate && misses >= 2 && r < 0.2) {
 				// a worm! it shows at the bill tip, then the tug-of-war
 				c.ate = true;
 				c.push(set('worm', 'worm_in'), api.pose('cock', 0.4), api.pose('lunge', 0.25), set('worm', null),
@@ -59,12 +63,16 @@
 					api.pose('tug_a', 0.2), set('worm', 'worm_free'), api.pose('stand', 0.6),
 					set('worm', null), api.pose('gulp', 0.5), api.pose('stand', 0.3), api.pose('gulp', 0.3),
 					api.pose('stand', rand(0.5, 1)));
-			} else if (r < 0.55) {
-				c.push(api.pose('lunge', 0.25), api.pose('stand', rand(0.3, 0.6)));
-			} else if (r < 0.7) {
+			} else if (r < 0.8) {
+				// lunge... and miss: back up, cock the head at the spot again
+				misses++;
+				c.push(api.pose('lunge', 0.25), api.pose('stand', rand(0.25, 0.5)));
+				if (chance(0.5)) c.push(api.pose('cock', rand(0.4, 0.8)), api.pose('lunge', 0.22), api.pose('stand', rand(0.3, 0.6)));
+			} else if (r < 0.9) {
 				c.push(api.faceTo(-face), api.pose('front', rand(0.6, 1.4)), api.pose('blink', 0.12),
 					api.pose('front', rand(0.3, 0.8)), api.faceTo(face), api.pose('stand', 0.2));
 			}
+			// otherwise nothing there: run on
 		}
 	}
 

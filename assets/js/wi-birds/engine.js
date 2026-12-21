@@ -19,6 +19,7 @@
  *     kit: 'flier' | 'walker' | 'climber',      // how it arrives and leaves
  *     bird: false,         // optional: not a bird, so no banding code in the list
  *     when: { seasons: [...], times: [...], weight: 1, max: 3 }, // max at once, default 3
+ *           // optional byTime: { dawn: 2 } overrides weight at that time of day
  *     init(c), decide(c, api), drawExtra(ctx, c, box, api), drawUnder(ctx, c, box, api),
  *     // a critter with c.hidden set isn't drawn (a wren inside its nest box)
  *     still(api) -> critters
@@ -367,10 +368,15 @@
 			return loaded(def) && inSeason(def) && countOf(def) < maxOf(def);
 		});
 		if (!options.length || critters.length >= MAX_CRITTERS) return null;
-		var total = options.reduce(function (s, d) { return s + (d.when.weight || 1); }, 0);
+		var t = Y.timeOfDay();
+		function weight(d) {
+			var b = d.when.byTime;
+			return b && b[t] != null ? b[t] : d.when.weight || 1;
+		}
+		var total = options.reduce(function (s, d) { return s + weight(d); }, 0);
 		var r = Math.random() * total;
 		for (var i = 0; i < options.length; i++) {
-			r -= options[i].when.weight || 1;
+			r -= weight(options[i]);
 			if (r <= 0) return options[i];
 		}
 		return options[options.length - 1];
@@ -850,7 +856,18 @@
 		return b;
 	}
 
-	// the critter's first frame, at up to 2x but no bigger than the owl
+	// a side view of the critter: def.thumb if it names one, else its perch
+	// or standing frame, else its first frame
+	function thumbFrame(def) {
+		var names = [def.thumb, 'perch', 'stand'];
+		for (var i = 0; i < names.length; i++) {
+			var k = names[i] ? def.frames.indexOf(names[i]) : -1;
+			if (k >= 0) return k;
+		}
+		return 0;
+	}
+
+	// the critter's side view, at up to 2x but no bigger than the owl
 	function thumb(def) {
 		var c = el('canvas');
 		var k = Math.min(2, 40 / def.h, 56 / def.w);
@@ -859,7 +876,7 @@
 		c.style.width = Math.round(def.w * k) + 'px';
 		c.style.height = Math.round(def.h * k) + 'px';
 		c.setAttribute('aria-hidden', 'true');
-		c.getContext('2d').drawImage(def.sprite.image, 0, 0, def.w, def.h, 0, 0, def.w, def.h);
+		c.getContext('2d').drawImage(def.sprite.image, thumbFrame(def) * def.w, 0, def.w, def.h, 0, 0, def.w, def.h);
 		return c;
 	}
 

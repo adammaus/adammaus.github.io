@@ -78,7 +78,7 @@
 
 	// Hop in from the rim, splash around, then out and off to dry.
 	function goBath(c, api) {
-		var rims = api.freeSpots(function (s) { return s.kind === 'rim'; });
+		var rims = api.freeSpots(function (s) { return s.kind === 'rim' && !s.pond; }); // a bath, not the pond
 		if (!rims.length || api.isTaken('bathIn')) return false;
 		var rim = pick(rims);
 		var rimX = SPOTS[rim].x, inX = SPOTS.bathIn.x;

@@ -45,8 +45,8 @@
 	function splash(api) {
 		return api.call(function (c) {
 			api.particle({
-				x: c.x + c.face * rand(6, 9), y: Y.BATH_RIM - 1, vx: rand(-15, 15), vy: rand(-30, -15),
-				color: chance(0.5) ? '#7fc0ea' : '#bfe4f7', floor: Y.GROUND - 1, life: 0.5
+				x: c.x + c.face * rand(6, 9), y: c.y - 1, vx: rand(-15, 15), vy: rand(-30, -15),
+				color: chance(0.5) ? '#7fc0ea' : '#bfe4f7', floor: Math.max(Y.GROUND - 1, c.y + 2), life: 0.5
 			});
 		});
 	}
@@ -111,6 +111,22 @@
 		return true;
 	}
 
+	// Fall and winter: picking seeds out of a coneflower or black-eyed Susan
+	// head in the garden (likelier when the garden is on screen).
+	function goSeedHead(c, api, odds) {
+		if (!Y.seedSeason() || !chance(Y.view.scene === 1 ? odds * 3 : odds)) return false;
+		var heads = api.freeSpots(function (s) { return s.kind === 'seedHead'; });
+		if (!heads.length) return false;
+		flyTo(c, api, pick(heads));
+		c.push(api.pose('perch', rand(0.3, 0.5)));
+		var pecks = Math.floor(rand(4, 8));
+		for (var i = 0; i < pecks; i++) {
+			c.push(api.pose('peck', rand(0.15, 0.25)), api.pose('perch', rand(0.2, 0.5)));
+			if (chance(0.2)) c.push(api.pose('look', rand(0.3, 0.6)));
+		}
+		return true;
+	}
+
 	function goBranch(c, api) {
 		var spots = api.freeSpots(function (s) { return s.kind === 'branch'; });
 		if (!spots.length) return false;
@@ -128,7 +144,15 @@
 				c.friend = true;
 				bringFriends(c, api);
 			}
+			if (goSeedHead(c, api, 0.15)) return;
 			if (!goFeed(c, api) && !goBranch(c, api)) api.leave(c);
+			return;
+		}
+
+		if (kind === 'seedHead') {
+			c.visits--;
+			if (c.visits > 0 && goSeedHead(c, api, 0.3)) return;
+			if (!goBranch(c, api)) api.leave(c);
 			return;
 		}
 
@@ -139,6 +163,7 @@
 				c.drank = true;
 				return;
 			}
+			if (c.visits > 0 && goSeedHead(c, api, 0.2)) return;
 			if (c.visits > 0 && goFeed(c, api)) return;
 			api.leave(c);
 			return;

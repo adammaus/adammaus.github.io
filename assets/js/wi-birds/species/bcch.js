@@ -54,8 +54,8 @@
 		return api.call(function (c) {
 			for (var i = 0; i < n; i++) {
 				api.particle({
-					x: c.x + rand(-8, 8), y: Y.BATH_RIM - rand(1, 4), vx: rand(-25, 25), vy: rand(-45, -20),
-					color: chance(0.5) ? '#7fc0ea' : '#bfe4f7', floor: Y.GROUND - 1, life: rand(0.4, 0.7)
+					x: c.x + rand(-8, 8), y: c.y - rand(1, 4), vx: rand(-25, 25), vy: rand(-45, -20),
+					color: chance(0.5) ? '#7fc0ea' : '#bfe4f7', floor: Math.max(Y.GROUND - 1, c.y + 2), life: rand(0.4, 0.7)
 				});
 			}
 		});
@@ -124,13 +124,13 @@
 		if (!rims.length) return false;
 		var rim = pick(rims);
 		var rimX = SPOTS[rim].x, inX = SPOTS.bathIn.x;
-		var toWater = rimX < inX ? 1 : -1;
+		var toWater = Y.toWater(rim);
 		c.push(api.fly(rim), api.faceTo(toWater), api.pose('perch', rand(0.3, 0.6)));
 		var sips = Math.floor(rand(2, 5));
 		for (var i = 0; i < sips; i++) {
 			c.push(api.pose('dip', 0.35), splash(api, 1), api.pose('sip', rand(0.4, 0.7)), api.pose('perch', rand(0.2, 0.5)));
 		}
-		if (chance(0.55) && !api.isTaken('bathIn')) {
+		if (!SPOTS[rim].pond && chance(0.55) && !api.isTaken('bathIn')) { // bathes in the bath, only sips at the pond
 			c.push(api.call(function (b) { api.claim(b, 'bathIn'); }), api.hop(inX - rimX));
 			var dunks = Math.floor(rand(4, 9));
 			for (var j = 0; j < dunks; j++) {
@@ -155,6 +155,37 @@
 		c.push(api.call(function (b) { b.seed = chance(0.5); }), api.pose('perch', 0.2));
 		c.onGround = true;
 		return true;
+	}
+
+	// In fall and winter, out in the garden: seeds picked from a coneflower or
+	// black-eyed Susan head, or a goldenrod gall hammered open for the grub.
+	// More likely when the garden is the scene on screen.
+	function goGarden(c, api, odds) {
+		if (!Y.seedSeason() || !chance(Y.view.scene === 1 ? odds * 3 : odds)) return false;
+		var galls = api.freeSpots(function (s) { return s.kind === 'gall'; });
+		var heads = api.freeSpots(function (s) { return s.kind === 'seedHead'; });
+		if (galls.length && (!heads.length || chance(0.5))) {
+			c.push(api.fly(pick(galls)), api.pose('cling', rand(0.3, 0.6)));
+			var hits = Math.floor(rand(6, 12));
+			for (var i = 0; i < hits; i++) c.push(api.pose('cling_peck', 0.12), chip(api), api.pose('cling', rand(0.1, 0.3)));
+			c.push(api.pose('cling_seed', rand(0.5, 0.9)), api.pose('cling', 0.3));
+			return true;
+		}
+		if (!heads.length) return false;
+		c.push(api.fly(pick(heads)), api.pose('perch', rand(0.3, 0.5)));
+		var pecks = Math.floor(rand(3, 6));
+		for (var j = 0; j < pecks; j++) c.push(api.pose('peck', 0.15), api.pose('perch', rand(0.2, 0.5)));
+		if (chance(0.4)) c.push(api.pose(pick(['look_l', 'look_r']), rand(0.3, 0.6)), api.pose('perch', 0.2));
+		return true;
+	}
+	// a fleck of gall flying off the bill
+	function chip(api) {
+		return api.call(function (c) {
+			api.particle({
+				x: c.x + c.face * 2, y: c.y - 3, vx: c.face * rand(-20, -5), vy: rand(-25, -10),
+				color: pick(['#8c7048', '#ae9062']), floor: Y.GROUND + 4, life: 1
+			});
+		});
 	}
 
 	function goBranch(c, api) {
@@ -275,7 +306,15 @@
 
 		if (!kind) {
 			// just arrived from off-screen
+			if (goGarden(c, api, 0.12)) return;
 			if (!goFeed(c, api) && !goBranch(c, api)) api.leave(c);
+			return;
+		}
+
+		if (kind === 'seedHead' || kind === 'gall') {
+			c.visits--;
+			if (c.visits > 0 && goGarden(c, api, 0.25)) return;
+			if (!goBranch(c, api)) api.leave(c);
 			return;
 		}
 
@@ -320,6 +359,7 @@
 				return;
 			}
 			if (c.visits > 0 && chance(0.12) && goGround(c, api)) return;
+			if (c.visits > 0 && goGarden(c, api, 0.15)) return;
 			if (c.visits > 0 && chance(0.75)) {
 				if (goFeed(c, api)) return;
 				c.push.apply(c, lookAround(api));
@@ -411,7 +451,7 @@
 			undulate: { period: 0.45, flap: 0.55, amp: 3 },
 			glide: 'glide',
 			landFrame: function (kind) {
-				return kind === 'cling' || kind === 'trunk' ? 'cling' : kind === 'hang' ? 'hang' : 'perch';
+				return kind === 'cling' || kind === 'trunk' || kind === 'gall' ? 'cling' : kind === 'hang' ? 'hang' : 'perch';
 			}
 		},
 		// out from dawn to dusk all year, up to three at once

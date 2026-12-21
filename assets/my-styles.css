@@ -156,6 +156,71 @@
 }
 
 
+/* the yard's two scenes: arrows on its edges and dots along the bottom */
+.birdfeeder-stage {
+	position: relative;
+	width: fit-content;
+	max-width: 100%;
+	margin: 0 auto;
+}
+
+.birdfeeder-arrow {
+	position: absolute;
+	top: 50%;
+	transform: translateY(-50%);
+	width: 36px;
+	height: 36px;
+	padding: 0;
+	border: 1px solid #bbb;
+	border-radius: 50%;
+	background: rgba(255, 255, 255, 0.85);
+	color: #333;
+	font-size: 24px;
+	line-height: 32px;
+	cursor: pointer;
+}
+
+.birdfeeder-arrow[hidden] {
+	display: none;
+}
+
+.birdfeeder-arrow:hover,
+.birdfeeder-arrow:focus-visible {
+	border-color: #828282;
+	background: #fff;
+}
+
+.birdfeeder-arrow-left {
+	left: 10px;
+}
+
+.birdfeeder-arrow-right {
+	right: 10px;
+}
+
+.birdfeeder-dots {
+	position: absolute;
+	bottom: 8px;
+	left: 50%;
+	transform: translateX(-50%);
+	display: flex;
+	gap: 6px;
+}
+
+.birdfeeder-dots button {
+	width: 8px;
+	height: 8px;
+	padding: 0;
+	border: none;
+	border-radius: 50%;
+	background: rgba(0, 0, 0, 0.25);
+	cursor: pointer;
+}
+
+.birdfeeder-dots button[aria-current="true"] {
+	background: #333;
+}
+
 /* debug panel (?debug) */
 .birdfeeder-panel {
 	display: flex;

@@ -92,13 +92,13 @@
 		}
 	}
 
-	// a few sips at the bird bath: bill down to the water (the peck frame),
+	// a few sips at the bird bath or the pond: bill down to the water (the peck frame),
 	// a ripple, head up to swallow
 	function goBath(c, api) {
 		var rims = api.freeSpots(function (s) { return s.kind === 'rim'; });
 		if (!rims.length) return false;
 		var rim = pick(rims);
-		c.push(api.fly(rim), api.faceTo(SPOTS[rim].x < Y.BATH_X ? 1 : -1), api.pose('perch', rand(0.3, 0.6)));
+		c.push(api.fly(rim), api.faceTo(Y.toWater(rim)), api.pose('perch', rand(0.3, 0.6)));
 		var sips = Math.floor(rand(2, 5));
 		for (var i = 0; i < sips; i++) {
 			c.push(api.pose('peck', rand(0.3, 0.5)), ripple(api), api.pose('perch', rand(0.3, 0.6)));
@@ -112,8 +112,8 @@
 		return api.call(function (c) {
 			for (var i = 0; i < 2; i++) {
 				api.particle({
-					x: c.x + c.face * rand(7, 10), y: Y.BATH_RIM - 1, vx: rand(-8, 8), vy: rand(-18, -8),
-					color: chance(0.5) ? '#7fc0ea' : '#bfe4f7', floor: Y.GROUND - 1, life: rand(0.25, 0.45)
+					x: c.x + c.face * rand(7, 10), y: c.y - 1, vx: rand(-8, 8), vy: rand(-18, -8),
+					color: chance(0.5) ? '#7fc0ea' : '#bfe4f7', floor: Math.max(Y.GROUND - 1, c.y + 2), life: rand(0.25, 0.45)
 				});
 			}
 		});

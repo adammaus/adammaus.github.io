@@ -72,6 +72,21 @@
 		c.push(api.pose('cling', rand(0.3, 0.6)));
 	}
 
+	// Fall and winter: hammering open a goldenrod gall in the garden for the
+	// grub inside, with flecks of gall flying.
+	function atGall(c, api) {
+		var n = Math.floor(rand(6, 12));
+		for (var i = 0; i < n; i++) {
+			c.push(api.pose('cling', rand(0.12, 0.35)), api.pose('cling_back', 0.08), api.pose('cling_tap', 0.08),
+				chips(api, 1, ['#8c7048', '#ae9062']));
+		}
+		c.push(api.pose('cling', rand(0.4, 0.8)));
+	}
+	function gallSpots(api) {
+		if (!Y.seedSeason()) return [];
+		return api.freeSpots(function (s) { return s.kind === 'gall'; });
+	}
+
 	function suetSpots(api) {
 		return api.freeSpots(function (s) { return s.kind === 'cling'; });
 	}
@@ -87,7 +102,9 @@
 		var kind = c.spot ? SPOTS[c.spot].kind : null;
 
 		if (!kind) {
-			// just arrived: usually the trunk, else the suet
+			// just arrived: usually the trunk, else the suet (or a gall, in the garden)
+			var galls = gallSpots(api);
+			if (galls.length && chance(Y.view.scene === 1 ? 0.6 : 0.1)) { c.push(api.fly(pick(galls))); return; }
 			if (!api.isTaken('trunk') && chance(0.7)) { c.push(api.fly('trunk')); return; }
 			var suet = suetSpots(api);
 			if (suet.length) { c.push(api.fly(pick(suet))); return; }
@@ -100,6 +117,7 @@
 			c.busy = true;
 			if (kind === 'trunk') onTrunk(c, api);
 			else if (kind === 'cling') atSuet(c, api);
+			else if (kind === 'gall') atGall(c, api);
 			else onBranch(c, api);
 			return;
 		}
@@ -111,6 +129,8 @@
 			var options = [];
 			if (kind !== 'trunk' && !api.isTaken('trunk')) options.push('trunk');
 			if (kind !== 'cling') { var s2 = suetSpots(api); if (s2.length) options.push(pick(s2)); }
+			var g2 = gallSpots(api);
+			if (g2.length && chance(Y.view.scene === 1 ? 0.6 : 0.15)) options.push(pick(g2));
 			var branches = api.freeSpots(function (s) { return s.kind === 'branch'; });
 			if (kind !== 'branch' && branches.length && chance(0.4)) options.push(pick(branches));
 			if (options.length) { c.push(api.fly(pick(options))); return; }

@@ -28,8 +28,8 @@
 		return api.call(function (c) {
 			for (var i = 0; i < n; i++) {
 				api.particle({
-					x: c.x + c.face * rand(14, 18), y: Y.BATH_RIM - rand(0, 2), vx: rand(-10, 10), vy: rand(-25, -10),
-					color: chance(0.5) ? '#7fc0ea' : '#bfe4f7', floor: Y.GROUND - 1, life: rand(0.3, 0.5)
+					x: c.x + c.face * rand(14, 18), y: c.y - rand(0, 2), vx: rand(-10, 10), vy: rand(-25, -10),
+					color: chance(0.5) ? '#7fc0ea' : '#bfe4f7', floor: Math.max(Y.GROUND - 1, c.y + 2), life: rand(0.3, 0.5)
 				});
 			}
 		});
@@ -85,7 +85,7 @@
 		var rims = api.freeSpots(function (s) { return s.kind === 'rim'; });
 		if (!rims.length) return false;
 		var rim = pick(rims);
-		c.push(api.fly(rim), api.faceTo(SPOTS[rim].x < Y.BATH_X ? 1 : -1), api.pose('perch', rand(0.4, 0.8)));
+		c.push(api.fly(rim), api.faceTo(Y.toWater(rim)), api.pose('perch', rand(0.4, 0.8)));
 		var sips = Math.floor(rand(1, 4));
 		for (var i = 0; i < sips; i++) {
 			c.push(api.pose('drink', rand(0.9, 1.6)), splash(api, 1), api.pose('perch', rand(0.3, 0.7)));

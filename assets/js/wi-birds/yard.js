@@ -84,6 +84,43 @@
 		boxRoof: { x: W + 214, y: 55, kind: 'boxRoof' },
 		boxHole: { x: W + 215, y: 72, kind: 'boxHole', faceRight: true }
 	};
+	// The pond's rim, where birds drink (not bathe): both ends and the back edge.
+	SPOTS.pondL = { x: W + 44, y: 140, kind: 'rim', pond: true, faceRight: true };
+	SPOTS.pondR = { x: W + 196, y: 140, kind: 'rim', pond: true, faceLeft: true };
+	SPOTS.pondBack = { x: W + 112, y: 131, kind: 'rim', pond: true, faceRight: true };
+	// which way a bird on a rim spot faces to reach the water
+	function toWater(name) {
+		var s = SPOTS[name];
+		if (s.faceRight) return 1;
+		if (s.faceLeft) return -1;
+		return s.x < BATH_X ? 1 : -1;
+	}
+
+	// The raised garden bed's plants, the same on every visit (scene x).
+	// Coneflower and black-eyed Susan seed heads feed finches and chickadees
+	// in fall and winter; goldenrods carry round galls that chickadees peck
+	// open for the grub inside.
+	var GARDEN = [];
+	(function plant() {
+		var rnd = seeded(7), kinds = ['cone', 'susan', 'gold', 'grass', 'milk'];
+		var tall = { cone: 34, susan: 26, gold: 32, grass: 30, milk: 40 };
+		for (var i = 0, x = 245; x < 352; x += 7, i++) {
+			var kind = kinds[i % kinds.length];
+			GARDEN.push({ x: x, kind: kind, h: tall[kind] + Math.floor(rnd() * 9) - 4, lean: rnd() < 0.5 ? -1 : 1 });
+		}
+	})();
+	var SEED_SEASONS = ['fall', 'winter']; // when the heads hold seed and the galls are worth opening
+	GARDEN.forEach(function (pl, i) {
+		var top = 172 - pl.h - OY; // the head, in yard coordinates
+		if (pl.kind === 'cone' || pl.kind === 'susan') SPOTS['seedHead' + i] = { x: W + pl.x, y: top - 2, kind: 'seedHead' };
+		if (pl.kind === 'gold') {
+			pl.gallY = 172 - Math.round(pl.h * 0.5);
+			// feet low on the stem, so the bill meets the gall
+			SPOTS['gall' + i] = { x: W + pl.x - 2, y: pl.gallY - OY + 10, kind: 'gall', faceRight: true };
+		}
+	});
+	function seedSeason() { return SEED_SEASONS.indexOf(season()) >= 0; }
+
 	// which scene a world x is in (0 = feeder, 1 = garden & pond)
 	function sceneOf(x) { return x < W ? 0 : 1; }
 	var SCENES = ['Feeder', 'Garden & pond'];
@@ -650,6 +687,32 @@
 		});
 	}
 
+	// Goldenrod: narrow leaves up the stem and an arching plume (green buds
+	// in summer, gold in fall, dry tan in winter), and in fall and winter the
+	// round gall a goldenrod gall fly's grub spends the winter in.
+	function drawGoldenrod(R, pl, x, y, s) {
+		var winter = s === 'winter', d = pl.lean;
+		var leaf = s === 'spring' || s === 'summer' ? '#5e9440' : s === 'fall' ? '#8a8a46' : '#9c8460';
+		for (var k = 6; k < pl.h - 4; k += 5) R(x + (k % 10 ? d : -d), 172 - k, x + (k % 10 ? 2 * d : -2 * d), 172 - k - 1, leaf);
+		if (s !== 'spring') {
+			var plume = s === 'summer' ? ['#9aae5a', '#b4c46c'] : s === 'fall' ? ['#f2c230', '#e0a826', '#fad856'] : ['#b8a07a', '#a68e68', '#cfbd98'];
+			for (var j = 0; j < 9; j++) { // the spray arches over to one side
+				var px = x + d * Math.round(j * 0.7), py = y - 1 + Math.round(j * j * 0.06);
+				R(px, py, px, py, plume[j % plume.length]);
+				if (j > 1) R(px, py + 1, px, py + 1, plume[(j + 1) % plume.length]);
+				if (j % 2 && j > 2) R(px + d, py - 1, px + d, py - 1, plume[(j + 2) % plume.length]);
+			}
+			if (winter) R(x, y - 2, x + d * 2, y - 2, '#fafcff');
+		}
+		if (s === 'fall' || winter) {
+			var gy = pl.gallY;
+			ellipse(R, x - 2, gy - 2, x + 2, gy + 2, winter ? '#7a6248' : '#8c7048');
+			R(x - 1, gy - 1, x - 1, gy - 1, winter ? '#9c8264' : '#ae9062'); // lit side
+			R(x + 1, gy + 1, x + 2, gy + 1, '#5c4632');
+			if (winter) R(x - 1, gy - 3, x + 1, gy - 3, '#fafcff');
+		}
+	}
+
 	// The pond with its stone rim and cattails, the wren's nest box on a pole,
 	// the raised garden bed and the stepping stones. Canvas coordinates.
 	function drawGarden(R0, winter) {
@@ -709,18 +772,21 @@
 		R(gx0, 175, gx1, 175, '#ab7652');
 		R(gx0 + 1, 171, gx1 - 1, 174, winter ? '#f6f8fc' : '#543c2c');
 		var green = s === 'spring' || s === 'summer';
-		for (i = 0, x = gx0 + 5; x < gx1 - 2; x += 7, i++) {
-			var kind = ['cone', 'susan', 'grass', 'milk'][i % 4];
-			var ph = { cone: 34, susan: 26, grass: 30, milk: 40 }[kind] + Math.floor(rnd() * 9) - 4;
+		GARDEN.forEach(function (pl) {
+			var x = pl.x, kind = pl.kind, ph = pl.h, y;
 			if (s === 'spring') ph = Math.floor(ph / 3) + 3;
 			var stem = green ? '#4e8038' : '#8a6e4c';
 			if (kind === 'grass') {
 				for (var g = -3; g < 4; g += 2) line(R, x, 172, x + g * 2, 172 - ph + Math.abs(g) * 3, green ? '#a5af5a' : '#c4aa78');
-				continue;
+				return;
 			}
 			line(R, x, 172, x, 172 - ph, stem);
-			line(R, x, 165 - Math.floor(ph / 3), x - 3, 162 - Math.floor(ph / 3), stem);
 			y = 172 - ph;
+			if (kind === 'gold') {
+				drawGoldenrod(R, pl, x, y, s);
+				return;
+			}
+			line(R, x, 165 - Math.floor(ph / 3), x - 3, 162 - Math.floor(ph / 3), stem);
 			if (s === 'spring') {
 				R(x - 1, y, x - 1, y, '#6eaa50');
 				R(x + 1, y, x + 1, y, '#6eaa50');
@@ -739,7 +805,7 @@
 				R(x, y, x, y, '#f0b4c8');
 				R(x - 3, y + 8, x + 3, y + 10, '#548c46');
 			}
-		}
+		});
 		// stepping stones from the pond to the garden
 		[[196, 187], [206, 184], [218, 182], [230, 180]].forEach(function (st) {
 			ellipse(R, st[0] - 5, st[1] - 2, st[0] + 5, st[1] + 2, winter ? '#e2e8f0' : '#a09c96');
@@ -1111,7 +1177,7 @@
 		W: W, WW: WW, H: H, CHIMNEY: [129, 129 - OY], OX: OX, OY: OY, GROUND: GROUND, TRAY_Y: TRAY_Y, BRANCH_Y: BRANCH_Y, FEEDER_X: FEEDER_X,
 		BATH_X: BATH_X, BATH_RIM: BATH_RIM, TRUNK_X: OX + 266,
 		branchTop: branchTop, SPOTS: SPOTS,
-		view: view, camera: camera, sceneOf: sceneOf, SCENES: SCENES, season: season, isWinter: isWinter, timeOfDay: timeOfDay, isNight: isNight,
+		view: view, camera: camera, sceneOf: sceneOf, SCENES: SCENES, toWater: toWater, seedSeason: seedSeason, season: season, isWinter: isWinter, timeOfDay: timeOfDay, isNight: isNight,
 		foliage: foliage, leafFallRate: leafFallRate, FOLIAGE: FOLIAGE, CROWN: CROWN, TWIG_TUFTS: TWIG_TUFTS,
 		drawScenery: drawScenery, line: line, painter: painter,
 		rand: rand, chance: chance, pick: pick

@@ -49,6 +49,9 @@
 	var SPOTS = {
 		tray0: { x: OX + 97, y: TRAY_Y, kind: 'tray', group: 'feeder' },
 		tray1: { x: OX + 145, y: TRAY_Y, kind: 'tray', group: 'feeder' },
+		// a woodpecker clinging to either end of the tray, bill reaching over the lip
+		trayEdgeL: { x: OX + 87, y: 64, kind: 'trayCling', group: 'feeder', faceRight: true },
+		trayEdgeR: { x: OX + 153, y: 64, kind: 'trayCling', group: 'feeder', faceLeft: true },
 		cling: { x: OX + 152, y: 94, kind: 'cling', group: 'suet', faceRight: true },
 		hang: { x: OX + 164, y: 101, kind: 'hang', group: 'suet' },
 		clingR: { x: OX + 176, y: 94, kind: 'cling', group: 'suet', faceLeft: true },

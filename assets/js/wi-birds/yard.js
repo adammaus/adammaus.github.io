@@ -545,38 +545,42 @@
 	// ---------------------------------------------------- the oak's reach
 
 	// The bur oak is one tree across both scenes: a big lower limb grows out
-	// of the trunk's right side and reaches over the pond, and the crown's top
-	// branch carries on too. Canvas coordinates (scene 1's right edge is 359).
+	// of the trunk's far side (past scene 1's right edge, x 359) and reaches
+	// over the pond, and a top branch spreads out above it. Canvas coordinates.
 	function drawOakReach(R, winter) {
 		var rnd = seeded(11);
 		var bark = ['#5f4d3e', '#7b6853', '#5f4d3e', '#3a2e25', '#5f4d3e', '#7b6853', '#4a3c30', '#5f4d3e', '#6b5846'];
 		var OUT = '#2e241d', SNOW = '#fafcff';
 		var tips = [];
-		function limb(x0, y0, x1, y1, w0, w1, bend, outline) {
+		// root: the trunk edge a limb grows out of; it swells into a collar there
+		function limb(x0, y0, x1, y1, w0, w1, bend, root) {
 			if (bend === undefined) bend = 1.2;
 			var n = Math.max(1, Math.floor(Math.sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0))));
 			for (var i = 0; i <= n; i++) {
 				var t = i / n, x = Math.round(x0 + (x1 - x0) * t), y = y0 + (y1 - y0) * t + Math.sin(t * 4) * bend, w = w0 + (w1 - w0) * t;
+				var outline = true;
+				if (root) {
+					var d = x - root;
+					if (d < 9) w += Math.pow((9 - d) / 9, 2) * w0 * 0.9; // the collar
+					outline = d > 0;
+				}
 				for (var yy = Math.round(y - w / 2); yy <= Math.round(y + w / 2); yy++) {
 					var c = bark[(Math.floor(x / 3) * 7 + yy * 3 + (rnd() < 0.5 ? 0 : 1)) % bark.length];
 					if (yy > y + w / 4) c = c === '#7b6853' ? '#5f4d3e' : '#4a3c30'; // the underside in shade
 					R(x, yy, x, yy, c);
 				}
-				if (outline !== false) {
+				if (outline) {
 					dot(R, x, Math.round(y - w / 2) - 1, winter ? SNOW : OUT);
 					dot(R, x, Math.round(y + w / 2) + 1, OUT);
 				}
 			}
 			return [x1, y1];
 		}
-		// lower limb: a collar that flares into the trunk so the joint reads as wood
-		for (var k = 0; k < 6; k++) {
-			limb(346 + k, 104 - (6 - k) * 1.3, 352 + k, 104 - (6 - k) * 0.6, 4 + (6 - k) * 2.2, 4 + (6 - k) * 1.8, 0, false);
-		}
-		var c = limb(350, 104, 420, 96, 11, 6, 2), e = limb(c[0], c[1], 470, 102, 6, 2);
+		// lower limb: out of the trunk's far side, just past scene 1's edge
+		var c = limb(trunkRight(104) - 5, 104, 422, 96, 11, 6, 2, trunkRight(104)), e = limb(c[0], c[1], 470, 102, 6, 2);
 		tips.push(e, limb(c[0], c[1], 444, 78, 3, 1), limb(e[0], e[1], 492, 92, 2, 1), limb(390, 99, 404, 112, 2, 1));
 		// upper limb: the crown's top branch carries on and forks
-		var a = limb(352, 17.5, 400, 12, 9, 5), b = limb(a[0], a[1], 446, 20, 5, 2, 2);
+		var a = limb(trunkRight(17) - 5, 17.5, 404, 12, 9, 5, 1.2, trunkRight(17)), b = limb(a[0], a[1], 446, 20, 5, 2, 2);
 		tips.push(b, limb(a[0], a[1], 432, 2, 3, 1), limb(b[0], b[1], 486, 14, 2, 1), limb(b[0], b[1], 468, 32, 2, 1));
 		tips.forEach(function (tp) {
 			for (var j = 0; j < 3; j++) lineF(R, tp[0], tp[1], tp[0] - 5 + Math.floor(rnd() * 15), tp[1] - 3 - Math.floor(rnd() * 7), bark[Math.floor(rnd() * bark.length)]);
@@ -710,6 +714,12 @@
 	// A bare oak: tapered trunk with a root flare, furrowed bark lit from the
 	// left, a tapering branch with forked twigs, a stub going up out of frame.
 	// Coordinates are relative to OX.
+	var TRUNK_REACH = 14; // extra trunk width on the right (scene 2's) side
+	// x of the trunk's right edge at canvas row y (for the limbs that leave it)
+	function trunkRight(y) {
+		var yy = y - OY, hw = 10 + Math.round(3 * Math.max(0, yy) / GROUND) - (yy < -20 ? 1 : 0);
+		return OX + 266 + hw + TRUNK_REACH;
+	}
 	function drawTree(R, winter) {
 		var cx = 266;
 		var x, y;
@@ -721,7 +731,9 @@
 			var flare = y > GROUND - 12 ? Math.round(Math.pow((y - (GROUND - 12)) / 12, 2) * 9) : 0;
 			// bark edges are never perfectly straight
 			var left = cx - hw - flare + Math.round(Math.sin(y * 0.21) * 0.8);
-			var right = cx + hw + flare + Math.round(Math.sin(y * 0.17 + 2) * 0.8);
+			// the far side bulges past scene 1's right edge, so the big limbs
+			// that reach into scene 2 grow out of it there
+			var right = cx + hw + TRUNK_REACH + flare + Math.round(Math.sin(y * 0.17 + 2) * 0.8);
 			for (x = left; x <= right; x++) {
 				var u = x - left;
 				var f = (u + Math.round(Math.sin(y * 0.18 + u * 0.9) * 1.4) + 50) % 5;
@@ -803,7 +815,7 @@
 
 		// roots meeting the ground
 		R(cx - 22, GROUND - 1, cx - 17, GROUND - 1, SHADE);
-		R(cx + 18, GROUND - 1, cx + 23, GROUND - 1, EDGE);
+		R(cx + 18 + TRUNK_REACH, GROUND - 1, cx + 23 + TRUNK_REACH, GROUND - 1, EDGE);
 		if (winter) R(cx - 21, GROUND - 2, cx - 16, GROUND - 2, '#f4f7fa');
 	}
 

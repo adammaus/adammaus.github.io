@@ -4,7 +4,8 @@
  * A winter bird in Madison (fall through spring). Juncos come in small
  * groups and work the ground under the feeder: hop, double-scratch (a hop
  * forward with both feet kicked back through the snow or leaves), peck.
- * Now and then one hops up to the tray or a branch and flicks its tail.
+ * Now and then one hops up to the tray or a branch and flicks its tail,
+ * or drops onto the bird bath's rim for a few sips.
  * When they flush, the white outer tail feathers flash.
  *
  * Two of them sometimes settle a squabble (events/battle.js): a
@@ -89,6 +90,33 @@
 				tailFlick(c, api);
 			}
 		}
+	}
+
+	// a few sips at the bird bath: bill down to the water (the peck frame),
+	// a ripple, head up to swallow
+	function goBath(c, api) {
+		var rims = api.freeSpots(function (s) { return s.kind === 'rim'; });
+		if (!rims.length) return false;
+		var rim = pick(rims);
+		c.push(api.fly(rim), api.faceTo(SPOTS[rim].x < Y.BATH_X ? 1 : -1), api.pose('perch', rand(0.3, 0.6)));
+		var sips = Math.floor(rand(2, 5));
+		for (var i = 0; i < sips; i++) {
+			c.push(api.pose('peck', rand(0.3, 0.5)), ripple(api), api.pose('perch', rand(0.3, 0.6)));
+			if (chance(0.25)) c.push(api.pose(pick(['look_l', 'look_r']), rand(0.3, 0.6)), api.pose('perch', 0.2));
+		}
+		if (chance(0.3)) tailFlick(c, api);
+		return true;
+	}
+
+	function ripple(api) {
+		return api.call(function (c) {
+			for (var i = 0; i < 2; i++) {
+				api.particle({
+					x: c.x + c.face * rand(7, 10), y: Y.BATH_RIM - 1, vx: rand(-8, 8), vy: rand(-18, -8),
+					color: chance(0.5) ? '#7fc0ea' : '#bfe4f7', floor: Y.GROUND - 1, life: rand(0.25, 0.45)
+				});
+			}
+		});
 	}
 
 	function takeOff(c, api) {
@@ -298,10 +326,21 @@
 			return;
 		}
 
+		if (kind === 'rim') {
+			// done drinking: back down to the ground, or away
+			c.visits--;
+			if (c.visits <= 0) { takeOff(c, api); return; }
+			var land = rand(FEED_X[0], FEED_X[1]);
+			c.push(api.fly(null, land, Y.GROUND), api.pose('perch', 0.3));
+			forage(c, api, land);
+			return;
+		}
+
 		// on the ground
 		c.visits--;
 		if (c.visits <= 0) { takeOff(c, api); return; }
 		var r = Math.random();
+		if (r > 0.85 && goBath(c, api)) return;
 		if (r < 0.15 && !api.groupBusy('feeder', c)) {
 			var trays = api.freeSpots(function (s) { return s.kind === 'tray'; });
 			if (trays.length) { c.push(api.fly(pick(trays))); return; }

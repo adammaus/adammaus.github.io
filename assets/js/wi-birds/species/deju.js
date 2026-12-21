@@ -92,16 +92,16 @@
 		}
 	}
 
-	// a few sips at the bird bath or the pond: bill down to the water (the peck frame),
-	// a ripple, head up to swallow
+	// a few sips at the bird bath or the pond: tipped forward until the bill meets
+	// the water, a ripple, head up to swallow
 	function goBath(c, api) {
-		var rims = api.freeSpots(function (s) { return s.kind === 'rim'; });
+		var rims = api.freeSpots(Y.canDrink);
 		if (!rims.length) return false;
 		var rim = pick(rims);
 		c.push(api.fly(rim), api.faceTo(Y.toWater(rim)), api.pose('perch', rand(0.3, 0.6)));
 		var sips = Math.floor(rand(2, 5));
 		for (var i = 0; i < sips; i++) {
-			c.push(api.pose('peck', rand(0.3, 0.5)), ripple(api), api.pose('perch', rand(0.3, 0.6)));
+			c.push(api.pose('drink', rand(0.35, 0.6)), ripple(api), api.pose('perch', rand(0.3, 0.6)));
 			if (chance(0.25)) c.push(api.pose(pick(['look_l', 'look_r']), rand(0.3, 0.6)), api.pose('perch', 0.2));
 		}
 		if (chance(0.3)) tailFlick(c, api);
@@ -362,10 +362,12 @@
 			'scratch', 'tail_flash', 'up', 'down', 'glide', 'flush',
 			// the battle (events/battle.js): threat, flutter-up and the twirl
 			'threat', 'flutter_up', 'flutter_down', 'hover_front_up', 'hover_front_down', 'hover_back_up', 'hover_back_down',
-			'hover_qfront_up', 'hover_qfront_down', 'hover_qback_up', 'hover_qback_down'],
+			'hover_qfront_up', 'hover_qfront_down', 'hover_qback_up', 'hover_qback_down',
+			// at the water: the peck, tipped further forward
+			'drink'],
 		anchor: {
 			front: [15, 22], blink: [15, 22], look_l: [15, 22], look_r: [15, 22], puff: [15, 22],
-			perch: [19, 22], peck: [19, 22], hop_crouch: [19, 22], hop_air: [18, 22], tail_flash: [19, 22],
+			perch: [19, 22], peck: [19, 22], drink: [19, 22], hop_crouch: [19, 22], hop_air: [18, 22], tail_flash: [19, 22],
 			scratch: [17, 22], glide: [21, 22], up: [18, 21], down: [18, 21], flush: [18, 21],
 			threat: [17, 22], flutter_up: [17, 12], flutter_down: [17, 12], // airborne: anchored at the body
 			hover_front_up: [15, 12], hover_front_down: [15, 12], hover_back_up: [15, 12], hover_back_down: [15, 12],

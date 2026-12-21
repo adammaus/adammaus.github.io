@@ -32,7 +32,7 @@
 	var FLAPS = ['flap_up', 'flap_up', 'glide', 'flap_down', 'flap_down', 'glide']; // slow, deep wingbeats
 
 	function courting() {
-		var m = new Date().getMonth();
+		var m = Y.madison().month;
 		return m === 11 || m === 0 || m === 1;
 	}
 

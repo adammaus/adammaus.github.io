@@ -82,7 +82,7 @@
 
 	// Drink with the bill in the water the whole time, in long sips.
 	function goBath(c, api) {
-		var rims = api.freeSpots(function (s) { return s.kind === 'rim'; });
+		var rims = api.freeSpots(Y.canDrink);
 		if (!rims.length) return false;
 		var rim = pick(rims);
 		c.push(api.fly(rim), api.faceTo(Y.toWater(rim)), api.pose('perch', rand(0.4, 0.8)));

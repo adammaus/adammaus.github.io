@@ -2,7 +2,7 @@
  * WI Birds, part 1 of 3: the yard itself.
  *
  * Sky, far forest, house, bird bath, feeder, suet cage and the bur oak, drawn
- * for the visitor's season and time of day (or the ones picked with the
+ * for the season and time of day in Madison (or the ones picked with the
  * buttons). Also the shared places critters can stand (SPOTS).
  *
  * Everything is in art pixels. "Yard coordinates" start OY pixels below the
@@ -87,7 +87,10 @@
 	// The pond's rim, where birds drink (not bathe): both ends and the back edge.
 	SPOTS.pondL = { x: W + 44, y: 140, kind: 'rim', pond: true, faceRight: true };
 	SPOTS.pondR = { x: W + 196, y: 140, kind: 'rim', pond: true, faceLeft: true };
-	SPOTS.pondBack = { x: W + 112, y: 131, kind: 'rim', pond: true, faceRight: true };
+	SPOTS.pondBack = { x: W + 112, y: 133, kind: 'rim', pond: true, faceRight: true };
+	// Rims worth landing on for a drink: the pond freezes over in winter,
+	// while the bath is heated. For api.freeSpots.
+	function canDrink(s) { return s.kind === 'rim' && !(s.pond && isWinter()); }
 	// which way a bird on a rim spot faces to reach the water
 	function toWater(name) {
 		var s = SPOTS[name];
@@ -125,27 +128,56 @@
 	function sceneOf(x) { return x < W ? 0 : 1; }
 	var SCENES = ['Feeder', 'Garden & pond'];
 
-	// The yard follows the visitor's date and clock unless they pick a
+	// The yard follows the date and clock in Madison unless visitors pick a
 	// season or time of day with the buttons under the scene.
 	// camera: where the window starts in the world (slides between scenes)
 	var view = { season: null, time: null, scene: 0, camera: 0 };
 	function camera() { return view.camera; }
 
+	// The date and time in Madison right now, wherever the visitor is.
+	// Kept for a second, since the yard asks many times a frame.
+	var CLOCK = null, clockAt = 0, clockNow = null;
+	try {
+		CLOCK = new Intl.DateTimeFormat('en-US', {
+			timeZone: 'America/Chicago', hourCycle: 'h23',
+			year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric'
+		});
+	} catch (e) { /* no time zone data: fall back to the visitor's clock */ }
+	function madison() {
+		var now = Date.now();
+		if (clockNow && Math.abs(now - clockAt) < 1000) return clockNow;
+		var d = new Date(now), at = {};
+		if (CLOCK) {
+			CLOCK.formatToParts(d).forEach(function (p) { at[p.type] = +p.value; });
+		} else {
+			at = { year: d.getFullYear(), month: d.getMonth() + 1, day: d.getDate(), hour: d.getHours(), minute: d.getMinutes(), second: d.getSeconds() };
+		}
+		var wall = Date.UTC(at.year, at.month - 1, at.day, at.hour, at.minute, at.second);
+		clockAt = now;
+		clockNow = {
+			month: at.month - 1, // 0 = January
+			hour: at.hour + at.minute / 60,
+			dayOfYear: (wall - Date.UTC(at.year, 0, 0)) / 864e5,
+			// hours behind UTC: 6 in standard time, 5 in daylight time
+			behind: Math.round((now - wall) / 36e5)
+		};
+		return clockNow;
+	}
+
 	function seasonNow() {
 		return ['winter', 'winter', 'spring', 'spring', 'spring', 'summer', 'summer', 'summer',
-			'fall', 'fall', 'fall', 'winter'][new Date().getMonth()];
+			'fall', 'fall', 'fall', 'winter'][madison().month];
 	}
 	function season() { return view.season || seasonNow(); }
 	function isWinter() { return season() === 'winter'; }
 
-	// Sunrise and sunset at Madison's latitude for today, on the visitor's
-	// own clock: the sun's declination and the equation of time, with solar
-	// noon at 12:00 local standard time (13:00 in daylight time). Dawn runs
+	// Sunrise and sunset in Madison today, on Madison's clock: the sun's
+	// declination and the equation of time at its spot on the map. Dawn runs
 	// from civil twilight, when chickadees start calling, to a bit after
 	// sunrise; dusk mirrors it.
-	var LATITUDE = 43.07;
-	function sunTimes(d) {
-		var doy = (d - new Date(d.getFullYear(), 0, 0)) / 864e5;
+	var LATITUDE = 43.07, LONGITUDE = -89.4;
+	function sunTimes(m) {
+		var doy = m.dayOfYear;
 		var g = 2 * Math.PI / 365 * (doy - 1);
 		var decl = 0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g) - 0.006758 * Math.cos(2 * g) +
 			0.000907 * Math.sin(2 * g) - 0.002697 * Math.cos(3 * g) + 0.00148 * Math.sin(3 * g);
@@ -154,16 +186,14 @@
 		var lat = LATITUDE * Math.PI / 180;
 		var cosH = (Math.sin(-0.833 * Math.PI / 180) - Math.sin(lat) * Math.sin(decl)) / (Math.cos(lat) * Math.cos(decl));
 		var halfDay = Math.acos(Math.max(-1, Math.min(1, cosH))) * 180 / Math.PI / 15; // hours
-		var jan = new Date(d.getFullYear(), 0, 1).getTimezoneOffset();
-		var jul = new Date(d.getFullYear(), 6, 1).getTimezoneOffset();
-		var noon = 12 - eqTime / 60 + (d.getTimezoneOffset() < Math.max(jan, jul) ? 1 : 0);
+		var noon = 12 - LONGITUDE / 15 - m.behind - eqTime / 60;
 		return { rise: noon - halfDay, set: noon + halfDay };
 	}
 
 	function timeNow() {
-		var d = new Date();
-		var sun = sunTimes(d);
-		var h = d.getHours() + d.getMinutes() / 60;
+		var m = madison();
+		var sun = sunTimes(m);
+		var h = m.hour;
 		if (h >= sun.rise - 0.6 && h < sun.rise + 0.4) return 'dawn';
 		if (h >= sun.set - 0.4 && h < sun.set + 0.6) return 'dusk';
 		return h > sun.rise && h < sun.set ? 'day' : 'night';
@@ -185,7 +215,7 @@
 	};
 	function foliage() {
 		if (view.season) return { spring: 'spring', summer: 'summer', fall: 'fall', winter: 'winter' }[view.season];
-		var m = new Date().getMonth();
+		var m = madison().month;
 		return ['winter', 'winter', 'bare', 'buds', 'spring', 'summer', 'summer', 'summer',
 			'earlyFall', 'fall', 'lateFall', 'winter'][m];
 	}
@@ -1178,7 +1208,7 @@
 		W: W, WW: WW, H: H, CHIMNEY: [129, 129 - OY], OX: OX, OY: OY, GROUND: GROUND, TRAY_Y: TRAY_Y, BRANCH_Y: BRANCH_Y, FEEDER_X: FEEDER_X,
 		BATH_X: BATH_X, BATH_RIM: BATH_RIM, TRUNK_X: OX + 266,
 		branchTop: branchTop, SPOTS: SPOTS,
-		view: view, camera: camera, sceneOf: sceneOf, SCENES: SCENES, toWater: toWater, seedSeason: seedSeason, season: season, isWinter: isWinter, timeOfDay: timeOfDay, isNight: isNight,
+		view: view, camera: camera, sceneOf: sceneOf, SCENES: SCENES, toWater: toWater, canDrink: canDrink, madison: madison, sunTimes: sunTimes, seedSeason: seedSeason, season: season, isWinter: isWinter, timeOfDay: timeOfDay, isNight: isNight,
 		foliage: foliage, leafFallRate: leafFallRate, FOLIAGE: FOLIAGE, CROWN: CROWN, TWIG_TUFTS: TWIG_TUFTS,
 		drawScenery: drawScenery, line: line, painter: painter,
 		rand: rand, chance: chance, pick: pick

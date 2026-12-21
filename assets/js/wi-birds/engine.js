@@ -19,6 +19,7 @@
  *     kit: 'flier' | 'walker' | 'climber',      // how it arrives and leaves
  *     bird: false,         // optional: not a bird, so no banding code in the list
  *     when: { seasons: [...], times: [...], weight: 1, max: 3 }, // max at once, default 3
+ *           // optional byTime: { dawn: 2 } overrides weight at that time of day
  *     init(c), decide(c, api), drawExtra(ctx, c, box, api), drawUnder(ctx, c, box, api),
  *     // a critter with c.hidden set isn't drawn (a wren inside its nest box)
  *     still(api) -> critters
@@ -367,10 +368,15 @@
 			return loaded(def) && inSeason(def) && countOf(def) < maxOf(def);
 		});
 		if (!options.length || critters.length >= MAX_CRITTERS) return null;
-		var total = options.reduce(function (s, d) { return s + (d.when.weight || 1); }, 0);
+		var t = Y.timeOfDay();
+		function weight(d) {
+			var b = d.when.byTime;
+			return b && b[t] != null ? b[t] : d.when.weight || 1;
+		}
+		var total = options.reduce(function (s, d) { return s + weight(d); }, 0);
 		var r = Math.random() * total;
 		for (var i = 0; i < options.length; i++) {
-			r -= options[i].when.weight || 1;
+			r -= weight(options[i]);
 			if (r <= 0) return options[i];
 		}
 		return options[options.length - 1];

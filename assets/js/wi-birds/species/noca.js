@@ -219,7 +219,8 @@
 			landFrame: function () { return 'perch'; }
 		},
 		// year-round, dawn to dusk, often a pair
-		when: { times: ['dawn', 'day', 'dusk'], weight: 0.9, max: 3 },
+		// first and last at the feeder: busiest at dawn and dusk, still around by day
+		when: { times: ['dawn', 'day', 'dusk'], weight: 0.9, byTime: { dawn: 2.6, dusk: 2.6 }, max: 3 },
 		init: function (c) {
 			c.frame = 'up';
 			c.busy = false;

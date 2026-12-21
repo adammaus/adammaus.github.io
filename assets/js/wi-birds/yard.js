@@ -47,6 +47,8 @@
 		return BRANCH_Y + b[b.length - 1][1];
 	}
 	var BATH_X = 44, BATH_RIM = 100;
+	var BOX_X = W + 214; // the birdhouse pole
+	var PUMPKIN_X = 303;
 
 	// Places a critter can be. kind says what sort of place it is; group
 	// lets a species keep, say, the whole feeder to one bird at a time.
@@ -143,6 +145,8 @@
 			year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric'
 		});
 	} catch (e) { /* no time zone data: fall back to the visitor's clock */ }
+	// ?date=10-31 in the page's URL previews another day of the year.
+	var PREVIEW = /[?&]date=(\d{1,2})-(\d{1,2})\b/.exec(window.location.search);
 	function madison() {
 		var now = Date.now();
 		if (clockNow && Math.abs(now - clockAt) < 1000) return clockNow;
@@ -153,13 +157,20 @@
 			at = { year: d.getFullYear(), month: d.getMonth() + 1, day: d.getDate(), hour: d.getHours(), minute: d.getMinutes(), second: d.getSeconds() };
 		}
 		var wall = Date.UTC(at.year, at.month - 1, at.day, at.hour, at.minute, at.second);
+		var behind = Math.round((now - wall) / 36e5);
+		if (PREVIEW) {
+			at.month = Math.max(1, Math.min(12, +PREVIEW[1]));
+			at.day = Math.max(1, Math.min(31, +PREVIEW[2]));
+			wall = Date.UTC(at.year, at.month - 1, at.day, at.hour, at.minute, at.second);
+		}
 		clockAt = now;
 		clockNow = {
 			month: at.month - 1, // 0 = January
+			day: at.day,
 			hour: at.hour + at.minute / 60,
 			dayOfYear: (wall - Date.UTC(at.year, 0, 0)) / 864e5,
 			// hours behind UTC: 6 in standard time, 5 in daylight time
-			behind: Math.round((now - wall) / 36e5)
+			behind: behind
 		};
 		return clockNow;
 	}
@@ -170,6 +181,20 @@
 	}
 	function season() { return view.season || seasonNow(); }
 	function isWinter() { return season() === 'winter'; }
+
+	// Decorations that go with the calendar: 'pumpkin' in October, 'lights' on
+	// the birdhouse from December 15 through New Year's Day.
+	function specialDay() {
+		var m = madison();
+		if (m.month === 9 && season() === 'fall') return 'pumpkin';
+		if (isWinter() && ((m.month === 11 && m.day >= 15) || (m.month === 0 && m.day === 1))) return 'lights';
+		return '';
+	}
+	// Cicada season: August into September, or whenever Summer is picked.
+	function lateSummer() {
+		var m = madison().month;
+		return view.season ? view.season === 'summer' : m === 7 || m === 8;
+	}
 
 	// Sunrise and sunset in Madison today, on Madison's clock: the sun's
 	// declination and the equation of time at its spot on the map. Dawn runs
@@ -284,6 +309,7 @@
 		}
 		c.drawImage(layer, 0, 0);
 		drawHouseLights(R, time);
+		if (specialDay() === 'pumpkin') drawPumpkinFace(R, time === 'night' || time === 'dusk');
 	}
 
 	function drawNightSky(R) {
@@ -790,7 +816,7 @@
 			if (winter) R(tx - 1, 182 - h + 2, tx + 1, 182 - h + 2, SNOW);
 		}
 		// the wren's nest box on a pole with a cone baffle
-		var bx = 214;
+		var bx = BOX_X - W;
 		R(bx, 113, bx + 1, 183, '#5a5e64');
 		polygon(R, [[bx - 9, 153], [bx + 10, 153], [bx + 4, 145], [bx - 3, 145]], '#787e86');
 		R(bx - 9, 153, bx + 10, 153, '#565a62');
@@ -951,6 +977,37 @@
 		drawOakReach(R, winter);
 		drawFeeder(R, winter);
 		drawGarden(R, winter);
+		if (specialDay() === 'pumpkin') drawPumpkin(R);
+	}
+
+	// October's jack-o'-lantern in the grass beside the oak. Canvas coordinates.
+	function drawPumpkin(R) {
+		var x = PUMPKIN_X, y = OY + GROUND + 2;
+		ellipse(R, x - 9, y - 12, x + 9, y, '#7a3a12');
+		ellipse(R, x - 8, y - 11, x + 8, y - 1, '#d9701e');
+		ellipse(R, x - 5, y - 11, x + 5, y - 1, '#e98a2c');
+		R(x - 5, y - 9, x - 5, y - 3, '#b85a18'); // ribs
+		R(x + 5, y - 9, x + 5, y - 3, '#b85a18');
+		R(x, y - 11, x, y - 10, '#b85a18');
+		R(x - 3, y - 10, x - 2, y - 10, '#f6ad55');
+		R(x, y - 15, x + 1, y - 12, '#5c7a34'); // stem and a curl of vine
+		R(x + 2, y - 15, x + 2, y - 15, '#5c7a34');
+	}
+	// The face, carved dark by day and candlelit after sunset (painted after
+	// the evening wash so it glows).
+	function drawPumpkinFace(R, lit) {
+		var x = PUMPKIN_X, y = OY + GROUND + 2, c = lit ? '#ffd75e' : '#4a2410', hot = lit ? '#fff2b0' : '#4a2410';
+		[-1, 1].forEach(function (side) { // triangle eyes
+			R(x + side * 3, y - 9, x + side * 3, y - 9, c);
+			R(x + side * 3 - 1, y - 8, x + side * 3 + 1, y - 8, c);
+		});
+		R(x, y - 6, x, y - 6, c);
+		R(x - 5, y - 5, x - 5, y - 5, c); // a grin with two teeth
+		R(x + 5, y - 5, x + 5, y - 5, c);
+		R(x - 4, y - 4, x + 4, y - 4, hot);
+		R(x - 3, y - 3, x + 3, y - 3, c);
+		R(x - 2, y - 4, x - 2, y - 4, '#d9701e');
+		R(x + 2, y - 3, x + 2, y - 3, '#d9701e');
 	}
 
 	// A stone bird bath at the left of the yard.
@@ -1023,6 +1080,18 @@
 		var yy = y - OY, hw = 10 + Math.round(3 * Math.max(0, yy) / GROUND) - (yy < -20 ? 1 : 0);
 		return OX + 266 + hw + TRUNK_REACH;
 	}
+	// moss by season: lush in spring and summer, dull the rest of the year
+	var MOSS = {
+		spring: ['#6fa53c', '#86bd4c', '#557f30'], summer: ['#5f9636', '#79ae46', '#4a742b'],
+		fall: ['#6f7f3c', '#83924a', '#56632f'], winter: ['#5f6b41', '#717d50', '#4c5636']
+	};
+	// a round gall on an oak twig, there all year
+	function drawGall(R, x, y) {
+		R(x - 1, y, x + 1, y + 2, '#a8683c');
+		R(x, y, x + 1, y, '#d39a62');
+		R(x - 1, y + 2, x - 1, y + 2, '#7c4a2a');
+		R(x + 1, y + 2, x + 1, y + 2, '#7c4a2a');
+	}
 	function drawTree(R, winter) {
 		var cx = 266;
 		var x, y;
@@ -1047,6 +1116,16 @@
 			}
 			R(left, y, left, y, EDGE);
 			R(right, y, right, y, EDGE);
+			// moss creeping up from the roots, thickest at the edges
+			var creep = (y - (GROUND - 20)) / 20;
+			if (creep > 0) {
+				var moss = MOSS[season()];
+				for (x = left; x <= right; x++) {
+					var clump = ((((x >> 1) + 500) * 73856093) ^ (((y >> 1) + 500) * 19349663)) >>> 0;
+					var inFrom = Math.min(x - left, right - x);
+					if (clump % 100 < creep * 105 - inFrom * 5) R(x, y, x, y, moss[(clump >>> 8) % 5 === 0 ? 1 : (x + y) % 3 === 0 ? 2 : 0]);
+				}
+			}
 		}
 
 		// lichen and a knot hole
@@ -1115,6 +1194,26 @@
 		});
 
 		drawLeaves(R);
+
+		// galls on the twigs
+		[[twigs[0], 0.7], [twigs[3], 0.8], [twigs[5], 0.4]].forEach(function (g) {
+			var tw = g[0];
+			drawGall(R, Math.round(tw[0] + (tw[2] - tw[0]) * g[1]), Math.round(tw[1] + (tw[3] - tw[1]) * g[1]));
+		});
+		// a dog-day cicada's empty husk, still gripping the bark
+		if (lateSummer()) {
+			R(272, 57, 274, 63, '#c88a3a');
+			R(272, 56, 274, 56, '#8a5420'); // head
+			R(271, 57, 271, 57, '#8a5420'); // eyes
+			R(275, 57, 275, 57, '#8a5420');
+			R(273, 57, 273, 60, '#5a3412'); // the split it climbed out of
+			R(272, 61, 274, 61, '#a46a28');
+			R(273, 64, 273, 64, '#a46a28');
+			R(270, 59, 271, 59, '#a46a28'); // legs
+			R(275, 59, 276, 59, '#a46a28');
+			R(270, 62, 271, 62, '#a46a28');
+			R(275, 62, 276, 62, '#a46a28');
+		}
 
 		// roots meeting the ground
 		R(cx - 22, GROUND - 1, cx - 17, GROUND - 1, SHADE);
@@ -1206,9 +1305,9 @@
 	WIB.yard = {
 		// CHIMNEY: where the house's smoke comes out (yard coordinates)
 		W: W, WW: WW, H: H, CHIMNEY: [129, 129 - OY], OX: OX, OY: OY, GROUND: GROUND, TRAY_Y: TRAY_Y, BRANCH_Y: BRANCH_Y, FEEDER_X: FEEDER_X,
-		BATH_X: BATH_X, BATH_RIM: BATH_RIM, TRUNK_X: OX + 266,
+		BATH_X: BATH_X, BATH_RIM: BATH_RIM, BOX_X: BOX_X, SKY: SKY, TRUNK_X: OX + 266,
 		branchTop: branchTop, SPOTS: SPOTS,
-		view: view, camera: camera, sceneOf: sceneOf, SCENES: SCENES, toWater: toWater, canDrink: canDrink, madison: madison, sunTimes: sunTimes, seedSeason: seedSeason, season: season, isWinter: isWinter, timeOfDay: timeOfDay, isNight: isNight,
+		view: view, camera: camera, sceneOf: sceneOf, SCENES: SCENES, toWater: toWater, canDrink: canDrink, madison: madison, sunTimes: sunTimes, seedSeason: seedSeason, season: season, isWinter: isWinter, timeOfDay: timeOfDay, isNight: isNight, specialDay: specialDay, lateSummer: lateSummer,
 		foliage: foliage, leafFallRate: leafFallRate, FOLIAGE: FOLIAGE, CROWN: CROWN, TWIG_TUFTS: TWIG_TUFTS,
 		drawScenery: drawScenery, line: line, painter: painter,
 		rand: rand, chance: chance, pick: pick

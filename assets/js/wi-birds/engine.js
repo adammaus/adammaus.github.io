@@ -53,6 +53,9 @@
 
 	var species = {}; // code -> definition, in the order the files load
 	var events = []; // yard events (hawk shadow, ...)
+	var ambience = []; // snow, mist, footprints, ... (ambience.js)
+
+	WIB.addAmbience = function (a) { ambience.push(a); };
 
 	WIB.addSpecies = function (def) {
 		def.when = def.when || {};
@@ -426,7 +429,20 @@
 
 	canvas.width = W;
 	canvas.height = H;
+	var root = canvas.closest('.wi-birds');
+	var full = false; // the Full screen button
 	function sizeCanvas() {
+		if (full) {
+			// as big as fits above the buttons, in whole device pixels per art pixel
+			var dpr = window.devicePixelRatio || 1;
+			var controls = document.getElementById('birdfeeder-controls');
+			var below = (controls ? controls.offsetHeight + 10 : 0) + (viewBar ? viewBar.offsetHeight + 10 : 0) + 16;
+			var fit = Math.min(root.clientWidth / W, Math.max(120, window.innerHeight - below) / H);
+			SCALE = Math.max(1, Math.floor(fit * dpr)) / dpr;
+			canvas.style.width = W * SCALE + 'px';
+			canvas.style.height = H * SCALE + 'px';
+			return;
+		}
 		// the stage around the canvas shrinks to fit it, so measure what holds the stage
 		var host = canvas.parentNode.classList.contains('birdfeeder-stage') ? canvas.parentNode.parentNode : canvas.parentNode;
 		var avail = host.clientWidth || W * SCALE;
@@ -439,11 +455,12 @@
 	window.addEventListener('resize', sizeCanvas);
 
 	var drawnKey = '';
-	function sceneryKey() { return Y.season() + Y.foliage() + Y.timeOfDay(); }
+	function sceneryKey() { return Y.season() + Y.foliage() + Y.timeOfDay() + Y.specialDay() + Y.lateSummer(); }
 	function rebuildScenery() {
 		drawnKey = sceneryKey();
 		Y.drawScenery(scenery.getContext('2d'));
 		particles = particles.filter(function (p) { return !p.leaf; });
+		ambience.forEach(function (a) { if (a.reset) a.reset(); });
 		updateViewButtons();
 	}
 
@@ -481,6 +498,7 @@
 		ctx.drawImage(scenery, cam, 0, W, H, 0, 0, W, H);
 		ctx.save();
 		ctx.translate(-cam, OY);
+		ambience.forEach(function (a) { if (a.under) a.under(ctx); });
 		activeEvents.forEach(function (a) { if (a.def.draw) a.def.draw(ctx, a.state, api); });
 		for (var i = 0; i < particles.length; i++) {
 			var p = particles[i];
@@ -493,6 +511,7 @@
 		// lower on screen = closer = drawn last
 		critters.slice().sort(function (a, b) { return (a.def.layer || 0) - (b.def.layer || 0) || a.y - b.y; })
 			.forEach(drawCritter);
+		ambience.forEach(function (a) { if (a.over) a.over(ctx); });
 		if (showSpots) {
 			Object.keys(SPOTS).forEach(function (k) {
 				ctx.fillStyle = taken[k] ? '#e0245e' : '#17bf63';
@@ -540,6 +559,7 @@
 
 		critters.forEach(function (c) { c.update(dt); });
 		critters = critters.filter(function (c) { return !c.gone; });
+		ambience.forEach(function (a) { if (a.update) a.update(dt, api); });
 
 		if (Math.random() < Y.leafFallRate() * dt) {
 			var cl = pick(Y.CROWN.concat(Y.TWIG_TUFTS));
@@ -862,6 +882,38 @@
 			else if (btn.hasAttribute('data-season')) setView(btn.getAttribute('data-season'), Y.view.time);
 			else if (btn.hasAttribute('data-time')) setView(Y.view.season, btn.getAttribute('data-time'));
 			else setView(null, null);
+		});
+	}
+
+	// ------------------------------------------------------- full screen
+
+	// The yard and its buttons fill the window; where the browser allows it
+	// (not on iPhones) the window fills the screen too.
+	var fullBtn = document.getElementById('birdfeeder-full');
+	function setFull(on) {
+		if (full === on) return;
+		full = on;
+		root.classList.toggle('birdfeeder-full', on);
+		document.documentElement.classList.toggle('birdfeeder-noscroll', on);
+		fullBtn.textContent = on ? 'Exit full screen' : 'Full screen';
+		sizeCanvas();
+	}
+	if (fullBtn && root) {
+		fullBtn.hidden = false;
+		fullBtn.addEventListener('click', function () {
+			var on = !full;
+			setFull(on);
+			if (on && root.requestFullscreen) {
+				var asked = root.requestFullscreen();
+				if (asked && asked.catch) asked.catch(function () { /* filling the window will do */ });
+			} else if (!on && document.fullscreenElement) document.exitFullscreen();
+		});
+		document.addEventListener('fullscreenchange', function () {
+			if (!document.fullscreenElement) setFull(false);
+			else sizeCanvas();
+		});
+		document.addEventListener('keydown', function (e) {
+			if (e.key === 'Escape' && full && !document.fullscreenElement) setFull(false);
 		});
 	}
 

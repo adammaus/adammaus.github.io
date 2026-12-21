@@ -77,7 +77,7 @@
 			var seats = SEATS.filter(function (k) { return !api.isTaken(k); });
 			var seat = seats.length ? pick(seats) : pick(SEATS);
 			c.push(api.fly(seat, 0, 0, { frames: ['dash'], glide: 'strike', speed: 190, landFrame: function () { return 'perch'; } }),
-				api.faceTo(SPOTS[seat].x > Y.OX + 120 ? -1 : 1)); // face the feeder
+				api.faceTo(SPOTS[seat].x > Y.FEEDER_X ? -1 : 1)); // face the feeder
 			return;
 		}
 		if (!c.watched) {

@@ -415,7 +415,7 @@
 	var spriteVersion = canvas.getAttribute('data-version') ? '?v=' + canvas.getAttribute('data-version') : '';
 	var ctx = canvas.getContext('2d');
 	var scenery = document.createElement('canvas');
-	scenery.width = W;
+	scenery.width = Y.WW; // the whole world; the camera picks the window
 	scenery.height = H;
 	api.scenery = scenery;
 	var SCALE = 2;
@@ -470,10 +470,11 @@
 	var showSpots = false;
 
 	function draw() {
+		var cam = Y.camera();
 		ctx.clearRect(0, 0, W, H);
-		ctx.drawImage(scenery, 0, 0);
+		ctx.drawImage(scenery, cam, 0, W, H, 0, 0, W, H);
 		ctx.save();
-		ctx.translate(0, OY);
+		ctx.translate(-cam, OY);
 		activeEvents.forEach(function (a) { if (a.def.draw) a.def.draw(ctx, a.state, api); });
 		for (var i = 0; i < particles.length; i++) {
 			var p = particles[i];
@@ -625,7 +626,7 @@
 
 	function toYard(clientX, clientY) {
 		var r = canvas.getBoundingClientRect();
-		return { x: (clientX - r.left) / r.width * W, y: (clientY - r.top) / r.height * H - OY, r: r };
+		return { x: (clientX - r.left) / r.width * W + Y.camera(), y: (clientY - r.top) / r.height * H - OY, r: r };
 	}
 
 	function critterAt(clientX, clientY) {

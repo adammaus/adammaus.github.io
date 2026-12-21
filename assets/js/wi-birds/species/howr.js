@@ -1,7 +1,7 @@
 /*
  * WI Birds species: House Wren (HOWR).
  *
- * A summer bird that moves into the nest box by the bath. Sings its long
+ * A summer bird that moves into the nest box by the pond (garden scene). Sings its long
  * bubbly song from the box roof (or a branch) with the tail cocked, flicking
  * the tail between bursts. Hops on the lawn near the bath pecking for bugs,
  * picks up a twig, carries it up to the roof, wiggles it about, then squeezes
@@ -16,7 +16,10 @@
 	var SPOTS = Y.SPOTS;
 	var rand = Y.rand, chance = Y.chance, pick = Y.pick;
 
-	var LAWN = [Y.BATH_X + 16, SPOTS.boxRoof.x + 50]; // ground around the bath and the box
+	// The nest box moves to the garden scene; until it's built the wren
+	// sings from the oak and forages on the lawn.
+	var HAS_BOX = !!SPOTS.boxRoof;
+	var LAWN = HAS_BOX ? [SPOTS.boxRoof.x - 40, SPOTS.boxRoof.x + 50] : [Y.BATH_X + 16, Y.BATH_X + 100]; // ground near the box
 	// bill tip in sprite pixels (facing right), where a carried twig goes in flight
 	var BILL = { up: [23, 13], down: [23, 13], glide: [23, 13], tuck: [23, 13] };
 
@@ -103,7 +106,7 @@
 		}
 
 		if (c.stick) {
-			if (!api.isTaken('boxRoof') && !api.isTaken('boxHole')) { nest(c, api); return; }
+			if (HAS_BOX && !api.isTaken('boxRoof') && !api.isTaken('boxHole')) { nest(c, api); return; }
 			c.push(api.pose('carry_stick', 0.6), set('stick', false), api.pose('perch', 0.3));
 		}
 
@@ -115,7 +118,7 @@
 				if (chance(0.5)) { forage(c, api); return; }
 			}
 			// just arrived (or done on the lawn): to the box roof or a branch to sing
-			if (!api.isTaken('boxRoof') && chance(0.7)) c.push(api.fly('boxRoof'), api.faceTo(pick([-1, 1])));
+			if (HAS_BOX && !api.isTaken('boxRoof') && chance(0.7)) c.push(api.fly('boxRoof'), api.faceTo(pick([-1, 1])));
 			else {
 				var spots = api.freeSpots(function (s) { return s.kind === 'branch' && !s.roof; });
 				if (!spots.length) { forage(c, api); return; }
@@ -193,7 +196,8 @@
 		},
 		still: function (api, make) {
 			var a = make();
-			a.x = SPOTS.boxRoof.x; a.y = SPOTS.boxRoof.y; a.frame = 'sing_a'; a.face = -1;
+			var s = SPOTS.boxRoof || SPOTS.branch2;
+			a.x = s.x; a.y = s.y; a.frame = 'sing_a'; a.face = -1;
 			return [a];
 		}
 	});

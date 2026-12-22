@@ -275,10 +275,11 @@
 	color: #424242;
 }
 
-/* who's around: two columns of critters under the yard, in sections */
+/* who's around (list.js): a shelf of stickers under the yard; clicking one
+   opens its card under that row */
 .birdfeeder-who {
-	max-width: 680px;
-	margin: 18px auto 0;
+	max-width: 720px;
+	margin: 20px auto 0;
 	text-align: left;
 }
 
@@ -286,167 +287,314 @@
 	display: none;
 }
 
-.birdfeeder-who .birdfeeder-who-title {
-	margin: 0 0 8px;
-	font-size: 15px;
+.birdfeeder-who .shelf-title {
+	margin: 0 0 10px;
+	font-size: 17px;
+	line-height: 1.3;
 	font-weight: 600;
-	color: #424242;
+	color: #222;
 }
 
-.birdfeeder-grid {
-	display: grid;
-	grid-template-columns: repeat(2, minmax(0, 1fr));
-	gap: 0 24px;
+.birdfeeder-who button {
+	font-family: inherit;
+	cursor: pointer;
 }
 
-.birdfeeder-grid .birdfeeder-section {
-	grid-column: 1 / -1;
-	margin: 14px 0 6px;
-	font-size: 13px;
-	font-weight: 600;
-	color: #6a6a6a;
+.birdfeeder-who button:focus-visible,
+.birdfeeder-who a:focus-visible {
+	outline: 2px solid #2a7ae2;
+	outline-offset: 2px;
 }
 
-@media (max-width: 560px) {
-	.birdfeeder-grid {
-		grid-template-columns: minmax(0, 1fr);
-	}
-}
-
-.birdfeeder-critter {
-	display: flex;
-	gap: 10px;
-	align-items: flex-start;
-	padding: 8px 0;
-	border-top: 1px solid #eee;
-}
-
-.birdfeeder-thumb {
-	flex: none;
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	width: 56px;
-}
-
-.birdfeeder-pic {
-	display: flex;
-	align-items: center;
-	height: 40px;
-}
-
-.birdfeeder-thumb canvas,
-.birdfeeder-thumb img {
+.birdfeeder-who canvas,
+.birdfeeder-who img {
 	display: block;
+	max-width: none;
 	image-rendering: pixelated;
 	image-rendering: crisp-edges;
 }
 
-
-.birdfeeder-code {
-	margin-top: 2px;
-	font-size: 11px;
-	line-height: 1.2;
-	letter-spacing: 0.5px;
-	color: #828282;
-}
-
-.birdfeeder-about {
-	flex: 1;
-	min-width: 0;
-}
-
-.birdfeeder-about a {
-	color: #111;
-	font-weight: 500;
-	text-decoration: none;
-}
-
-.birdfeeder-about a:hover,
-.birdfeeder-about a:focus-visible {
-	text-decoration: underline;
-}
-
-.birdfeeder-when,
-.birdfeeder-yard-label {
-	display: block;
-	font-size: 12px;
-	line-height: 1.3;
-	color: #828282;
-}
-
-.birdfeeder-scenes {
+.shelf-tabs {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 6px;
-	margin-top: 6px;
 }
 
-.birdfeeder-scene {
-	padding: 2px 10px;
+.shelf-tabs button {
+	padding: 7px 14px;
 	border: 1px solid #ccc;
-	border-radius: 12px;
-	background: #f2f2f2;
-	color: #424242;
-	font-size: 12px;
-	cursor: pointer;
-}
-
-.birdfeeder-scene:hover,
-.birdfeeder-scene:focus-visible {
-	border-color: #828282;
-	background: #e9e9e9;
-}
-
-.birdfeeder-plus {
-	flex: none;
-	width: 28px;
-	height: 28px;
-	margin-top: 4px;
-	padding: 0;
-	border: 1px solid #ccc;
-	border-radius: 50%;
+	border-radius: 18px;
 	background: #fff;
 	color: #424242;
-	font-size: 17px;
-	line-height: 1;
-	cursor: pointer;
+	font-size: 14px;
 }
 
-.birdfeeder-plus:hover,
-.birdfeeder-plus:focus-visible {
+.shelf-tabs button:hover {
 	border-color: #828282;
 }
 
-.birdfeeder-plus:disabled {
-	color: #ccc;
-	border-color: #eee;
-	cursor: default;
+.shelf-tabs button[aria-pressed="true"] {
+	background: #424242;
+	border-color: #424242;
+	color: #fff;
 }
 
-/* reduced motion: the yard is a still picture, so nothing to call in */
-.birdfeeder-still .birdfeeder-plus,
-.birdfeeder-still .birdfeeder-scenes,
-.birdfeeder-still .birdfeeder-yard {
+.shelf-tabs span {
+	margin-left: 5px;
+	opacity: 0.7;
+}
+
+.shelf-tiles {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+	gap: 4px;
+	margin-top: 12px;
+}
+
+.shelf-tile {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 4px;
+	padding: 8px 2px 7px;
+	border: 1px solid transparent;
+	border-radius: 10px;
+	background: none;
+	color: #424242;
+	font-size: 13px;
+	line-height: 1.2;
+	letter-spacing: -0.2px;
+	text-align: center;
+}
+
+.shelf-pic {
+	display: flex;
+	align-items: flex-end;
+	justify-content: center;
+	height: 42px;
+}
+
+/* found: pointed at in the yard; lit: in the yard right now */
+.shelf-tile:hover,
+.shelf-tile.found {
+	background: #f1f1f1;
+}
+
+.shelf-tile.lit,
+.shelf-hint i {
+	background: #fff3c9;
+}
+
+.shelf-tile.lit:hover,
+.shelf-tile.lit.found {
+	background: #ffe9a3;
+}
+
+.shelf-tile[aria-expanded="true"] {
+	border-color: #424242;
+}
+
+.shelf-many {
+	position: absolute;
+	top: 4px;
+	right: 6px;
+	font-weight: 600;
+	color: #7a5c00;
+}
+
+/* critters of other seasons and times are silhouettes until pointed at */
+.shelf-tile.away canvas,
+.shelf-tile.away img {
+	filter: brightness(0) opacity(0.28);
+}
+
+.shelf-tile.away:hover canvas,
+.shelf-tile.away:hover img,
+.shelf-tile.away[aria-expanded="true"] canvas,
+.shelf-tile.away[aria-expanded="true"] img {
+	filter: none;
+}
+
+.birdfeeder-who .shelf-hint {
+	margin: 10px 0 0;
+	font-size: 13px;
+	color: #6a6a6a;
+}
+
+.shelf-hint i {
+	display: inline-block;
+	width: 11px;
+	height: 11px;
+	margin-right: 5px;
+	border: 1px solid #e6cb74;
+	border-radius: 3px;
+	vertical-align: -1px;
+}
+
+.shelf-card {
+	grid-column: 1 / -1;
+	display: grid;
+	grid-template-columns: 116px minmax(0, 1fr) auto;
+	gap: 6px 18px;
+	align-items: center;
+	margin: 4px 0 8px;
+	padding: 14px 16px;
+	border: 1px solid #d9d9d9;
+	border-radius: 12px;
+	background: #fff;
+	scroll-margin: 10px;
+}
+
+.shelf-big {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 100px;
+}
+
+.shelf-card p {
+	margin: 3px 0 0;
+	font-size: 14px;
+	line-height: 1.4;
+	color: #424242;
+}
+
+.shelf-card .shelf-name {
+	margin: 0;
+	font-size: 19px;
+	line-height: 1.2;
+	font-weight: 600;
+	color: #111;
+}
+
+.shelf-name small {
+	margin-left: 6px;
+	font-size: 13px;
+	font-weight: 400;
+	letter-spacing: 0.4px;
+	color: #6a6a6a;
+}
+
+.shelf-acts {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin-top: 9px;
+}
+
+.shelf-acts button,
+.shelf-acts a {
+	padding: 6px 12px;
+	border: 1px solid #ccc;
+	border-radius: 16px;
+	background: #fff;
+	color: #222;
+	font-size: 13px;
+	line-height: 1.3;
+	text-decoration: none;
+}
+
+.shelf-acts [hidden] {
 	display: none;
 }
 
-.birdfeeder-away {
-	margin: 10px 0 0;
-	font-size: 13px;
-	color: #828282;
+.shelf-acts button:hover,
+.shelf-acts a:hover {
+	border-color: #828282;
 }
 
-.birdfeeder-go {
+.shelf-acts .shelf-main {
+	background: #424242;
+	border-color: #424242;
+	color: #fff;
+}
+
+.birdfeeder-who .shelf-acts button:disabled {
+	opacity: 0.4;
+	cursor: default;
+}
+
+/* when it comes: seasons across, times down */
+.birdfeeder-who .shelf-when {
+	width: 268px;
+	margin: 0;
+	table-layout: fixed;
+	border: none;
+	border-collapse: separate;
+	border-spacing: 3px;
+	font-size: 13px;
+	color: #6a6a6a;
+}
+
+.birdfeeder-who .shelf-when tr,
+.birdfeeder-who .shelf-when th,
+.birdfeeder-who .shelf-when td {
 	padding: 0;
 	border: none;
 	background: none;
-	color: #2a7ae2;
-	font: inherit;
-	cursor: pointer;
+	font-weight: 400;
+	text-align: center;
 }
 
-.birdfeeder-go:hover,
-.birdfeeder-go:focus-visible {
-	text-decoration: underline;
+.birdfeeder-who .shelf-when tbody th {
+	padding-right: 5px;
+	text-align: right;
+}
+
+.shelf-when button {
+	display: block;
+	width: 100%;
+	height: 20px;
+	padding: 0;
+	border: 1px solid transparent;
+	border-radius: 4px;
+	background: #efefef;
+}
+
+.shelf-when .yes {
+	background: #8fbf73;
+}
+
+.shelf-when button:hover {
+	border-color: #828282;
+}
+
+.shelf-when .now {
+	border: 2px solid #222;
+}
+
+@media (max-width: 640px) {
+	.shelf-tabs {
+		gap: 4px;
+	}
+
+	.shelf-tabs button {
+		padding: 7px 10px;
+		font-size: 13px;
+	}
+
+	.shelf-tiles {
+		grid-template-columns: repeat(auto-fill, minmax(82px, 1fr));
+		gap: 2px;
+	}
+
+	.shelf-card {
+		grid-template-columns: 84px minmax(0, 1fr);
+		gap: 8px 12px;
+		padding: 12px;
+	}
+
+	.shelf-big {
+		min-height: 72px;
+	}
+
+	.birdfeeder-who .shelf-when {
+		grid-column: 1 / -1;
+		width: 100%;
+	}
+
+	.shelf-when button {
+		height: 26px;
+	}
 }

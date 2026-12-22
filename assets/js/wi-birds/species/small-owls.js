@@ -1,12 +1,14 @@
 /*
- * WI Birds species: Eastern Screech-Owl (EASO), gray or red.
+ * WI Birds species: the two small owls that use the hollow in the oak.
  *
- * Lives in the knot hole in the oak. After dark it peeks out, looks around,
- * leans halfway out, and goes to sit on a branch for a while before slipping
- * back in; other nights it flies in from somewhere else and lets itself in.
- * When the Great Horned Owl is about it stretches up thin and pretends to be
- * a broken branch, or drops out of sight. By day, once in a while, it dozes
- * in the doorway in the sun.
+ *   EASO  Eastern Screech-Owl, gray or red: all year.
+ *   NSWO  Northern Saw-whet Owl: a tiny visitor, fall through spring.
+ *
+ * After dark one peeks out of the hollow, looks around, leans halfway out,
+ * and goes to sit on a branch for a while before slipping back in; other
+ * nights it flies in from somewhere else and lets itself in. When a bigger
+ * owl is about it stretches up thin and pretends to be a broken branch, or
+ * drops out of sight. By day, once in a while, it dozes in the doorway.
  */
 (function () {
 	'use strict';
@@ -19,8 +21,8 @@
 
 	function dark() { var t = Y.timeOfDay(); return t === 'night' || t === 'dusk'; }
 
-	function bigOwl(api) {
-		return api.critters().some(function (o) { return o.def.code === 'ghow' && !o.gone; });
+	function biggerOwl(c, api) {
+		return api.critters().some(function (o) { return c.def.fears.indexOf(o.def.code) >= 0 && !o.gone; });
 	}
 
 	// ------------------------------------------------------------ in the hole
@@ -44,7 +46,7 @@
 	function atHome(c, api) {
 		if (c.leaveSoon) { api.leave(c); return; }
 		if (c.visits-- <= 0) { c.leaveSoon = true; duck(c, api, 0.5); return; }
-		if (bigOwl(api)) {
+		if (biggerOwl(c, api)) {
 			// not coming out, but it can't help checking
 			duck(c, api, rand(2, 4));
 			c.push(api.pose('peek', rand(0.8, 1.8)), api.pose('peek_look', rand(0.5, 1)), api.pose('peek', rand(0.3, 1)));
@@ -69,7 +71,15 @@
 	}
 
 	function sit(c, api) {
-		if (bigOwl(api)) { c.push(api.pose('freeze', rand(2.5, 5))); return; }
+		if (biggerOwl(c, api)) { c.push(api.pose('freeze', rand(2.5, 5))); return; }
+		if (c.def.frames.indexOf('head_bob') >= 0 && chance(0.4)) {
+			// the saw-whet's extras: judging a distance, or fluffed up against the cold
+			if (Y.isWinter() && chance(0.4)) c.push(api.pose('puff', rand(1.5, 3)), api.pose('perch', 0.4));
+			else if (chance(0.5)) {
+				for (var i = 0; i < 3; i++) c.push(api.pose('head_bob', 0.28), api.pose('perch', 0.24));
+			} else c.push(api.faceTo(pick([-1, 1])), api.pose('side', rand(0.6, 1.2)), api.pose('side_look', rand(1, 2)), api.pose('side', 0.4), api.faceTo(1));
+			return;
+		}
 		var r = Math.random();
 		if (r < 0.3) c.push(api.pose('perch', rand(1, 2.5)), api.pose('blink', 0.18), api.pose('perch', rand(0.5, 1.5)));
 		else if (r < 0.65) c.push(api.pose('look_l', rand(0.6, 1.3)), api.pose('look_r', rand(0.6, 1.3)), api.pose('perch', rand(0.5, 1)));
@@ -87,7 +97,7 @@
 			c.sits = Math.floor(rand(2, 5));
 			var spots = branches(api);
 			// already at home, or flying in
-			if (!api.isTaken('knot') && (!dark() || bigOwl(api) || !spots.length || chance(0.6))) {
+			if (!api.isTaken('knot') && (!dark() || biggerOwl(c, api) || !spots.length || chance(0.6))) {
 				api.claim(c, 'knot');
 				c.x = SPOTS.knot.x;
 				c.y = SPOTS.knot.y;
@@ -112,45 +122,76 @@
 		else c.push(api.fly(null, Y.camera() - 25, rand(-20, 30)), api.call(api.gone));
 	}
 
-	WIB.addSpecies({
+	// Both work the same way; o fills in what differs.
+	function add(o) {
+		var def = {
+			sheet: o.code + '.png',
+			w: 36, h: 28,
+			thumb: 'perch',
+			fearless: true,
+			kit: 'flier',
+			leave: away,
+			flight: {
+				frames: o.flap,
+				glide: 'land',
+				speed: 80,
+				landFrame: function (kind) { return kind === 'knot' ? 'enter' : 'perch'; }
+			},
+			init: function (c) {
+				c.frame = 'glide';
+				c.landed = false;
+				c.visits = Math.floor(rand(4, 9));
+				// always from the left: the side of the oak the branch is on
+				c.x = -20;
+				c.y = rand(-10, 30);
+			},
+			decide: decide
+		};
+		Object.keys(o).forEach(function (k) { def[k] = o[k]; });
+		// the middle of the knot hole for the frames in it
+		['enter', 'peek', 'peek_blink', 'peek_look', 'half_out', 'hole'].forEach(function (f) { def.anchor[f] = [18, 14]; });
+		WIB.addSpecies(def);
+	}
+
+	add({
 		code: 'easo',
 		name: 'Eastern Screech-Owl',
 		url: 'https://www.inaturalist.org/taxa/19765-Megascops-asio',
-		sheet: 'easo.png',
-		w: 36, h: 28,
-		thumb: 'perch',
 		sexes: ['gray', 'red'], // color morphs, not sexes
-		fearless: true,
 		frames: ['perch', 'blink', 'sleepy', 'look_l', 'look_r', 'freeze', 'side', 'side_blink', 'up', 'down', 'glide', 'land',
 			'enter', 'peek', 'peek_blink', 'peek_look', 'half_out', 'hole'],
-		// the feet when perched; the middle of the knot hole for the frames in it
-		anchor: {
+		anchor: { // the feet when perched
 			perch: [18, 25], blink: [18, 25], sleepy: [18, 25], look_l: [18, 25], look_r: [18, 25], freeze: [18, 25],
-			side: [19, 25], side_blink: [19, 25], up: [18, 22], down: [18, 8], glide: [18, 22], land: [28, 25],
-			enter: [18, 14], peek: [18, 14], peek_blink: [18, 14], peek_look: [18, 14], half_out: [18, 14], hole: [18, 14]
+			side: [19, 25], side_blink: [19, 25], up: [18, 22], down: [18, 8], glide: [18, 22], land: [28, 25]
 		},
-		kit: 'flier',
-		leave: away,
-		flight: {
-			frames: ['up', 'up', 'glide', 'down', 'down', 'glide'],
-			glide: 'land',
-			speed: 80,
-			landFrame: function (kind) { return kind === 'knot' ? 'enter' : 'perch'; }
-		},
+		flap: ['up', 'up', 'glide', 'down', 'down', 'glide'],
+		fears: ['ghow'],
 		when: { times: ['dusk', 'night', 'dawn', 'day'], byTime: { dusk: 0.8, night: 1.2, dawn: 0.3, day: 0.12 }, max: 1 },
-		init: function (c) {
-			c.frame = 'glide';
-			c.landed = false;
-			c.visits = Math.floor(rand(4, 9));
-			// out of the left when it flies in: the hole's branch side
-			c.x = -20;
-			c.y = rand(-10, 30);
-		},
-		decide: decide,
 		still: function (api, make) {
 			if (!dark()) return [];
 			var a = make();
 			a.x = SPOTS.knot.x; a.y = SPOTS.knot.y; a.frame = 'peek'; a.face = 1;
+			return [a];
+		}
+	});
+
+	add({
+		code: 'nswo',
+		name: 'Northern Saw-whet Owl',
+		url: 'https://www.inaturalist.org/taxa/20356-Aegolius-acadicus',
+		frames: ['perch', 'blink', 'sleepy', 'look_l', 'look_r', 'head_bob', 'puff', 'freeze', 'side', 'side_blink', 'side_look',
+			'up', 'mid', 'down', 'glide', 'land', 'enter', 'peek', 'peek_blink', 'peek_look', 'half_out', 'hole'],
+		anchor: {
+			perch: [18, 25], blink: [18, 25], sleepy: [18, 25], look_l: [18, 25], look_r: [18, 25], head_bob: [18, 25], puff: [18, 25], freeze: [18, 25],
+			side: [20, 25], side_blink: [20, 25], side_look: [20, 25], up: [18, 22], mid: [18, 9], down: [18, 6], glide: [18, 22], land: [30, 23]
+		},
+		flap: ['up', 'mid', 'down', 'mid'],
+		fears: ['ghow', 'easo'], // a screech-owl is a danger to this one too
+		when: { seasons: ['fall', 'winter', 'spring'], times: ['dusk', 'night', 'dawn', 'day'], byTime: { dusk: 0.6, night: 0.9, dawn: 0.2, day: 0.08 }, max: 1 },
+		still: function (api, make) {
+			if (!dark()) return [];
+			var a = make();
+			a.x = SPOTS.limb2.x; a.y = SPOTS.limb2.y; a.frame = 'perch'; a.face = 1;
 			return [a];
 		}
 	});

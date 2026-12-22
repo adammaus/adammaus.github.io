@@ -174,7 +174,8 @@
 	// Fly to a spot (claiming it) or to a point, in short bounding bursts.
 	// opts: { frames: [up, down], glide, speed, landFrame(kind),
 	//         flareToGround (use glide for landings on the lawn too),
-	//         tucked, undulate: { period, flap, amp } for bounding flight }
+	//         tucked, undulate: { period, flap, amp } for bounding flight,
+	//         y (land this high on the spot instead, e.g. low on the trunk) }
 	function fly(spotName, x, y, opts) {
 		var sx, sy, tx, ty, dur, arc;
 		return {
@@ -183,7 +184,7 @@
 				if (spotName) {
 					claim(c, spotName);
 					tx = SPOTS[spotName].x;
-					ty = SPOTS[spotName].y;
+					ty = opts.y != null ? opts.y : SPOTS[spotName].y;
 				} else {
 					claim(c, null);
 					tx = x;
@@ -230,6 +231,35 @@
 				return false;
 			}
 		};
+	}
+
+	// Flycatching: out from the perch in a loop after a bug, and back again.
+	// Queues the whole thing. opts: { out, drop (px), frames: [up, down],
+	// catchFrame (as it snaps the bug up), glide, speed }. The engine draws c.bug.
+	function sally(c, opts) {
+		var home = { x: SPOTS[c.spot].x, y: SPOTS[c.spot].y };
+		var dir = c.face, out = opts.out, drop = opts.drop, dur = out / (opts.speed || 30);
+		var got = chance(0.8);
+		c.push(pose('perch', rand(0.6, 1.4)), call(function (b) {
+			b.bug = { x: home.x + dir * (out + 12), y: home.y - 8 + drop };
+		}), pose('perch', 0.5), {
+			run: function (b, t) {
+				// a flat ellipse: out along the bottom, back over the top
+				var p = Math.min(1, t / dur), a = p * Math.PI * 2;
+				b.x = home.x + dir * out * (1 - Math.cos(a)) / 2;
+				b.y = home.y + drop * (1 - Math.cos(a)) / 2 + Math.sin(a) * 7;
+				b.face = p < 0.5 ? dir : -dir;
+				b.frame = p > 0.8 ? opts.glide || 'glide' : opts.catchFrame && p > 0.42 && p < 0.5 ? opts.catchFrame :
+					Math.floor(t / 0.07) % 2 ? 'down' : 'up';
+				if (p >= 0.5 && got) b.bug = null;
+				if (p < 1) return false;
+				b.x = home.x;
+				b.y = home.y;
+				b.bug = null;
+				b.frame = 'perch';
+				return true;
+			}
+		}, pose('perch', rand(0.4, 0.9)), pose('perch_blink', 0.12), pose('perch', 0.4), faceTo(dir));
 	}
 
 	// A single hop of dx pixels (crouch, air, crouch).
@@ -345,10 +375,12 @@
 	// One critter bolts (a jay barging onto the tray, say).
 	function scare(c) {
 		if (c.def.fearless || c.leaving) return;
+		if (c.def.holdStill && c.def.holdStill(c, api)) return; // trusts its camouflage
 		c.clear();
 		c.frozen = 0;
 		c.leaving = true;
 		c.hidden = false;
+		c.bug = null;
 		if (c.def.onFlush) c.def.onFlush(c, api);
 		KITS[c.def.kit].leave(c, true);
 	}
@@ -396,7 +428,7 @@
 	// What species and event files get to use.
 	var api = {
 		yard: Y, SPOTS: SPOTS, rand: rand, chance: chance, pick: pick,
-		pose: pose, faceTo: faceTo, call: call, wait: wait, fly: fly, hop: hop, walk: walk, climb: climb,
+		pose: pose, faceTo: faceTo, call: call, wait: wait, fly: fly, sally: sally, hop: hop, walk: walk, climb: climb,
 		leave: leave, gone: gone, claim: claim, freeSpots: freeSpots, groupBusy: groupBusy,
 		isTaken: function (name) { return !!taken[name]; },
 		flush: flush, scare: scare, spawn: spawn,
@@ -481,6 +513,10 @@
 		if (!def.sprite.alpha || c.hidden) return; // hidden: inside a nest box, say
 		var i = def.frames.indexOf(c.frame);
 		var box = frameBox(c);
+		if (c.bug) {
+			ctx.fillStyle = '#1a1814';
+			ctx.fillRect(Math.round(c.bug.x), Math.round(c.bug.y + Math.sin(performance.now() / 90) * 1.5), 1, 1);
+		}
 		if (def.drawUnder) def.drawUnder(ctx, c, box, api);
 		ctx.save();
 		if (c.upright) {

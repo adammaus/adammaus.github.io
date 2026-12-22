@@ -1,7 +1,11 @@
 /*
- * WI Birds species: White-breasted Nuthatch (WBNU), adult male.
+ * WI Birds species: the two nuthatches.
  *
- * Year-round. Lands on the oak trunk and walks down it head-first in little
+ *   WBNU  White-breasted Nuthatch, adult male: year-round.
+ *   RBNU  Red-breasted Nuthatch: a rarer winter visitor, smaller, with a
+ *         tin-horn "hank hank" call.
+ *
+ * Both have the same moves. Lands on the oak trunk and walks down it head-first in little
  * hops, stopping to look around and probe the bark. Picks a seed off the
  * feeder tray, flies it to the trunk, wedges it into a crack in the bark and
  * hammers it open. Also clings to the suet cage and sits on the branch.
@@ -20,7 +24,7 @@
 	var SEED_CHIPS = ['#e8e0c8', '#3c3a38'];
 	var SUET = ['#d9c27a', '#c9ad5c'];
 	var WALK_BOTTOM = 112; // lowest point on the trunk it walks down to (yard y)
-	var FLIGHT = ['up', 'down', 'glide'];
+	var FLIGHT = ['up', 'down', 'glide', 'tuck'];
 
 	// a sunflower seed: pale tip, dark hull
 	function drawSeed(ctx, x, y) {
@@ -71,7 +75,7 @@
 	function wedgeSeed(c, api) {
 		c.push(api.pose('cling_seed', rand(0.4, 0.7)), api.pose('cling_hammer', 0.25), api.call(function (b) {
 			b.seed = false;
-			b.wedged = { x: b.x + 4 * b.face, y: b.y - 9 };
+			b.wedged = { x: b.x + b.def.wedge[0] * b.face, y: b.y + b.def.wedge[1] };
 		}), api.pose('cling', rand(0.3, 0.5)));
 		var n = Math.floor(rand(5, 10));
 		for (var i = 0; i < n; i++) {
@@ -103,6 +107,19 @@
 		c.face = chance(0.5) ? 1 : -1;
 		c.push(api.pose('perch', rand(0.6, 1.4)));
 		if (chance(0.5)) c.push(api.pose('perch_blink', 0.12), api.pose('perch', rand(0.4, 0.9)));
+		if (c.def.calls) {
+			var n = Math.floor(rand(2, 5));
+			for (var i = 0; i < n; i++) c.push(api.pose('hank', 0.16), api.pose('perch', 0.14));
+			c.push(api.pose('perch', rand(0.3, 0.6)), api.pose('front', rand(0.6, 1.3)), api.pose('blink', 0.12), api.pose('front', rand(0.3, 0.8)));
+		}
+	}
+
+	// two short notes off the bill for each "hank"
+	function drawHank(ctx, c, box) {
+		var x = c.face > 0 ? box.x + c.def.w + 1 : box.x - 3;
+		ctx.fillStyle = '#ffffff';
+		ctx.fillRect(x, box.y + 17, 2, 1);
+		ctx.fillRect(x, box.y + 20, 2, 1);
 	}
 
 	function suetSpots(api) {
@@ -158,11 +175,59 @@
 		api.leave(c);
 	}
 
-	WIB.addSpecies({
+	var DAYLIGHT = ['dawn', 'day', 'dusk'];
+
+	// What both have in common; o fills in the rest. o.wedge is where the seed
+	// sits in the bark, from the feet; o.bill the bill tip in flight frames.
+	function add(o) {
+		var def = {
+			sheet: o.code + '.png',
+			thumb: 'perch',
+			kit: 'climber',
+			flight: {
+				frames: ['up', 'down'],
+				tucked: o.tucked,
+				undulate: { period: 0.6, flap: 0.45, amp: 3 },
+				glide: 'glide',
+				speed: 100,
+				landFrame: function (kind) {
+					return kind === 'trunk' || kind === 'cling' ? 'cling' : 'perch';
+				}
+			},
+			init: function (c) {
+				c.frame = 'up';
+				c.busy = false;
+				c.visits = Math.floor(rand(2, 4));
+			},
+			onFlush: function (c) { c.wedged = null; },
+			decide: decide,
+			drawUnder: function (ctx, c) {
+				if (c.wedged) drawSeed(ctx, Math.round(c.wedged.x), Math.round(c.wedged.y));
+			},
+			drawExtra: function (ctx, c, box) {
+				if (c.frame === 'hank') { drawHank(ctx, c, box); return; }
+				// the seed it carries in its bill
+				if (!c.seed || FLIGHT.indexOf(c.frame) < 0) return;
+				var x = c.face > 0 ? box.x + o.bill[0] : box.x + o.w - 1 - o.bill[0], y = box.y + (c.frame === 'down' ? o.bill[2] : o.bill[1]);
+				ctx.fillStyle = '#e8e0c8';
+				ctx.fillRect(x, y, 1, 1);
+				ctx.fillStyle = '#3c3a38';
+				ctx.fillRect(x, y + 1, 1, 1);
+			},
+			still: function (api, make) {
+				var a = make();
+				a.x = SPOTS.trunk.x; a.y = SPOTS.trunk.y + o.stillDown; a.frame = 'trunk'; a.face = 1;
+				return [a];
+			}
+		};
+		Object.keys(o).forEach(function (k) { def[k] = o[k]; });
+		WIB.addSpecies(def);
+	}
+
+	add({
 		code: 'wbnu',
 		name: 'White-breasted Nuthatch',
 		url: 'https://www.inaturalist.org/taxa/14801-Sitta-carolinensis',
-		sheet: 'wbnu.png',
 		w: 26, h: 22,
 		frames: ['trunk', 'trunk_blink', 'trunk_step', 'trunk_probe',
 			'cling', 'cling_back', 'cling_hammer', 'cling_seed',
@@ -175,42 +240,27 @@
 			perch: [11, 22], perch_blink: [11, 22], peck: [11, 22], perch_seed: [11, 22],
 			up: [12, 13], down: [12, 13], glide: [12, 13]
 		},
-		kit: 'climber',
-		flight: {
-			frames: ['up', 'down'],
-			tucked: 'glide',
-			undulate: { period: 0.6, flap: 0.45, amp: 3 },
-			glide: 'glide',
-			speed: 100,
-			landFrame: function (kind) {
-				return kind === 'trunk' || kind === 'cling' ? 'cling' : 'perch';
-			}
+		tucked: 'glide', wedge: [4, -9], bill: [25, 8, 8], stillDown: 16,
+		when: { times: DAYLIGHT, weight: 0.6, max: 3 }
+	});
+
+	add({
+		code: 'rbnu',
+		name: 'Red-breasted Nuthatch',
+		url: 'https://www.inaturalist.org/taxa/14823-Sitta-canadensis',
+		w: 28, h: 28,
+		sexes: ['male', 'female'],
+		frames: ['trunk', 'trunk_blink', 'trunk_step', 'trunk_probe',
+			'cling', 'cling_back', 'cling_hammer', 'cling_seed',
+			'front', 'blink', 'perch', 'perch_blink', 'peck', 'perch_seed', 'hank',
+			'up', 'down', 'glide', 'tuck'],
+		anchor: {
+			trunk: [22, 16], trunk_blink: [22, 16], trunk_step: [22, 16], trunk_probe: [22, 16],
+			cling: [22, 11], cling_back: [22, 11], cling_hammer: [22, 11], cling_seed: [22, 11],
+			front: [14, 28], blink: [14, 28], perch: [14, 28], perch_blink: [14, 28], peck: [14, 28], perch_seed: [14, 28], hank: [14, 28],
+			up: [14, 21], down: [14, 8], glide: [14, 21], tuck: [14, 21]
 		},
-		// year-round, dawn to dusk
-		when: { times: ['dawn', 'day', 'dusk'], weight: 0.6, max: 3 },
-		init: function (c) {
-			c.frame = 'up';
-			c.busy = false;
-			c.visits = Math.floor(rand(2, 4));
-		},
-		onFlush: function (c) { c.wedged = null; },
-		decide: decide,
-		drawUnder: function (ctx, c) {
-			if (c.wedged) drawSeed(ctx, Math.round(c.wedged.x), Math.round(c.wedged.y));
-		},
-		drawExtra: function (ctx, c, box) {
-			// the seed it carries in its bill
-			if (!c.seed || FLIGHT.indexOf(c.frame) < 0) return;
-			var x = c.face > 0 ? box.x + 25 : box.x;
-			ctx.fillStyle = '#e8e0c8';
-			ctx.fillRect(x, box.y + 8, 1, 1);
-			ctx.fillStyle = '#3c3a38';
-			ctx.fillRect(x, box.y + 9, 1, 1);
-		},
-		still: function (api, make) {
-			var a = make();
-			a.x = SPOTS.trunk.x; a.y = SPOTS.trunk.y + 16; a.frame = 'trunk'; a.face = 1;
-			return [a];
-		}
+		tucked: 'tuck', wedge: [0, -11], bill: [27, 20, 7], stillDown: -30, calls: true,
+		when: { seasons: ['winter'], times: DAYLIGHT, weight: 0.4, max: 3 }
 	});
 })();

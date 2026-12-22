@@ -72,6 +72,39 @@
 			c.push(api.pose(i === 1 ? 'hoot_b' : 'hoot_a', notes[i]), api.pose('perch', 0.18));
 		}
 		c.push(api.pose('perch', rand(0.8, 1.6)));
+		if (chance(courting() ? 0.6 : 0.3)) hearAnswer(c, api);
+	}
+
+	// Its mate hoots back from somewhere past the edge of the yard, on the
+	// side away from the oak. Ours turns to listen.
+	function hearAnswer(c, api) {
+		var side = Y.sceneOf(c.x) ? 1 : -1;
+		c.push({
+			start: function (b) { b.answer = { t: 0, side: side }; },
+			run: function (b, t) {
+				b.answer.t = t;
+				b.frame = t < 0.5 ? 'perch' : side < 0 ? 'look_l' : 'look_r';
+				if (t < ANSWER[ANSWER.length - 1] + 1.8) return false;
+				b.answer = null;
+				return true;
+			}
+		}, api.pose('perch', 0.4));
+		if (chance(0.5)) c.push(api.pose('blink', 0.12), api.pose('perch', rand(0.5, 1)));
+	}
+	var ANSWER = [0.4, 1.2, 1.6, 2.4, 3.1]; // when each hoo comes
+
+	function drawAnswer(ctx, c) {
+		if (!c.answer || !/^(perch|look_.)$/.test(c.frame)) return;
+		var a = c.answer, left = Y.sceneOf(c.x) * Y.W;
+		ANSWER.forEach(function (at, i) {
+			var age = a.t - at;
+			if (age < 0 || age > 1.6) return;
+			// each drifts in from the edge and fades
+			var x = 5 + (i % 3) * 5 + age * 7, y = 34 - (i % 2) * 8 - age * 5;
+			ctx.globalAlpha = Math.min(1, (1.6 - age) / 0.8);
+			Y.spell(ctx, 'hoo', left + (a.side < 0 ? x : Y.W - 11 - x), y, '#dfe6f7');
+		});
+		ctx.globalAlpha = 1;
 	}
 
 	function goBranch(c, api) {
@@ -357,6 +390,7 @@
 		},
 		decide: decide,
 		drawUnder: drawCatch,
+		drawExtra: drawAnswer,
 		still: function (api, make) {
 			if (Y.timeOfDay() !== 'night') return [];
 			var a = make();

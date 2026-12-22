@@ -546,10 +546,11 @@
 			c.getContext('2d').drawImage(cv, 0, 0);
 			return c;
 		}
-		var before = [scenery, Y.layers.oak, Y.layers.bed].map(copyOf);
+		function inUse() { return [scenery].concat(Object.keys(Y.layers).map(function (k) { return Y.layers[k]; })); }
+		var before = inUse().map(copyOf);
 		rebuildScenery();
-		// the three canvases in use become the blend
-		fade = { t: 0, drawn: 0, parts: [scenery, Y.layers.oak, Y.layers.bed].map(function (cv, i) {
+		// the canvases in use become the blend
+		fade = { t: 0, drawn: 0, parts: inUse().map(function (cv, i) {
 			return { on: cv, before: before[i], after: copyOf(cv) };
 		}) };
 		blend(0);
@@ -619,6 +620,9 @@
 
 	// walking on the lawn where the garden bed's plants stand in front
 	function behindBed(c) { return c.y === GROUND && !c.spot && c.x > W + Y.BED_X - 6; }
+	// on the lawn, or just off it in a bound, back of the pond's cattails
+	function behindReeds(c) { return c.y > GROUND - 12 && c.y < GROUND + 14 && c.x > W && c.x < W + 70; }
+	function behind(c) { return behindBed(c) || behindReeds(c); }
 
 	var showSpots = false;
 
@@ -646,9 +650,10 @@
 		}
 		// lower on screen = closer = drawn last
 		var order = critters.slice().sort(function (a, b) { return (a.def.layer || 0) - (b.def.layer || 0) || a.y - b.y; });
-		order.filter(behindBed).forEach(drawCritter);
+		order.filter(behind).forEach(drawCritter);
 		drawLayer(Y.layers.bed, cam);
-		order.filter(function (c) { return !behindBed(c); }).forEach(drawCritter);
+		drawLayer(Y.layers.reeds, cam);
+		order.filter(function (c) { return !behind(c); }).forEach(drawCritter);
 		ambience.forEach(function (a) { if (a.over) a.over(ctx); });
 		if (showSpots) {
 			Object.keys(SPOTS).forEach(function (k) {

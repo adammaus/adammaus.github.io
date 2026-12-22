@@ -114,6 +114,20 @@
 		return s.x < BATH_X ? 1 : -1;
 	}
 
+	// A sound spelled out in little letters, for a voice with nobody to see.
+	var LETTERS = { h: ['1..', '1..', '111', '1.1', '1.1'], o: ['...', '...', '111', '1.1', '111'], b: ['1..', '1..', '111', '1.1', '111'], z: ['....', '1111', '..1.', '.1..', '1111'] };
+	function spell(ctx, word, x, y, color) {
+		ctx.fillStyle = color;
+		x = Math.round(x);
+		word.split('').forEach(function (letter) {
+			var rows = LETTERS[letter];
+			rows.forEach(function (row, r) {
+				for (var k = 0; k < row.length; k++) if (row[k] === '1') ctx.fillRect(x + k, Math.round(y) + r, 1, 1);
+			});
+			x += rows[0].length + 1;
+		});
+	}
+
 	// The raised garden bed's plants, the same on every visit (scene x).
 	// Coneflower and black-eyed Susan seed heads feed finches and chickadees
 	// in fall and winter; goldenrods carry round galls that chickadees peck
@@ -349,7 +363,7 @@
 		};
 	}
 
-	var layers = { oak: null, bed: null }; // drawn over critters behind them (see engine.js)
+	var layers = { oak: null, bed: null, reeds: null }; // drawn over critters behind them (see engine.js)
 
 	function drawScenery(c) {
 		var time = timeOfDay();
@@ -396,8 +410,10 @@
 		}
 		layers.oak = layer(drawOak);
 		layers.bed = layer(function (lc) { drawBed(painter(lc), isWinter(), lc); });
+		layers.reeds = layer(function (lc) { drawReeds(painter(lc)); });
 		c.drawImage(layer(drawYard), 0, 0);
 		c.drawImage(layers.bed, 0, 0);
+		c.drawImage(layers.reeds, 0, 0);
 		drawHouseLights(R, time);
 		if (specialDay() === 'pumpkin') drawPumpkinFace(R, time === 'night' || time === 'dusk');
 	}
@@ -893,6 +909,12 @@
 		if (s === 'winter') R(tx - 1, 182 - h + 2, tx + 1, 182 - h + 2, '#fafcff');
 	}
 
+	// cattails at the pond's left end
+	function drawReeds(R0) {
+		var R = scene2Painter(R0), s = season();
+		for (var i = 0, x = 26; x < 44; x += 3, i++) drawCattail(R, x, i, s);
+	}
+
 	// A heap of mixed seed on the grass, some of it scattered: sunflower,
 	// millet and cracked corn. In winter it sits in a scraped-out patch of snow.
 	var SEED_MIX = ['#e3c27a', '#2e2620', '#d4a94e', '#f0cf6a', '#4a3a2c', '#c89858', '#e3c27a'];
@@ -913,10 +935,10 @@
 		}
 	}
 
-	// The pond with its stone rim and cattails, the food pile, the wren's nest
+	// The pond with its stone rim, the food pile, the wren's nest
 	// box on a pole and the stepping stones. Canvas coordinates.
 	function drawGarden(R0, winter) {
-		var R = scene2Painter(R0), s = season(), rnd = seeded(4), x, y, i;
+		var R = scene2Painter(R0), s = season(), rnd = seeded(4), y, i;
 		var SNOW = '#fafcff';
 		// pond
 		var px0 = POND.x0, py0 = POND.y0, px1 = POND.x1, py1 = POND.y1, cx = (px0 + px1) / 2, cy = (py0 + py1) / 2;
@@ -945,8 +967,6 @@
 			if (s === 'summer') drawLilyFlower(R, 128, 180);
 			if (s === 'fall') [[94, 178], [122, 182], [144, 176]].forEach(function (l) { R(l[0], l[1], l[0] + 1, l[1], '#d68c46'); });
 		}
-		// cattails at the pond's left end
-		for (i = 0, x = 26; x < 44; x += 3, i++) drawCattail(R, x, i, s);
 		drawFoodPile(R, PILE_X, winter);
 		// the wren's nest box on a pole with a cone baffle
 		var bx = BOX_X - W;
@@ -1473,7 +1493,7 @@
 		branchTop: branchTop, trunkRight: trunkRight, trunkLeft: trunkLeft, SPOTS: SPOTS,
 		view: view, camera: camera, sceneOf: sceneOf, SCENES: SCENES, toWater: toWater, canDrink: canDrink, madison: madison, sunTimes: sunTimes, seedSeason: seedSeason, season: season, isWinter: isWinter, timeOfDay: timeOfDay, isNight: isNight, specialDay: specialDay, lateSummer: lateSummer,
 		foliage: foliage, leafFallRate: leafFallRate, FOLIAGE: FOLIAGE, CROWN: CROWN, TWIG_TUFTS: TWIG_TUFTS,
-		drawScenery: drawScenery, layers: layers, line: line, painter: painter,
+		drawScenery: drawScenery, layers: layers, spell: spell, line: line, painter: painter,
 		// single pieces of scenery, for the list under the yard (things.js); canvas coordinates
 		art: art, BLOOMS: BLOOMS, hillFade: HILL_FADE,
 		draw: { native: drawNative, oakGall: drawGall, plant: drawPlant, cardinal: drawCardinalFlower, cattail: drawCattail, lilyPad: drawLilyPad, lilyFlower: drawLilyFlower, foodPile: drawFoodPile },

@@ -1368,7 +1368,7 @@
 		// CHIMNEY: where the house's smoke comes out (yard coordinates)
 		W: W, WW: WW, H: H, CHIMNEY: [129, 129 - OY], OX: OX, OY: OY, GROUND: GROUND, TRAY_Y: TRAY_Y, BRANCH_Y: BRANCH_Y, FEEDER_X: FEEDER_X,
 		BATH_X: BATH_X, BATH_RIM: BATH_RIM, BOX_X: BOX_X, SKY: SKY, TRUNK_X: OX + 266,
-		branchTop: branchTop, SPOTS: SPOTS,
+		branchTop: branchTop, trunkRight: trunkRight, SPOTS: SPOTS,
 		view: view, camera: camera, sceneOf: sceneOf, SCENES: SCENES, toWater: toWater, canDrink: canDrink, madison: madison, sunTimes: sunTimes, seedSeason: seedSeason, season: season, isWinter: isWinter, timeOfDay: timeOfDay, isNight: isNight, specialDay: specialDay, lateSummer: lateSummer,
 		foliage: foliage, leafFallRate: leafFallRate, FOLIAGE: FOLIAGE, CROWN: CROWN, TWIG_TUFTS: TWIG_TUFTS,
 		drawScenery: drawScenery, line: line, painter: painter,

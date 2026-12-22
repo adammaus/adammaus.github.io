@@ -84,39 +84,13 @@
 		c.push(api.pose('cling', rand(0.5, 1)), api.pose('blink', 0.12), api.pose('cling', rand(0.3, 0.8)));
 	}
 
-	// Out from the branch in a loop after a bug, and back to the same perch.
-	function sally(c, api) {
-		var home = { x: SPOTS[c.spot].x, y: SPOTS[c.spot].y };
-		var dir = c.face, out = rand(32, 55), drop = rand(-14, 18), dur = out / 30;
-		var got = chance(0.8);
-		c.push(api.pose('perch', rand(0.6, 1.4)), api.call(function (b) {
-			b.bug = { x: home.x + dir * (out + 12), y: home.y - 8 + drop };
-		}), api.pose('perch', 0.5), {
-			run: function (b, t) {
-				// a flat ellipse: out along the bottom, back over the top
-				var p = Math.min(1, t / dur), a = p * Math.PI * 2;
-				b.x = home.x + dir * out * (1 - Math.cos(a)) / 2;
-				b.y = home.y + drop * (1 - Math.cos(a)) / 2 + Math.sin(a) * 7;
-				b.face = p < 0.5 ? dir : -dir;
-				b.frame = p > 0.8 ? 'glide' : Math.floor(t / 0.07) % 2 ? 'down' : 'up';
-				if (p >= 0.5 && got) b.bug = null;
-				if (p < 1) return false;
-				b.x = home.x;
-				b.y = home.y;
-				b.bug = null;
-				b.frame = 'perch';
-				return true;
-			}
-		}, api.pose('perch', rand(0.4, 0.9)), api.pose('perch_blink', 0.12), api.pose('perch', 0.4), api.faceTo(dir));
-	}
-
 	function onBranch(c, api) {
 		if (c.nut) { c.push(api.pose('perch_nut', rand(0.8, 1.6))); return; }
 		// look out over the open yard, not into the trunk
 		c.face = SPOTS[c.spot].x < Y.W ? -1 : 1;
 		if (!Y.isWinter()) {
 			var n = Math.floor(rand(1, 4));
-			for (var i = 0; i < n; i++) sally(c, api);
+			for (var i = 0; i < n; i++) api.sally(c, { out: rand(32, 55), drop: rand(-14, 18) });
 		}
 		if (chance(0.5)) c.push(api.pose('front', rand(0.8, 1.6)), api.pose('front_blink', 0.12), api.pose('front', rand(0.4, 1)));
 		// found one among the oak's own acorns
@@ -208,13 +182,7 @@
 			c.row = young && chance(0.3) ? 1 : 0;
 			c.sex = c.row ? 'j' : 'a';
 		},
-		onFlush: function (c) { c.bug = null; },
 		decide: decide,
-		drawUnder: function (ctx, c) {
-			if (!c.bug) return;
-			ctx.fillStyle = '#1a1814';
-			ctx.fillRect(Math.round(c.bug.x), Math.round(c.bug.y + Math.sin(performance.now() / 90) * 1.5), 1, 1);
-		},
 		drawExtra: function (ctx, c, box) {
 			// the acorn in its bill, in flight
 			if (!c.nut || !/^(up|down|glide|bound)$/.test(c.frame)) return;

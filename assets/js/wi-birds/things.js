@@ -14,14 +14,12 @@
 	var Y = WIB.yard;
 	var TAXA = 'https://www.inaturalist.org/taxa/';
 
-	// A w x h picture shown at zoom, painted by draw(R, ctx) with (left, top)
-	// of the drawing at its corner.
-	function picture(w, h, zoom, left, top, draw) {
+	// A w x h picture painted by draw(R, ctx) with (left, top) of the drawing
+	// at its corner.
+	function picture(w, h, left, top, draw) {
 		var c = document.createElement('canvas');
 		c.width = w;
 		c.height = h;
-		c.style.width = Math.round(w * zoom) + 'px';
-		c.style.height = Math.round(h * zoom) + 'px';
 		var ctx = c.getContext('2d');
 		ctx.translate(-left, -top);
 		draw(Y.painter(ctx), ctx);
@@ -30,7 +28,7 @@
 
 	// a piece of the oak, as it stands (tree x and yard y of the corner)
 	function ofOak(x, y, w, h, extra) {
-		return picture(w, h, 40 / h, x, y, function (R, ctx) {
+		return picture(w, h, x, y, function (R, ctx) {
 			ctx.drawImage(Y.layers.oak, Y.OX + x, Y.OY + y, w, h, x, y, w, h);
 			if (extra) extra(R);
 		});
@@ -40,8 +38,6 @@
 		var c = document.createElement('canvas');
 		c.width = 104;
 		c.height = 80;
-		c.style.width = '52px';
-		c.style.height = '40px';
 		c.getContext('2d').drawImage(Y.layers.oak, 220, 0, 219, 168, 0, 0, 104, 80);
 		return c;
 	}
@@ -49,7 +45,7 @@
 	// a clump of three stems of a garden plant, down to 22 rows from the top
 	function plant(kind, h) {
 		var s = Y.season(), tall = s === 'spring' ? Math.floor(h / 3) + 3 : h;
-		return picture(28, 22, 40 / 22, 0, 172 - tall - 3, function (R) {
+		return picture(28, 22, 0, 172 - tall - 3, function (R) {
 			[[6, h - 5, -1], [21, h - 3, 1], [13, h, 1]].forEach(function (p) {
 				Y.draw.plant(R, { x: p[0], kind: kind, h: p[1], lean: p[2], gallY: 172 - Math.round(h * 0.4) }, s, s === 'winter');
 			});
@@ -70,7 +66,7 @@
 		function add(name, taxon, note, canvas) { list.push({ name: name, url: TAXA + taxon, note: note, canvas: canvas }); }
 
 		add('Bur Oak', '54781-Quercus-macrocarpa', 'Both scenes', wholeOak());
-		add('Oak galls', '146964-Disholcaspis-quercusmamma', 'On the oak\u2019s twigs, all year', picture(16, 16, 2.5, 0, 0, function (R) {
+		add('Oak galls', '146964-Disholcaspis-quercusmamma', 'On the oak\u2019s twigs, all year', picture(16, 16, 0, 0, function (R) {
 			Y.line(R, 0, 13, 15, 3, '#4a3c30');
 			Y.line(R, 0, 14, 15, 4, '#5f4d3e');
 			Y.line(R, 9, 7, 12, 13, '#4a3c30');
@@ -87,7 +83,7 @@
 		add('Common Milkweed', '47911-Asclepias-syriaca', 'Garden, where monarchs lay their eggs', plant('milk', 36));
 		add('Goldenrod', '67808-Solidago-canadensis', 'Garden', plant('gold', 34));
 		if (dry) {
-			add('Goldenrod gall', '85317-Eurosta-solidaginis', 'On the goldenrod, with a fly grub inside', picture(16, 16, 2.5, 6, 147, function (R) {
+			add('Goldenrod gall', '85317-Eurosta-solidaginis', 'On the goldenrod, with a fly grub inside', picture(16, 16, 6, 147, function (R) {
 				Y.draw.plant(R, { x: 14, kind: 'gold', h: 34, lean: 1, gallY: 155 }, s, winter);
 			}));
 		}
@@ -98,17 +94,17 @@
 			['New England Aster', '117443-Symphyotrichum-novae-angliae', 4, s === 'fall' ? 'Garden, the last nectar of the year' : 'Garden, blooms in fall']
 		].forEach(function (p) {
 			// the top of the plant in bloom, the whole of it in spring
-			add(p[0], p[1], p[3], picture(30, 32, 40 / 32, 0, s === 'spring' ? 18 : [16, 9, 6, 0, 11][p[2]], function (R, ctx) { Y.draw.native(ctx, p[2], s, 15, 50); }));
+			add(p[0], p[1], p[3], picture(30, 32, 0, s === 'spring' ? 18 : [16, 9, 6, 0, 11][p[2]], function (R, ctx) { Y.draw.native(ctx, p[2], s, 15, 50); }));
 		});
-		add('Cardinal Flower', '48038-Lobelia-cardinalis', s === 'summer' ? 'Garden, the hummingbird\u2019s favorite' : 'Garden', picture(14, 20, 2, 7, 154, function (R) {
+		add('Cardinal Flower', '48038-Lobelia-cardinalis', s === 'summer' ? 'Garden, the hummingbird\u2019s favorite' : 'Garden', picture(14, 20, 7, 154, function (R) {
 			Y.draw.cardinal(R, 14, s, winter);
 		}));
 
-		add('Cattail', '48685-Typha-latifolia', 'At the edge of the pond', picture(20, 34, 40 / 34, 18, 149, function (R) {
+		add('Cattail', '48685-Typha-latifolia', 'At the edge of the pond', picture(20, 34, 18, 149, function (R) {
 			for (var i = 0, x = 20; x < 36; x += 4, i++) Y.draw.cattail(R, x, i, s);
 		}));
 		if (growing) {
-			add('White Water Lily', '51119-Nymphaea-odorata', 'On the pond', picture(16, 10, 2.5, 2, 5, function (R) {
+			add('White Water Lily', '51119-Nymphaea-odorata', 'On the pond', picture(16, 10, 2, 5, function (R) {
 				R(2, 5, 17, 14, '#40749a');
 				Y.draw.lilyPad(R, 9, 10);
 				if (s === 'summer') Y.draw.lilyFlower(R, 9, 10);

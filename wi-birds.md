@@ -20,7 +20,7 @@ permalink: /wi-birds/
 		<button type="button" id="birdfeeder-toggle" class="birdfeeder-toggle" hidden>Pause</button>
 		<button type="button" id="birdfeeder-speed" class="birdfeeder-toggle" title="Speed up time" hidden>Speed 1x</button>
 		<button type="button" id="birdfeeder-full" class="birdfeeder-toggle" hidden>Full screen</button>
-		<span id="birdfeeder-hint" class="birdfeeder-note">Hover a bird for its name, click it for iNaturalist.</span>
+		<span id="birdfeeder-hint" class="birdfeeder-note">Hover a bird for its name, click it for its card.</span>
 	</div>
 	<div id="birdfeeder-view" class="birdfeeder-view" hidden>
 		<div class="birdfeeder-group" role="group" aria-label="Scene">
@@ -41,11 +41,7 @@ permalink: /wi-birds/
 		</div>
 		<button type="button" class="birdfeeder-now">Now</button>
 	</div>
-	<section id="birdfeeder-who" class="birdfeeder-who" hidden>
-		<h2 class="birdfeeder-who-title">Who’s around</h2>
-		<div class="birdfeeder-grid"></div>
-		<p class="birdfeeder-away"></p>
-	</section>
+	<section id="birdfeeder-who" class="birdfeeder-who" aria-label="Who’s around" hidden></section>
 	<div id="birdfeeder-tip" class="birdfeeder-tip" role="tooltip" hidden></div>
 </div>
 
@@ -53,6 +49,7 @@ permalink: /wi-birds/
 <script src="{{ "/assets/js/wi-birds/engine.js" | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
 <script src="{{ "/assets/js/wi-birds/ambience.js" | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
 <script src="{{ "/assets/js/wi-birds/things.js" | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
+<script src="{{ "/assets/js/wi-birds/list.js" | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
 <script src="{{ "/assets/js/wi-birds/species/bcch.js" | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
 <script src="{{ "/assets/js/wi-birds/species/deju.js" | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
 <script src="{{ "/assets/js/wi-birds/species/wtsp.js" | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>

@@ -171,6 +171,7 @@
 
 	// Fly to a spot (claiming it) or to a point, in short bounding bursts.
 	// opts: { frames: [up, down], glide, speed, landFrame(kind),
+	//         flareToGround (use glide for landings on the lawn too),
 	//         tucked, undulate: { period, flap, amp } for bounding flight }
 	function fly(spotName, x, y, opts) {
 		var sx, sy, tx, ty, dur, arc;
@@ -212,7 +213,7 @@
 				}
 				c.x = sx + (tx - sx) * e;
 				c.y = sy + (ty - sy) * e - Math.sin(Math.PI * p) * arc + bounce;
-				if (p > 0.82 && spotName && opts.glide) c.frame = opts.glide;
+				if (p > 0.82 && (spotName || (opts.flareToGround && ty === GROUND)) && opts.glide) c.frame = opts.glide;
 				else if (!flapping && opts.tucked) c.frame = opts.tucked;
 				else c.frame = wings[Math.floor(t / 0.07) % wings.length];
 				if (p >= 1) {

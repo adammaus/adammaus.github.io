@@ -11,7 +11,8 @@
  * glides down to the snow, pounces talons first, mantles over its catch
  * for a moment with its wings draped like a cape, then flies back up or
  * off. Other times it swoops through without landing: talons out, a
- * snatch off the snow, and on it flies.
+ * snatch off the snow, and on it flies. And if a mouse is out in the open,
+ * it may go for that, and carry it off into the night.
  *
  * At dawn the chickadees sometimes find it and mob it until it leaves
  * (events/mob.js directs that scene).
@@ -141,6 +142,117 @@
 			snatch(c.x, c.y, gx, x1, y1, api));
 	}
 
+	// A mouse this owl could take: out in the open on the ground, in the same
+	// scene, and far enough off for a proper glide.
+	function canTake(c, m) {
+		return !m.gone && !m.leaving && !m.hidden && !m.pole && m.landed && m.y === Y.GROUND &&
+			Y.sceneOf(m.x) === Y.sceneOf(c.x) && Math.abs(m.x - c.x) >= 45;
+	}
+
+	function mice(api) {
+		return api.critters().filter(function (m) { return m.def.code === 'mouse' && !m.gone; });
+	}
+
+	// Dive at the mouse, which freezes (or bolts, if it gets away), then carry
+	// it off over the yard, or come up with empty talons. Like snatch(), the
+	// path follows the talons, and the body frames are lifted to match.
+	function take(m, gotAway, api) {
+		var x0, y0, gx, dir, dive, caught, x1, y1, off = false;
+		return {
+			start: function (c) {
+				off = !canTake(c, m); // it moved while the owl was sizing it up
+				if (off) return;
+				api.claim(c, null);
+				x0 = c.x; y0 = c.y; gx = m.x;
+				dir = gx > x0 ? 1 : -1;
+				dive = Math.max(0.8, Math.sqrt((gx - x0) * (gx - x0) + (Y.GROUND - y0) * (Y.GROUND - y0)) / 125);
+				c.face = dir;
+				m.clear();
+				m.prey = true; // so it doesn't run from the swoop
+				m.push(api.pose('freeze', dive + 1));
+			},
+			run: function (c, t) {
+				if (off) return true;
+				var p = Math.min(1, t / dive);
+				// body frames sit 12 px back from the reaching talons
+				var back = 12 * Math.min(1, p * 3) * dir;
+				if (t < dive) {
+					if (gotAway && p > 0.75 && m.prey) { m.prey = false; api.scare(m); }
+					var reach = p > 0.6;
+					c.frame = reach ? 'pounce' : 'glide';
+					c.x = x0 + (gx - x0) * p - (reach ? 0 : back);
+					c.y = y0 + (Y.GROUND - y0) * Math.sin(p * Math.PI / 2);
+					c.hopY = reach ? 0 : -16;
+					return false;
+				}
+				if (caught === undefined) {
+					caught = m.prey && !m.gone && !m.leaving;
+					if (caught) {
+						m.hidden = true;
+						api.gone(m);
+						c.carrying = true;
+						c.leaving = true;
+					}
+					x1 = caught ? (dir > 0 ? Y.WW + 40 : -40) : gx + dir * 110;
+					y1 = rand(8, 28);
+					for (var i = 0; i < 6; i++) {
+						api.particle({
+							x: gx + rand(-6, 6), y: Y.GROUND - 1, vx: rand(-15, 15), vy: rand(-30, -12),
+							color: Y.isWinter() ? '#e9eef7' : '#8a9a6a', floor: Y.GROUND, life: rand(0.4, 0.7)
+						});
+					}
+				}
+				var u = t - dive, gone = Math.min(Math.abs(x1 - gx), u * (caught ? 90 : 105));
+				var rise = Math.min(1, gone / 110);
+				c.y = Y.GROUND + (y1 - Y.GROUND) * (rise * rise * (3 - 2 * rise));
+				if (u < 0.12) {
+					c.frame = 'pounce';
+					c.x = gx + dir * gone;
+					c.hopY = 0;
+				} else {
+					c.frame = FLAPS[Math.floor(t / 0.07) % FLAPS.length];
+					c.x = gx + dir * (gone - 12);
+					c.hopY = -16;
+				}
+				if (gone < Math.abs(x1 - gx)) return false;
+				c.hopY = 0;
+				c.y -= 16;
+				if (caught) api.gone(c);
+				return true;
+			}
+		};
+	}
+
+	function goAfter(c, m, gotAway, api) {
+		c.push(api.pose(m.x < c.x ? 'look_l' : 'look_r', 0.5), api.pose('bob_l', 0.22), api.pose('bob_r', 0.22),
+			api.pose('bob_l', 0.22), api.pose('perch', 0.2), take(m, gotAway, api));
+	}
+
+	// The "Owl catches a mouse" event picked a mouse: get to a branch in its
+	// scene, watch it, and go as soon as it's in the open.
+	function stalk(c, api) {
+		var m = c.quarry;
+		if (Y.sceneOf(c.x) !== Y.sceneOf(m.x) && m.landed) {
+			var spots = api.freeSpots(function (s) { return s.kind === 'branch' && !s.roof && Y.sceneOf(s.x) === Y.sceneOf(m.x); });
+			if (spots.length) { c.push(api.fly(pick(spots)), api.faceTo(1)); return; }
+		}
+		if (canTake(c, m)) goAfter(c, m, false, api);
+		else c.push(api.pose(m.x < c.x ? 'look_l' : 'look_r', 0.4), api.pose('perch', 0.3));
+	}
+
+	// The mouse, hanging from the talons (under the body, so the wings pass in front).
+	function drawCatch(ctx, c, box, api) {
+		var def = c.carrying && api.species('mouse');
+		if (!def) return;
+		var reaching = c.frame === 'pounce';
+		var x = reaching ? 29 : 13, y = reaching ? 21 : 25; // the mouse frame's corner within the owl's
+		ctx.save();
+		ctx.translate(c.face < 0 ? box.x + c.def.w : box.x, box.y);
+		if (c.face < 0) ctx.scale(-1, 1);
+		ctx.drawImage(def.sprite.image, def.frames.indexOf('slip') * def.w, 0, def.w, def.h, x, y, def.w, def.h);
+		ctx.restore();
+	}
+
 	// Mobbed by chickadees at dawn (events/mob.js): settle on the low branch,
 	// doze, then glare and look back and forth faster as the scolding grows,
 	// and finally give up and fly off to the left.
@@ -195,6 +307,10 @@
 			return;
 		}
 
+		if (c.quarry) { stalk(c, api); return; }
+		var open = mice(api).filter(function (m) { return canTake(c, m); });
+		if (open.length && chance(0.05)) { goAfter(c, pick(open), chance(0.35), api); return; }
+
 		var r = Math.random();
 		var hootOdds = courting() ? 0.35 : 0.15;
 		if (r < hootOdds) hoot(c, api);
@@ -236,11 +352,41 @@
 			c.visits = Math.floor(rand(2, 4));
 		},
 		decide: decide,
+		drawUnder: drawCatch,
 		still: function (api, make) {
 			if (Y.timeOfDay() !== 'night') return [];
 			var a = make();
 			a.x = SPOTS.branch2.x; a.y = SPOTS.branch2.y; a.frame = Y.isWinter() ? 'puff' : 'perch'; a.face = 1;
 			return [a];
+		}
+	});
+
+	WIB.addEvent({
+		name: 'Owl catches a mouse',
+		critter: 'ghow',
+		when: { times: ['night'] },
+		every: [480, 1200],
+		start: function () { return { t: 0 }; },
+		update: function (s, dt, api) {
+			s.t += dt;
+			var owlDef = api.species('ghow'), mouseDef = api.species('mouse');
+			var over = s.t > 60 || !Y.isNight() || !owlDef || !mouseDef || (s.owl && (s.owl.gone || s.owl.carrying));
+			if (over) {
+				if (s.owl) s.owl.quarry = null;
+				return true;
+			}
+			// use whoever is here already, or call them in
+			if (!s.owl || s.owl.leaving) {
+				s.owl = api.critters().filter(function (c) { return c.def === owlDef && !c.leaving && !c.gone && !c.mob; })[0];
+				if (!s.owl && api.countOf(owlDef) < api.maxOf(owlDef)) s.owl = api.spawn(owlDef);
+			}
+			if (!s.mouse || s.mouse.gone || s.mouse.leaving) {
+				s.mouse = mice(api).filter(function (m) { return !m.leaving; })[0];
+				if (!s.mouse && api.countOf(mouseDef) < api.maxOf(mouseDef)) s.mouse = api.spawn(mouseDef);
+			}
+			if (s.owl) s.owl.quarry = s.mouse || null;
+			if (s.mouse) s.mouse.visits = Math.max(s.mouse.visits, 2); // don't wander off yet
+			return false;
 		}
 	});
 })();

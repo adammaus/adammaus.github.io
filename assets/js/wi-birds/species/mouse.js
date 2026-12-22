@@ -4,7 +4,8 @@
  * Out all year, but only at night. Peeks from behind the oak or scurries in
  * from the edge, in short dashes with long nervous pauses, and nibbles the
  * seed the birds spilled. Now and then it runs up the feeder pole, meets the
- * baffle, and slides back down. If the owl swoops nearby, it bolts.
+ * baffle, and slides back down. If the owl swoops nearby, it bolts, unless
+ * it's the one the owl is after (see ghow.js): then it freezes.
  * Not a bird, so no banding code.
  */
 (function () {
@@ -91,6 +92,7 @@
 	}
 
 	function decide(c, api) {
+		c.prey = false;
 		if (!c.landed) {
 			c.landed = true;
 			c.garden = !c.wantPole && Y.sceneOf(Y.camera() + Y.W / 2) === 1;
@@ -153,7 +155,7 @@
 		update: function (dt, api) {
 			if (!Y.isNight()) return;
 			api.critters().forEach(function (c) {
-				if (c.def.code === 'mouse' && !c.leaving && owlNear(c, api)) api.scare(c);
+				if (c.def.code === 'mouse' && !c.leaving && !c.prey && owlNear(c, api)) api.scare(c);
 			});
 		}
 	});

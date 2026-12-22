@@ -24,6 +24,8 @@
  *     // a critter with c.hidden set isn't drawn (a wren inside its nest box);
  *     // c.upright stands it on end, feet to the right (a caterpillar on a stem)
  *     leave(c, api),       // optional: its own way out, instead of the kit's
+ *     flee(c, api),        // optional: its own way to bolt (a frog dives in)
+ *     scene: 1,            // optional: the only scene it lives in; + goes there
  *     still(api) -> critters
  *   });
  *
@@ -36,6 +38,7 @@
  *     name: 'Crows and a mouse',   // also its button label
  *     critter: 'amcr',             // its button sits under this critter in the
  *                                  // list; without one it goes under "Yard"
+ *     scene: 0,                    // optional: where it happens; its button goes there
  *     when: { seasons: [...], times: [...] }, every: [min, max], // seconds
  *     start(api) -> state, update(state, dt, api) -> done, draw(ctx, state)
  *   });
@@ -383,7 +386,8 @@
 		c.hidden = false;
 		c.bug = null;
 		if (c.def.onFlush) c.def.onFlush(c, api);
-		KITS[c.def.kit].leave(c, true);
+		if (c.def.flee) c.def.flee(c, api);
+		else KITS[c.def.kit].leave(c, true);
 	}
 
 	function present() {
@@ -1135,6 +1139,7 @@
 
 	function sceneButton(ev) {
 		return whoButton('birdfeeder-scene', ev.name, null, function () {
+			if (ev.scene != null && ev.scene !== Y.view.scene) setScene(ev.scene);
 			goWhen(ev.when, function () {
 				if (!activeEvents.some(function (a) { return a.def === ev; })) startEvent(ev);
 			});
@@ -1191,6 +1196,7 @@
 
 			var plus = whoButton('birdfeeder-plus', '+', 'Call in another ' + def.name, function () {
 				if (countOf(def) >= maxOf(def) || present() >= MOST_CRITTERS) return;
+				if (def.scene != null && def.scene !== Y.view.scene) setScene(def.scene);
 				spawn(def).summoned = true;
 				refreshWho();
 			});

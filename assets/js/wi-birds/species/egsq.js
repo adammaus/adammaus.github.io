@@ -381,7 +381,12 @@
 				if (!lead.gone) trail.push({ x: lead.x, y: lead.y, face: lead.face, frame: lead.frame, hopY: lead.hopY });
 				var near = !lead.gone && Math.abs(lead.x - c.x) + Math.abs(lead.y - c.y) < 40;
 				held = near ? held + dt : 0;
-				if (trail.length && !near) {
+				if (trail.length && !near && Math.abs(trail[0].x - c.x) > 6 && c.y === GROUND && trail[0].y === GROUND) {
+					// first over to where the other one set off from
+					c.face = trail[0].x > c.x ? 1 : -1;
+					c.x += c.face * 110 * dt;
+					c.frame = Math.floor(t / 0.13) % 2 ? 'run_b' : 'run_a';
+				} else if (trail.length && !near) {
 					var m = trail.shift();
 					c.x = m.x; c.y = m.y; c.face = m.face; c.frame = m.frame; c.hopY = m.hopY;
 				} else if (held > 0.2) {
@@ -398,19 +403,38 @@
 		scene: 0,
 		when: { times: ['dawn', 'day', 'dusk'] },
 		every: [300, 800],
-		start: function (api) {
-			var def = api.species('egsq');
-			if (!def || hunter(api) || api.countOf(def)) return {}; // both come in fresh, or not at all
-			var a = api.spawn(def), b = api.spawn(def), tree = TREE[0], step = Y.OX + 240, tip = Y.OX + 172;
-			[a, b].forEach(function (c) { c.x = -30; c.y = GROUND; c.face = 1; c.visits = 0; c.summoned = true; });
-			a.limb = b.limb = true; // keeps others off the limb
-			// up the oak, out along the limb and back, down and away
-			a.push(run(tree.base, 95), leap(tree.x(96), 96), scramble(tree, 58, 80), leap(step, limbTop(step)),
-				run(tip, 75, limbTop), api.pose('stand', 0.35), api.pose('tail_up', 0.15), api.pose('stand', 0.2),
-				run(step - 12, 85, limbTop), leap(step - 6, GROUND), run(-30, 100), api.call(api.gone));
-			b.push(chasing(a), api.call(api.gone));
-			return {};
-		},
-		update: function () { return true; }
+		start: function () { return { t: 0 }; },
+		// nobody plays while there's an owl or a hawk about: wait it out a while
+		update: function (s, dt, api) {
+			s.t += dt;
+			if (hunter(api)) return s.t > 60;
+			chase(api);
+			return true;
+		}
 	});
+
+	// Up the oak, out along the limb and back, down and away. A squirrel on
+	// the lawn by the feeder joins in; any others clear off.
+	function chase(api) {
+		var def = api.species('egsq');
+		if (!def) return;
+		var here = api.critters().filter(function (c) { return c.def === def && !c.gone && !c.leaving; });
+		var free = here.filter(function (c) { return !c.limb && !c.pole && c.y === GROUND && c.x < TREE[0].base; });
+		here.forEach(function (c) { if (free.indexOf(c) < 0) api.scare(c); });
+		free.sort(function (p, q) { return q.x - p.x; }); // nearest the oak leads
+		while (free.length < 2) {
+			var c = api.spawn(def);
+			c.x = -30;
+			c.y = GROUND;
+			c.face = 1;
+			free.push(c);
+		}
+		var a = free[0], b = free[1], tree = TREE[0], step = Y.OX + 240, tip = Y.OX + 172;
+		[a, b].forEach(function (c) { c.clear(); c.visits = 0; c.summoned = true; });
+		a.limb = b.limb = true; // keeps others off the limb
+		a.push(api.pose('alert', a.x > 0 ? 0.6 : 0), run(tree.base, 95), leap(tree.x(96), 96), scramble(tree, 58, 80), leap(step, limbTop(step)),
+			run(tip, 75, limbTop), api.pose('stand', 0.35), api.pose('tail_up', 0.15), api.pose('stand', 0.2),
+			run(step - 12, 85, limbTop), leap(step - 6, GROUND), run(-30, 100), api.call(api.gone));
+		b.push(chasing(a), api.call(api.gone));
+	}
 })();

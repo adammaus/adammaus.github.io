@@ -1,9 +1,10 @@
 /*
  * WI Birds critter: Common Eastern Firefly (Photinus pyralis).
  *
- * Summer nights. A few drift by close up: every few seconds one dips and
- * swings up in a J, lighting up as it rises. Now and then one rests in the
- * grass and glows. The rest are sparks, blinking over the lawn farther off.
+ * Summer nights. A few drift by close up: every five or six seconds one dips
+ * and swings up in a J, lighting up as it rises. Now and then one rests in
+ * the grass and glows. The rest are sparks over the lawn farther off, each
+ * drawing its own small Js as it wanders along in the dark.
  */
 (function () {
 	'use strict';
@@ -30,7 +31,7 @@
 			run: function (c, t) {
 				var p = Math.min(1, t / dur), ends = Math.max(0, Math.min(1, t, dur - t));
 				c.x = sx + (x - sx) * p;
-				c.y = sy + (y - sy) * p + Math.sin(t * 1.9 + w) * 2 * ends;
+				c.y = sy + (y - sy) * p + (Math.sin(t * 1.5 + w) * 4 + Math.sin(t * 3.7 + w) * 1.2) * ends;
 				c.frame = dark(t);
 				return p >= 1;
 			}
@@ -61,8 +62,8 @@
 			c.push(api.pose('rest', 0.8), api.call(function (b) { b.y -= 4; }));
 			return;
 		}
-		var x = Math.max(left + 20, Math.min(left + W - 24, c.x + (chance(0.75) ? c.face : -c.face) * rand(15, 45)));
-		c.push(drift(x, rand(78, 122)), flash());
+		var x = Math.max(left + 20, Math.min(left + W - 24, c.x + (chance(0.75) ? c.face : -c.face) * rand(28, 62)));
+		c.push(drift(x, rand(84, 122)), flash());
 	}
 
 	WIB.addSpecies({
@@ -90,7 +91,7 @@
 			c.y = rand(80, 118);
 			c.face = right ? -1 : 1;
 			c.frame = 'dark';
-			c.visits = Math.floor(rand(8, 16));
+			c.visits = Math.floor(rand(5, 10));
 		},
 		leave: function (c, api) {
 			var left = c.scene * W;
@@ -109,15 +110,10 @@
 	// ------------------------------------------------- sparks farther off
 
 	var art = WIB.art ? WIB.art('firefly-far.png') : null;
-	var SPARK = [0, 1, 2, 2, 1, 0], STEP = 0.11;
+	var SPARK = [0, 1, 2, 2, 1, 0], LIT = 0.9; // seconds alight
 	var sparks = [];
-	for (var i = 0; i < 26; i++) sparks.push(anew({}, true));
-
-	function anew(s, first) {
-		s.x = rand(10, Y.WW - 10);
-		s.y = rand(72, 124);
-		s.t = first ? rand(-6, 0.6) : -rand(1.5, 6); // dark until 0
-		return s;
+	for (var i = 0; i < 16; i++) {
+		sparks.push({ x: rand(10, Y.WW - 10), y: rand(84, 124), dir: chance(0.5) ? 1 : -1, t: rand(-6, LIT) }); // dark until 0
 	}
 	function out() { return Y.season() === 'summer' && Y.isNight(); }
 
@@ -126,15 +122,23 @@
 			if (!out()) return;
 			sparks.forEach(function (s) {
 				s.t += dt;
-				if (s.t > 0) s.y -= 9 * dt;
-				if (s.t > SPARK.length * STEP) anew(s);
+				if (s.t < LIT) return;
+				// on through the dark to where it lights up next
+				if (chance(0.2)) s.dir = -s.dir;
+				s.x = (s.x + s.dir * rand(14, 34) + Y.WW) % Y.WW;
+				s.y = Math.max(84, Math.min(124, s.y + rand(-7, 7)));
+				s.t = -rand(4, 7.5);
 			});
 		},
 		under: function (ctx) {
 			if (!art || !art.naturalWidth || !out()) return;
 			sparks.forEach(function (s) {
 				if (s.t < 0) return;
-				ctx.drawImage(art, SPARK[Math.min(SPARK.length - 1, Math.floor(s.t / STEP))] * 9, 0, 9, 9, Math.round(s.x) - 4, Math.round(s.y) - 4, 9, 9);
+				// a small J: dip, then swoop up and forward
+				var p = Math.min(0.999, s.t / LIT);
+				var x = s.x + s.dir * 6 * Math.sin(p * Math.PI / 2);
+				var y = s.y + (p < 0.3 ? 3 * Math.sin(p / 0.3 * Math.PI / 2) : 3 - 9 * Math.pow((p - 0.3) / 0.7, 1.4));
+				ctx.drawImage(art, SPARK[Math.floor(p * SPARK.length)] * 9, 0, 9, 9, Math.round(x) - 4, Math.round(y) - 4, 9, 9);
 			});
 		}
 	});

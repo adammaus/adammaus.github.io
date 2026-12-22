@@ -3,7 +3,8 @@
  *
  * Summer days in the bur oak. Loops along the low limb, then lets itself
  * down on a silk thread, wriggles there a while, and climbs back up. If a
- * chickadee spots it, that's lunch (goWorm in bcch.js).
+ * chickadee or a Yellow Warbler spots it, that's lunch (goWorm in bcch.js and
+ * migrants.js).
  */
 (function () {
 	'use strict';

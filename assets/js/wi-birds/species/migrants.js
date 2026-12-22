@@ -6,7 +6,7 @@
  *   BAWW  Black-and-white Warbler: spring and fall. Creeps up and down the
  *         trunk and along the big limb.
  *   YEWA  Yellow Warbler: spring and summer. Picks caterpillars off the oak
- *         leaves and sings.
+ *         leaves, goes after the yard's inchworms (cater.js), and sings.
  *   YRWA  Yellow-rumped Warbler: spring and fall. Flycatches from a branch
  *         and now and then tries the suet.
  *   RCKI  Ruby-crowned Kinglet: spring and fall. Flicks its wings nonstop,
@@ -129,6 +129,26 @@
 		if (chance(0.6)) c.push(api.pose('caterpillar', rand(0.9, 1.6)), api.pose('glean', 0.15), api.pose('caterpillar', 0.4), api.pose('perch', rand(0.4, 0.8)));
 	}
 
+	// An inchworm looping along a limb: land behind it, lean over, gulp.
+	function goWorm(c, api) {
+		var w = api.critters().filter(function (o) {
+			return o.def.code === 'cater' && !o.gone && !o.prey && !o.leaving && o.exposed && !o.dangling;
+		})[0];
+		if (!w || !chance(0.5)) return false;
+		var dir = c.x < w.x ? 1 : -1, x = w.x - dir * 13;
+		w.prey = true;
+		w.frozen = 12; // stays put; goes about its day if the bird never comes
+		c.push(api.fly(null, x, x < Y.W ? Y.branchTop(x - Y.OX) : w.y), api.faceTo(dir), api.pose('perch', rand(0.3, 0.5)), api.pose('glean', 0.18),
+			api.call(function (b) {
+				if (w.gone) return; // too late
+				api.gone(w);
+				b.push(api.pose('caterpillar', rand(0.9, 1.4)));
+				for (var i = 0; i < 3; i++) b.push(api.pose('glean', 0.13), api.pose('caterpillar', rand(0.15, 0.3)));
+				b.push(api.pose('reach_up', 0.4), api.pose('perch', 0.4), api.pose('perch_blink', 0.12), api.pose('perch', 0.4));
+			}));
+		return true;
+	}
+
 	// ------------------------------------------------------- the yellow-rump
 
 	function atSuet(c, api) {
@@ -199,6 +219,7 @@
 
 	function flit(c, api) {
 		var kind = c.spot ? SPOTS[c.spot].kind : null;
+		if (c.def.code === 'yewa' && goWorm(c, api)) return;
 		if (kind && !c.busy) {
 			c.busy = true;
 			if (kind === 'trunk') onTrunk(c, api);

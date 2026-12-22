@@ -6,7 +6,8 @@
  *   - fall leaves drifting onto the pond, each with a ripple
  *   - mist over the pond at dawn
  *   - string lights on the birdhouse in late December
- *   - a rare shooting star (an event, with a button under "Yard")
+ *   - a rare shooting star (an event, with a button under "Plants and yard")
+ *   - a cicada buzzing in the oak on late summer days
  *
  * Each one is { update(dt, api), under(ctx), over(ctx), reset() }, all
  * optional: under draws behind the critters and over in front of them, in yard
@@ -273,6 +274,28 @@
 				ctx.globalAlpha = Math.pow(1 - k / 26, 1.5);
 				dot(ctx, p.x, p.y, k < 3 ? '#ffffff' : '#cfdcff');
 			}
+			ctx.globalAlpha = 1;
+		}
+	});
+
+	// ------------------------------------------------------- cicada buzz
+	// Late summer afternoons: the live ones sing from up in the oak, by the
+	// empty husk one of them left on the bark.
+
+	var buzz = { t: -4 };
+	WIB.addAmbience({
+		reset: function () { buzz.t = -rand(3, 8); },
+		update: function (dt) {
+			if (!Y.lateSummer() || Y.timeOfDay() !== 'day' && Y.timeOfDay() !== 'dusk') return;
+			buzz.t += dt;
+			if (buzz.t > 4.5) buzz.t = -rand(15, 40);
+		},
+		over: function (ctx) {
+			if (buzz.t < 0 || !Y.lateSummer()) return;
+			// it swells, then dies away
+			var n = 2 + Math.floor(Math.min(buzz.t * 2, 3)), shiver = Math.floor(buzz.t * 12) % 2;
+			ctx.globalAlpha = Math.min(1, buzz.t * 2, (4.5 - buzz.t) / 1.2);
+			Y.spell(ctx, 'bzzzz'.slice(0, n), Y.OX + 222, 36 - buzz.t * 2 + shiver, '#4a2c14');
 			ctx.globalAlpha = 1;
 		}
 	});

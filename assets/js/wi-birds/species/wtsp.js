@@ -144,7 +144,7 @@
 		c.visits--;
 		if (c.visits <= 0) { api.leave(c); return; }
 		if (chance(0.3)) {
-			var branches = api.freeSpots(function (s) { return s.kind === 'branch' && !s.roof; });
+			var branches = api.freeSpots(Y.onTree);
 			if (branches.length) { c.push(api.fly(pick(branches))); return; }
 		}
 		forage(c, api, c.x);

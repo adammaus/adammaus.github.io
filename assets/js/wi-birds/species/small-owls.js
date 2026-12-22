@@ -67,7 +67,7 @@
 	// ----------------------------------------------------------- on a branch
 
 	function branches(api) {
-		return api.freeSpots(function (s) { return s.kind === 'branch' && !s.roof && Y.sceneOf(s.x) === 0; });
+		return api.freeSpots(function (s) { return Y.onTree(s) && Y.sceneOf(s.x) === 0; });
 	}
 
 	function sit(c, api) {

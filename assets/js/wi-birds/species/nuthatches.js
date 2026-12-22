@@ -20,9 +20,7 @@
 	var SPOTS = Y.SPOTS;
 	var rand = Y.rand, chance = Y.chance, pick = Y.pick;
 
-	var BARK = ['#6b5a44', '#4f4232', '#8a7458'];
 	var SEED_CHIPS = ['#e8e0c8', '#3c3a38'];
-	var SUET = ['#d9c27a', '#c9ad5c'];
 	var WALK_BOTTOM = 112; // lowest point on the trunk it walks down to (yard y)
 	var FLIGHT = ['up', 'down', 'glide', 'tuck'];
 
@@ -32,18 +30,6 @@
 		ctx.fillRect(x, y, 1, 1);
 		ctx.fillStyle = '#3c3a38';
 		ctx.fillRect(x + 1, y, 1, 1);
-	}
-
-	function chips(api, n, colors, dx, dy) {
-		return api.call(function (c) {
-			for (var i = 0; i < n; i++) {
-				api.particle({
-					x: c.x + c.face * (dx || 0) - c.face * rand(0, 2), y: c.y - (dy || rand(8, 11)),
-					vx: -c.face * rand(8, 22), vy: rand(-18, -4),
-					color: pick(colors || BARK), floor: Y.GROUND - 1, life: rand(0.5, 1)
-				});
-			}
-		});
 	}
 
 	// turns head-down and walks down the trunk, looking around and probing
@@ -60,7 +46,7 @@
 			var r = Math.random();
 			if (r < 0.35) {
 				// probe a crack in the bark
-				c.push(api.pose('trunk_probe', rand(0.25, 0.4)), chips(api, 1, BARK, -6, -5),
+				c.push(api.pose('trunk_probe', rand(0.25, 0.4)), api.chips(1, api.BARK, -6, -5),
 					api.pose('trunk', rand(0.3, 0.6)));
 				if (chance(0.5)) c.push(api.pose('trunk_probe', rand(0.25, 0.4)), api.pose('trunk', rand(0.3, 0.6)));
 			} else if (r < 0.6) {
@@ -79,7 +65,7 @@
 		}), api.pose('cling', rand(0.3, 0.5)));
 		var n = Math.floor(rand(5, 10));
 		for (var i = 0; i < n; i++) {
-			c.push(api.pose('cling_back', rand(0.12, 0.22)), api.pose('cling_hammer', 0.09), chips(api, 1, SEED_CHIPS, 4, 9));
+			c.push(api.pose('cling_back', rand(0.12, 0.22)), api.pose('cling_hammer', 0.09), api.chips(1, SEED_CHIPS, 4, 9));
 		}
 		c.push(api.pose('cling', 0.3), api.call(function (b) { b.wedged = null; }), // eaten
 			api.pose('cling', rand(0.4, 0.8)));
@@ -95,10 +81,10 @@
 	}
 
 	function atSuet(c, api) {
-		c.push(api.call(function (b) { b.x = SPOTS[b.spot].x + 2 * b.face; }));
+		c.push(api.upToCage());
 		var n = Math.floor(rand(4, 8));
 		for (var i = 0; i < n; i++) {
-			c.push(api.pose('cling', rand(0.2, 0.5)), api.pose('cling_back', 0.1), api.pose('cling_hammer', 0.1), chips(api, 1, SUET));
+			c.push(api.pose('cling', rand(0.2, 0.5)), api.pose('cling_back', 0.1), api.pose('cling_hammer', 0.1), api.chips(1, api.SUET));
 		}
 		c.push(api.pose('cling', rand(0.3, 0.6)));
 	}
@@ -124,13 +110,9 @@
 		ctx.fillRect(x, box.y + 20, 2, 1);
 	}
 
-	function suetSpots(api) {
-		return api.freeSpots(function (s) { return s.kind === 'cling'; });
-	}
-
 	function traySpots(api, c) {
 		if (api.groupBusy('feeder', c)) return [];
-		return api.freeSpots(function (s) { return s.kind === 'tray'; });
+		return api.freeSpots('tray');
 	}
 
 	function decide(c, api) {
@@ -140,7 +122,7 @@
 			// just arrived: the trunk or the tray, sometimes the suet
 			if (!api.isTaken('trunk') && chance(0.45)) { c.push(api.fly('trunk')); return; }
 			var first = traySpots(api, c);
-			if (!first.length || chance(0.25)) first = first.concat(suetSpots(api));
+			if (!first.length || chance(0.25)) first = first.concat(api.freeSpots('cling'));
 			if (first.length) { c.push(api.fly(pick(first))); return; }
 			if (!api.isTaken('trunk')) { c.push(api.fly('trunk')); return; }
 			api.leave(c);
@@ -169,8 +151,8 @@
 			var options = [];
 			if (kind !== 'trunk' && !api.isTaken('trunk')) options.push('trunk');
 			if (kind !== 'tray') options = options.concat(traySpots(api, c));
-			if (kind !== 'cling') { var s = suetSpots(api); if (s.length) options.push(pick(s)); }
-			var branches = api.freeSpots(function (s) { return s.kind === 'branch' && !s.roof; });
+			if (kind !== 'cling') { var s = api.freeSpots('cling'); if (s.length) options.push(pick(s)); }
+			var branches = api.freeSpots(Y.onTree);
 			if (kind !== 'branch' && branches.length && chance(0.3)) options.push(pick(branches));
 			if (options.length) { c.push(api.fly(pick(options))); return; }
 		}

@@ -49,7 +49,7 @@
 	}
 
 	function goTray(c, api) {
-		var trays = api.freeSpots(function (s) { return s.kind === 'tray'; });
+		var trays = api.freeSpots('tray');
 		if (!trays.length) return false;
 		c.push(api.fly(pick(trays)), bully(api), api.pose('crest_up', rand(0.3, 0.6)), api.pose('perch', 0.2));
 		var seeds = Math.floor(rand(3, 7));
@@ -76,7 +76,7 @@
 	}
 
 	function goBranch(c, api) {
-		var spots = api.freeSpots(function (s) { return s.kind === 'branch' && !s.roof; });
+		var spots = api.freeSpots(Y.onTree);
 		if (!spots.length) return false;
 		c.push(api.fly(pick(spots)), api.faceTo(-1));
 		return true;

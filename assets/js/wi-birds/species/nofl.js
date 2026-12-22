@@ -12,7 +12,6 @@
 	var WIB = window.WIBirds;
 	if (!WIB || !WIB.addSpecies) return;
 	var Y = WIB.yard;
-	var SPOTS = Y.SPOTS;
 	var rand = Y.rand, chance = Y.chance;
 
 	// open lawn: left of the feeder pole and toward the oak, or by the garden path

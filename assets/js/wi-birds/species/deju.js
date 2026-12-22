@@ -24,7 +24,7 @@
 	if (!WIB || !WIB.addSpecies) return;
 	var Y = WIB.yard;
 	var SPOTS = Y.SPOTS;
-	var rand = Y.rand, chance = Y.chance, pick = Y.pick;
+	var rand = Y.rand, chance = Y.chance, pick = Y.pick, ease = Y.ease, lerp = Y.lerp;
 
 	var FEED_X; // ground the bird being decided for feeds on; set at the top of decide
 
@@ -147,9 +147,6 @@
 
 	var UP = 1.3, TWIRL = 4.1, TOP = 4.9, FEATHER = 4.7; // seconds after lift-off
 	var LOSER_OUT = 1.8, HOVER = 0.4, DROP = 1.2;
-
-	function ease(p) { p = Math.max(0, Math.min(1, p)); return p * p * (3 - 2 * p); }
-	function lerp(a, b, p) { return a + (b - a) * p; }
 
 	// Where a fighter is T seconds after lift-off, or null once its part is over.
 	function fightPose(s, role, T) {
@@ -411,7 +408,7 @@
 		var r = Math.random();
 		if (r > 0.85 && goBath(c, api)) return;
 		if (r < 0.15 && !api.groupBusy('feeder', c)) {
-			var trays = api.freeSpots(function (s) { return s.kind === 'tray'; });
+			var trays = api.freeSpots('tray');
 			if (trays.length) { c.push(api.fly(pick(trays))); return; }
 		}
 		if (r < 0.25) {
@@ -499,7 +496,7 @@
 			s.bird = c;
 			return s;
 		},
-		update: function (s, dt, api) {
+		update: function (s, dt) {
 			var c = s.bird, n = c && c.ninja;
 			s.t += dt;
 			if (n && !c.gone && !c.leaving && !n.released) {

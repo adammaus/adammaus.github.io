@@ -17,7 +17,7 @@
 	var LAWN = [[Y.BATH_X + 26, Y.OX + 230], [W + 190, W + 335]]; // in the garden, in behind the plants too
 
 	// gather, spring, land
-	function hop(dx, api) {
+	function hop(dx) {
 		var sx;
 		return {
 			start: function (c) { sx = c.x; c.face = dx > 0 ? 1 : -1; },
@@ -62,7 +62,7 @@
 		var x = c.x, n = 0;
 		while (Math.abs(to - x) > 4) {
 			var step = (to > x ? 1 : -1) * Math.min(Math.abs(to - x), rand(14, 20));
-			c.push(hop(step, api));
+			c.push(hop(step));
 			x += step;
 			if (++n % 3 === 0 && chance(0.6)) c.push(api.pose(pick(['sit', 'ears_up']), rand(0.4, 1.4)));
 		}

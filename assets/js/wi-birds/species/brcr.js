@@ -110,7 +110,7 @@
 			c.push(api.pose('perch', rand(1.5, 3)), api.pose('perch_blink', 0.12), api.pose('perch', rand(0.5, 1)));
 			return;
 		}
-		var branches = c.spot ? [] : api.freeSpots(function (s) { return s.kind === 'branch' && !s.roof && Y.sceneOf(s.x) === 0; });
+		var branches = c.spot ? [] : api.freeSpots(function (s) { return Y.onTree(s) && Y.sceneOf(s.x) === 0; });
 		if (branches.length) c.push(api.fly(Y.pick(branches)));
 		else api.leave(c);
 	}

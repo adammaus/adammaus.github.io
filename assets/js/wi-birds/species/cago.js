@@ -234,7 +234,7 @@
 
 	// single file, each keeping up with the one in front
 	function followOn(c, dt) {
-		var x = c.x, y = c.y, gap = 25;
+		var x = c.x, gap = 25;
 		c.brood.forEach(function (g) {
 			var dx = x - g.x, far = Math.abs(dx) - gap;
 			g.moving = far > 0.5;
@@ -246,7 +246,6 @@
 			var line = onWater(g.x) ? LANES[c.lane] + 2 : GROUND;
 			g.y += Math.max(-24 * dt, Math.min(24 * dt, line - g.y));
 			x = g.x;
-			y = g.y;
 			gap = 11;
 		});
 	}

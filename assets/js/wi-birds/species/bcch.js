@@ -66,11 +66,11 @@
 	function goFeed(c, api) {
 		var options = [];
 		if (!api.groupBusy('feeder', c)) {
-			api.freeSpots(function (s) { return s.kind === 'tray'; }).forEach(function (k) { options.push([k, 3]); });
+			api.freeSpots('tray').forEach(function (k) { options.push([k, 3]); });
 		}
-		api.freeSpots(function (s) { return s.kind === 'cling'; }).forEach(function (k) { options.push([k, Y.isWinter() ? 2 : 1]); });
-		api.freeSpots(function (s) { return s.kind === 'hang'; }).forEach(function (k) { options.push([k, 1]); });
-		api.freeSpots(function (s) { return s.kind === 'top'; }).forEach(function (k) { options.push([k, 1]); });
+		api.freeSpots('cling').forEach(function (k) { options.push([k, Y.isWinter() ? 2 : 1]); });
+		api.freeSpots('hang').forEach(function (k) { options.push([k, 1]); });
+		api.freeSpots('top').forEach(function (k) { options.push([k, 1]); });
 		if (!options.length) return false;
 		var total = options.reduce(function (s, o) { return s + o[1]; }, 0);
 		var r = Math.random() * total;
@@ -165,8 +165,8 @@
 	// find: about one garden visit in eight.
 	function goGarden(c, api, odds) {
 		if (!Y.seedSeason() || !chance(Y.view.scene === 1 ? odds * 3 : odds)) return false;
-		var galls = api.freeSpots(function (s) { return s.kind === 'gall'; });
-		var heads = api.freeSpots(function (s) { return s.kind === 'seedHead'; });
+		var galls = api.freeSpots('gall');
+		var heads = api.freeSpots('seedHead');
 		if (galls.length && chance(0.12)) {
 			// up on top of the gall, head tucked to hammer straight down at it
 			var gall = pick(galls);
@@ -214,7 +214,7 @@
 		var worms = api.critters().filter(function (o) {
 			return o.def.code === 'cater' && !o.gone && !o.prey && !o.leaving && o.exposed;
 		});
-		var perches = api.freeSpots(function (s) { return s.kind === 'branch'; });
+		var perches = api.freeSpots('branch');
 		if (!worms.length || !perches.length || !(c.wantWorm || chance(0.5))) return false;
 		c.wantWorm = false;
 		var w = worms[0], dir = c.x < w.x ? 1 : -1, from = c.x < w.x;
@@ -239,7 +239,7 @@
 	}
 
 	function goBranch(c, api) {
-		var spots = api.freeSpots(function (s) { return s.kind === 'branch'; });
+		var spots = api.freeSpots('branch');
 		if (!spots.length) return false;
 		c.push(api.fly(pick(spots)));
 		return true;
@@ -443,13 +443,7 @@
 		if (c.scold && c.mob) drawDees(ctx, c, c.mob.ev.level);
 		if (c.crown && (c.frame === 'front' || c.frame === 'blink')) Y.drawCrown(ctx, Math.round(c.x) - 2, Math.round(c.y) - 20);
 		if (c.frame === 'bathe_dip' || c.frame === 'bathe_flick') {
-			var bx = Y.BATH_X, rim = Y.BATH_RIM;
-			ctx.drawImage(api.scenery, bx - 18, Y.OY + rim + 1, 37, 6, bx - 18, rim + 1, 37, 6);
-			ctx.fillStyle = '#5fa8d8';
-			ctx.fillRect(bx - 16, rim, 33, 1);
-			ctx.fillRect(Math.round(c.x) - 6, rim - 1, 13, 1);
-			ctx.fillStyle = '#a9dcf5';
-			ctx.fillRect(Math.round(c.x) - 4 + (Math.floor(c.t * 8) % 3), rim - 1, 2, 1);
+			api.drawBathWater(ctx, c, 6, 2);
 		}
 		var beak = BEAK[c.frame];
 		if (c.seed && beak) {

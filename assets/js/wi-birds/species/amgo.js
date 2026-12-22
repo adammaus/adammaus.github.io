@@ -17,10 +17,6 @@
 	var SPOTS = Y.SPOTS;
 	var rand = Y.rand, chance = Y.chance, pick = Y.pick;
 
-	function set(key, val) {
-		return { run: function (c) { c[key] = val; return true; } };
-	}
-
 	// The winter row is a season, not a sex: everyone switches to it in winter.
 	function dress(c) {
 		var row = Y.isWinter() ? 2 : c.female ? 1 : 0;
@@ -30,7 +26,7 @@
 
 	// fly with the "po-ta-to-chip" call
 	function flyTo(c, api, spot, x, y) {
-		c.push(set('chip', true), api.fly(spot, x, y), set('chip', false));
+		c.push(api.set('chip', true), api.fly(spot, x, y), api.set('chip', false));
 	}
 
 	function crumb(api) {
@@ -74,8 +70,8 @@
 
 	function goFeed(c, api) {
 		var options = [];
-		api.freeSpots(function (s) { return s.kind === 'tray'; }).forEach(function (k) { options.push(k, k); });
-		api.freeSpots(function (s) { return s.kind === 'hang'; }).forEach(function (k) { options.push(k); });
+		api.freeSpots('tray').forEach(function (k) { options.push(k, k); });
+		api.freeSpots('hang').forEach(function (k) { options.push(k); });
 		if (!options.length) return false;
 		var spot = pick(options);
 		c.visits--;
@@ -115,7 +111,7 @@
 	// head in the garden (likelier when the garden is on screen).
 	function goSeedHead(c, api, odds) {
 		if (!Y.seedSeason() || !chance(Y.view.scene === 1 ? odds * 3 : odds)) return false;
-		var heads = api.freeSpots(function (s) { return s.kind === 'seedHead'; });
+		var heads = api.freeSpots('seedHead');
 		if (!heads.length) return false;
 		flyTo(c, api, pick(heads));
 		c.push(api.pose('perch', rand(0.3, 0.5)));
@@ -128,7 +124,7 @@
 	}
 
 	function goBranch(c, api) {
-		var spots = api.freeSpots(function (s) { return s.kind === 'branch'; });
+		var spots = api.freeSpots('branch');
 		if (!spots.length) return false;
 		flyTo(c, api, pick(spots));
 		return true;

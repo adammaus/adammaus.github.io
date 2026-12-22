@@ -19,10 +19,7 @@
 	var SPOTS = Y.SPOTS;
 	var rand = Y.rand, chance = Y.chance, pick = Y.pick;
 
-	var BARK = ['#6b5a44', '#4f4232', '#8a7458'];
 	var NUT_CHIPS = ['#b08048', '#825a30'];
-	var SUET = ['#d9c27a', '#c9ad5c'];
-	var CLIMB_TOP = 30; // highest point on the trunk it climbs to (yard y)
 	var FLIGHT = ['up', 'down', 'bound'];
 
 	// an acorn, as in the cling_nut frame: dark cap, tan nut
@@ -33,21 +30,10 @@
 		ctx.fillRect(x, y + 1, 2, 2);
 	}
 
-	function chips(api, n, colors) {
-		return api.call(function (c) {
-			for (var i = 0; i < n; i++) {
-				api.particle({
-					x: c.x - c.face * rand(0, 2), y: c.y - rand(8, 11), vx: -c.face * rand(8, 22), vy: rand(-18, -4),
-					color: pick(colors || BARK), floor: Y.GROUND - 1, life: rand(0.5, 1)
-				});
-			}
-		});
-	}
-
 	function tapping(c, api) {
 		var n = Math.floor(rand(2, 6));
 		for (var i = 0; i < n; i++) {
-			c.push(api.pose('cling_back', rand(0.2, 0.4)), api.pose('cling_tap', 0.1), chips(api, 1), api.pose('cling', rand(0.15, 0.35)));
+			c.push(api.pose('cling_back', rand(0.2, 0.4)), api.pose('cling_tap', 0.1), api.chips(1), api.pose('cling', rand(0.15, 0.35)));
 		}
 		if (chance(0.3)) c.push(api.pose('blink', 0.12), api.pose('cling', rand(0.3, 0.7)));
 	}
@@ -64,19 +50,12 @@
 	}
 
 	function onTrunk(c, api) {
-		var y = c.y;
-		var stops = Math.floor(rand(2, 4));
-		for (var i = 0; i < stops; i++) {
-			var dy = Math.min(rand(6, 14), y - CLIMB_TOP);
-			if (dy >= 3) {
-				c.push(api.climb(-dy, ['cling', 'hitch'], 3), api.pose('cling', rand(0.2, 0.5)));
-				y -= dy;
-			}
+		api.upTrunk(c, Math.floor(rand(2, 4)), function () {
 			var r = Math.random();
 			if (r < 0.25) churr(c, api);
 			else if (r < 0.35) showBelly(c, api);
 			else tapping(c, api);
-		}
+		});
 	}
 
 	// back at the trunk with a nut: wedge it in a crack and hammer it open
@@ -87,7 +66,7 @@
 		}));
 		var n = Math.floor(rand(6, 11));
 		for (var i = 0; i < n; i++) {
-			c.push(api.pose('cling_back', rand(0.12, 0.2)), api.pose('cling_tap', 0.09), chips(api, 1, NUT_CHIPS));
+			c.push(api.pose('cling_back', rand(0.12, 0.2)), api.pose('cling_tap', 0.09), api.chips(1, NUT_CHIPS));
 		}
 		c.push(api.pose('cling', 0.3), api.call(function (b) { b.wedged = null; }), // eaten
 			api.pose('blink', 0.12), api.pose('cling', rand(0.4, 0.8)));
@@ -110,22 +89,18 @@
 	}
 
 	function atSuet(c, api) {
-		c.push(api.call(function (b) { b.x = SPOTS[b.spot].x + 2 * b.face; }));
+		c.push(api.upToCage());
 		var n = Math.floor(rand(4, 8));
 		for (var i = 0; i < n; i++) {
-			c.push(api.pose('cling', rand(0.2, 0.5)), api.pose('cling_back', 0.1), api.pose('cling_tap', 0.1), chips(api, 1, SUET));
+			c.push(api.pose('cling', rand(0.2, 0.5)), api.pose('cling_back', 0.1), api.pose('cling_tap', 0.1), api.chips(1, api.SUET));
 		}
 		if (chance(0.3)) c.push(api.pose('blink', 0.12));
 		c.push(api.pose('cling', rand(0.3, 0.6)));
 	}
 
-	function suetSpots(api) {
-		return api.freeSpots(function (s) { return s.kind === 'cling'; });
-	}
-
 	function traySpots(api, c) {
 		if (api.groupBusy('feeder', c)) return [];
-		return api.freeSpots(function (s) { return s.kind === 'trayCling'; });
+		return api.freeSpots('trayCling');
 	}
 
 	function decide(c, api) {
@@ -134,7 +109,7 @@
 		if (!kind) {
 			// just arrived: usually the trunk, sometimes the tray or the suet
 			if (!api.isTaken('trunk') && chance(0.55)) { c.push(api.fly('trunk')); return; }
-			var first = traySpots(api, c).concat(suetSpots(api));
+			var first = traySpots(api, c).concat(api.freeSpots('cling'));
 			if (first.length) { c.push(api.fly(pick(first))); return; }
 			if (!api.isTaken('trunk')) { c.push(api.fly('trunk')); return; }
 			api.leave(c);
@@ -161,7 +136,7 @@
 			var options = [];
 			if (kind !== 'trunk' && !api.isTaken('trunk')) options.push('trunk');
 			if (kind !== 'trayCling') options = options.concat(traySpots(api, c));
-			if (kind !== 'cling') { var s = suetSpots(api); if (s.length) options.push(pick(s)); }
+			if (kind !== 'cling') { var s = api.freeSpots('cling'); if (s.length) options.push(pick(s)); }
 			if (options.length) { c.push(api.fly(pick(options))); return; }
 		}
 		api.leave(c);

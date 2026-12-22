@@ -111,7 +111,7 @@
 	}
 
 	function goBranch(c, api) {
-		var spots = api.freeSpots(function (s) { return s.kind === 'branch' && !s.roof; }); // not the feeder roof
+		var spots = api.freeSpots(Y.onTree); // not the feeder roof
 		if (!spots.length) return false;
 		c.push(api.fly(pick(spots)), api.faceTo(1));
 		return true;
@@ -132,7 +132,7 @@
 
 	// A swoop without stopping: dive with the talons out, snatch something off
 	// the snow in passing (a puff of snow flies up), and carry on flying.
-	function snatch(x0, y0, gx, x1, y1, api) {
+	function snatch(x0, y0, x1, y1, api) {
 		var dur, kicked = false;
 		function at(p) {
 			// a smooth dip: down to the snow at the middle, back up after
@@ -176,7 +176,7 @@
 		var gx = rand(HUNT_X[0], Math.max(HUNT_X[0], c.x - 70));
 		var x1 = gx - rand(70, 130), y1 = rand(10, 50);
 		c.push(api.pose('bob_l', 0.22), api.pose('bob_r', 0.22), api.pose('perch', 0.3),
-			snatch(c.x, c.y, gx, x1, y1, api));
+			snatch(c.x, c.y, x1, y1, api));
 	}
 
 	// A mouse this owl could take: out in the open on the ground, in the same
@@ -240,8 +240,7 @@
 					}
 				}
 				var u = t - dive, gone = Math.min(Math.abs(x1 - gx), u * (caught ? 90 : 105));
-				var rise = Math.min(1, gone / 110);
-				c.y = Y.GROUND + (y1 - Y.GROUND) * (rise * rise * (3 - 2 * rise));
+				c.y = Y.GROUND + (y1 - Y.GROUND) * Y.ease(gone / 110);
 				if (u < 0.12) {
 					c.frame = 'pounce';
 					c.x = gx + dir * gone;
@@ -270,7 +269,7 @@
 	function stalk(c, api) {
 		var m = c.quarry;
 		if (Y.sceneOf(c.x) !== Y.sceneOf(m.x) && m.landed) {
-			var spots = api.freeSpots(function (s) { return s.kind === 'branch' && !s.roof && Y.sceneOf(s.x) === Y.sceneOf(m.x); });
+			var spots = api.freeSpots(function (s) { return Y.onTree(s) && Y.sceneOf(s.x) === Y.sceneOf(m.x); });
 			if (spots.length) { c.push(api.fly(pick(spots)), api.faceTo(1)); return; }
 		}
 		if (canTake(c, m)) goAfter(c, m, false, api);
@@ -331,7 +330,7 @@
 		var seat = c.spot && SPOTS[c.spot];
 		if (!seat || seat.kind !== 'branch' || seat.roof || Y.sceneOf(seat.x) !== 0) {
 			// over the lawn, not the pond
-			var spots = api.freeSpots(function (s) { return s.kind === 'branch' && !s.roof && Y.sceneOf(s.x) === 0; });
+			var spots = api.freeSpots(function (s) { return Y.onTree(s) && Y.sceneOf(s.x) === 0; });
 			if (!spots.length) { c.push(api.pose('perch', 1)); return; }
 			c.push(api.fly(pick(spots)), api.faceTo(1), api.pose('perch', rand(1, 2)));
 			return;

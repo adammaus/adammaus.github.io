@@ -1,0 +1,73 @@
+/*
+ * WI Birds: moves that several critters share.
+ *
+ * They go into the api that engine.js hands to the species and event files,
+ * next to pose, fly, hop and the rest. Loads after engine.js and before the
+ * species.
+ */
+(function () {
+	'use strict';
+
+	var WIB = window.WIBirds, api = WIB && WIB.api;
+	if (!api) return;
+	var Y = WIB.yard;
+	var rand = Y.rand, pick = Y.pick;
+
+	var CLIMB_TOP = 30; // highest point on the trunk a woodpecker climbs to, short of the crown (yard y)
+
+	// colors of the flecks that fly
+	api.BARK = ['#6b5a44', '#4f4232', '#8a7458'];
+	api.SUET = ['#d9c27a', '#c9ad5c'];
+
+	// Task: change something about the critter itself.
+	api.set = function (key, val) {
+		return { run: function (c) { c[key] = val; return true; } };
+	};
+
+	// Task: n flecks (of bark, unless told) fly off the bill of a bird clinging
+	// to something upright. dx, dy: where its bill is, from its feet.
+	api.chips = function (n, colors, dx, dy) {
+		return api.call(function (c) {
+			for (var i = 0; i < n; i++) {
+				api.particle({
+					x: c.x + c.face * (dx || 0) - c.face * rand(0, 2), y: c.y - (dy || rand(8, 11)),
+					vx: -c.face * rand(8, 22), vy: rand(-18, -4),
+					color: pick(colors || api.BARK), floor: Y.GROUND - 1, life: rand(0.5, 1)
+				});
+			}
+		});
+	};
+
+	// Task: shuffle up to the suet cage. A woodpecker's or nuthatch's feet sit
+	// further back than a chickadee's, which the spots are measured for.
+	api.upToCage = function () {
+		return api.call(function (c) { c.x = Y.SPOTS[c.spot].x + 2 * c.face; });
+	};
+
+	// Queues a climb up the oak in so many stretches; atStop() queues what it
+	// does after each one.
+	api.upTrunk = function (c, stretches, atStop) {
+		var y = c.y;
+		for (var i = 0; i < stretches; i++) {
+			var dy = Math.min(rand(6, 14), y - CLIMB_TOP);
+			if (dy >= 3) {
+				c.push(api.climb(-dy, ['cling', 'hitch'], 3), api.pose('cling', rand(0.2, 0.5)));
+				y -= dy;
+			}
+			atStop();
+		}
+	};
+
+	// For drawExtra: a bather sits in the bird bath, so the basin's front and
+	// the water go back over its belly. half: how far the water reaches to
+	// either side of it; glint: the width of the ripple moving across.
+	api.drawBathWater = function (ctx, c, half, glint) {
+		var bx = Y.BATH_X, rim = Y.BATH_RIM, x = Math.round(c.x);
+		ctx.drawImage(api.scenery, bx - 18, Y.OY + rim + 1, 37, 6, bx - 18, rim + 1, 37, 6);
+		ctx.fillStyle = '#5fa8d8';
+		ctx.fillRect(bx - 16, rim, 33, 1);
+		ctx.fillRect(x - half, rim - 1, half * 2 + 1, 1);
+		ctx.fillStyle = '#a9dcf5';
+		ctx.fillRect(x - glint * 2 + (Math.floor(c.t * 8) % (glint + 1)), rim - 1, glint, 1);
+	};
+})();

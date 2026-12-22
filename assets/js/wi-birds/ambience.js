@@ -250,11 +250,12 @@
 			// it passes behind the oak and the clouds of leaves: note which
 			// steps of its path are open sky
 			var sky = Y.SKY.night.bands.concat(['#dfe6f7', '#8494c0', '#ffffff', '#6f80ad']);
-			var c = api.scenery.getContext('2d');
-			for (var i = 0; i < 90; i++) {
+			var STEPS = 90, x0 = Math.round(Math.min(s.x, s.x + dir * STEPS)), y0 = Math.round(s.y), wide = STEPS + 1;
+			var pixels = api.scenery.getContext('2d').getImageData(x0, y0 + OY, wide, STEPS).data;
+			for (var i = 0; i < STEPS; i++) {
 				var x = Math.round(s.x + dir * i), y = Math.round(s.y + i * 0.36);
-				var d = x >= 0 && x < WW ? c.getImageData(x, y + OY, 1, 1).data : [0, 0, 0];
-				var hex = '#' + [d[0], d[1], d[2]].map(function (v) { return ('0' + v.toString(16)).slice(-2); }).join('');
+				var at = ((y - y0) * wide + x - x0) * 4;
+				var hex = '#' + [0, 1, 2].map(function (k) { return ('0' + pixels[at + k].toString(16)).slice(-2); }).join('');
 				s.path.push({ x: x, y: y, open: sky.indexOf(hex) >= 0 });
 			}
 			return s;

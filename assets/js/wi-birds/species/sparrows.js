@@ -152,7 +152,7 @@
 			return;
 		}
 		if (chance(c.def.frames.indexOf('sing') >= 0 ? 0.3 : 0.12)) {
-			var branches = api.freeSpots(function (s) { return (s.kind === 'branch' && !s.roof) || s.kind === 'brush'; });
+			var branches = api.freeSpots(function (s) { return Y.onTree(s) || s.kind === 'brush'; });
 			if (branches.length) { c.push(api.fly(pick(branches))); return; }
 		}
 		forage(c, api, c.x);

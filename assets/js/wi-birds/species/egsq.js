@@ -423,11 +423,11 @@
 		here.forEach(function (c) { if (free.indexOf(c) < 0) api.scare(c); });
 		free.sort(function (p, q) { return q.x - p.x; }); // nearest the oak leads
 		while (free.length < 2) {
-			var c = api.spawn(def);
-			c.x = -30;
-			c.y = GROUND;
-			c.face = 1;
-			free.push(c);
+			var fresh = api.spawn(def);
+			fresh.x = -30;
+			fresh.y = GROUND;
+			fresh.face = 1;
+			free.push(fresh);
 		}
 		var a = free[0], b = free[1], tree = TREE[0], step = Y.OX + 240, tip = Y.OX + 172;
 		[a, b].forEach(function (c) { c.clear(); c.visits = 0; c.summoned = true; });

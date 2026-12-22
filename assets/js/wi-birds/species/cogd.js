@@ -61,7 +61,7 @@
 		};
 	}
 
-	function patrol(c, api) {
+	function patrol(c) {
 		var n = Math.floor(rand(3, 7));
 		for (var i = 0; i < n; i++) {
 			c.push(dart(rand(70, Y.W - 30), rand(LOW[0], LOW[1])), hover(rand(0.2, 1.1)));
@@ -98,7 +98,7 @@
 			return;
 		}
 		var r = Math.random();
-		if (r < 0.5) patrol(c, api);
+		if (r < 0.5) patrol(c);
 		else if (r < 0.75) visitBath(c);
 		else rest(c, api);
 	}

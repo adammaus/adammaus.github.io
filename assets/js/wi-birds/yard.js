@@ -143,6 +143,37 @@
 			SPOTS['gall' + i] = { x: W + pl.x - 2, y: pl.gallY - OY + 10, kind: 'gall', faceRight: true };
 		}
 	});
+	// Five more natives, fuller plants drawn from a picture (garden.png: a row
+	// for each kind, a column for each season). BLOOMS are their flower heads,
+	// from the plant's middle and canvas y, for bees to visit in summer.
+	var NATIVES = [
+		{ x: 272, row: 0, heads: [[-1, 148], [-7, 151], [7, 149], [2, 147]] }, // butterfly milkweed
+		{ x: 286, row: 1, heads: [[-3, 136], [4, 138], [-9, 143], [9, 144]] }, // wild bergamot
+		{ x: 302, row: 2, heads: [[0, 134], [-7, 143], [7, 140]] }, // prairie blazing star
+		{ x: 322, row: 4, heads: [[-1, 136], [5, 138], [-6, 142]] }, // New England aster
+		{ x: 336, row: 0, heads: [[-1, 148], [-7, 151], [7, 149], [2, 147]] },
+		{ x: 346, row: 3, heads: [[-2, 128], [-8, 133], [5, 130], [10, 135]] } // cup plant
+	];
+	var NATIVE_W = 30, NATIVE_H = 50, NATIVE_COLUMNS = ['spring', 'summer', 'fall', 'winter'];
+	var BLOOMS = [];
+	NATIVES.forEach(function (n, i) {
+		var h = n.heads[0], x = W + n.x + h[0], y = h[1] - OY;
+		if (n.row === 4) { // asters flower in fall, when the monarchs go through
+			SPOTS['aster' + i] = { x: x, y: y, kind: 'plume' };
+			return;
+		}
+		n.heads.forEach(function (d) { BLOOMS.push({ x: W + n.x + d[0], y: d[1] - OY }); });
+		SPOTS['bloom' + i] = { x: x, y: y, kind: 'nectar' };
+		if (n.row === 0) SPOTS['milkLeaf_' + i] = { x: W + n.x + 2, y: 113, kind: 'milkLeaf' };
+		else SPOTS['seeds' + i] = { x: W + n.x + [0, -2, 0, -1][n.row], y: [0, 95, 91, 86][n.row], kind: 'seedHead' };
+	});
+	var art = { garden: null }; // set by the engine
+	function drawNative(c, row, s, x, y) {
+		var img = art.garden;
+		if (!img || !img.complete || !img.naturalWidth) return;
+		c.drawImage(img, NATIVE_COLUMNS.indexOf(s) * NATIVE_W, row * NATIVE_H, NATIVE_W, NATIVE_H, x - 15, y - NATIVE_H, NATIVE_W, NATIVE_H);
+	}
+
 	// Cardinal flowers along the front of the bed, a hummingbird's favorite.
 	// Blossoms ring the stem, so the bill goes in 2 px short of it, on either
 	// side, at two heights (dip is the lower one).
@@ -364,7 +395,7 @@
 			return cv;
 		}
 		layers.oak = layer(drawOak);
-		layers.bed = layer(function (lc) { drawBed(painter(lc), isWinter()); });
+		layers.bed = layer(function (lc) { drawBed(painter(lc), isWinter(), lc); });
 		c.drawImage(layer(drawYard), 0, 0);
 		c.drawImage(layers.bed, 0, 0);
 		drawHouseLights(R, time);
@@ -779,17 +810,7 @@
 		R(sx + 8, by - 28, sx + 13, by, hz([44, 70, 110]));
 		ellipse(R, sx + 8, by - 31, sx + 13, by - 25, winter ? hz([248, 250, 252]) : hz([44, 70, 110]));
 		R(sx + 9, by - 26, sx + 9, by, hz([70, 98, 140]));
-		var rnd = seeded(5);
-		if (!winter) {
-			[190, 199, 208, 220].forEach(function (cx) { // Holsteins, down the slope behind the food pile
-				var cy = Math.floor(hy(cx)) + 6 + Math.floor(rnd() * 4);
-				R(cx, cy, cx + 3, cy + 1, hz([250, 250, 250]));
-				R(cx + 1, cy, cx + 1, cy, hz([30, 30, 30]));
-				R(cx + 3, cy + 1, cx + 3, cy + 1, hz([30, 30, 30]));
-				R(cx, cy + 2, cx, cy + 2, hz([40, 40, 40]));
-				R(cx + 3, cy + 2, cx + 3, cy + 2, hz([40, 40, 40]));
-			});
-		}
+		// (the cows are in species/cows.js: they move)
 		if (s === 'fall') {
 			[284, 294, 304].forEach(function (cx) { // round hay bales
 				var cy = Math.floor(hy(cx)) + 8;
@@ -798,7 +819,7 @@
 			});
 		}
 		// trees on the hill's shoulders (spring has a few in blossom)
-		rnd = seeded(4);
+		var rnd = seeded(4);
 		[[160, 20], [171, 26], [331, 24], [344, 18], [300, 15]].forEach(function (t) {
 			var col = p.trees[Math.floor(rnd() * p.trees.length)];
 			if (s === 'spring' && rnd() < 0.5) col = [236, 228, 232];
@@ -945,12 +966,14 @@
 	}
 
 	// The raised garden bed: coneflower, black-eyed Susan, goldenrod, grasses,
-	// milkweed, and cardinal flowers in front. Canvas coordinates.
-	function drawBed(R0, winter) {
+	// milkweed, the five NATIVES among them, and cardinal flowers in front.
+	// Canvas coordinates.
+	function drawBed(R0, winter, c) {
 		var R = scene2Painter(R0), s = season(), gx0 = BED_X, gx1 = W - 1; // it carries on past the edge
 		R(gx0, 175, gx1, 183, '#7c5c3e');
 		R(gx0, 175, gx1, 175, '#ab7652');
 		R(gx0 + 1, 171, gx1 - 1, 174, winter ? '#f6f8fc' : '#543c2c');
+		NATIVES.forEach(function (n) { drawNative(c, n.row, s, W + n.x, 173); });
 		GARDEN.forEach(function (pl) { drawPlant(R, pl, s, winter); });
 		CARDINAL_X.forEach(function (x) { drawCardinalFlower(R, x, s, winter); });
 	}
@@ -1452,7 +1475,8 @@
 		foliage: foliage, leafFallRate: leafFallRate, FOLIAGE: FOLIAGE, CROWN: CROWN, TWIG_TUFTS: TWIG_TUFTS,
 		drawScenery: drawScenery, layers: layers, line: line, painter: painter,
 		// single pieces of scenery, for the list under the yard (things.js); canvas coordinates
-		draw: { oakGall: drawGall, plant: drawPlant, cardinal: drawCardinalFlower, cattail: drawCattail, lilyPad: drawLilyPad, lilyFlower: drawLilyFlower, foodPile: drawFoodPile },
+		art: art, BLOOMS: BLOOMS, hillFade: HILL_FADE,
+		draw: { native: drawNative, oakGall: drawGall, plant: drawPlant, cardinal: drawCardinalFlower, cattail: drawCattail, lilyPad: drawLilyPad, lilyFlower: drawLilyFlower, foodPile: drawFoodPile },
 		rand: rand, chance: chance, pick: pick
 	};
 })();

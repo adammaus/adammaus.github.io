@@ -19,7 +19,7 @@
 	// The nest box moves to the garden scene; until it's built the wren
 	// sings from the oak and forages on the lawn.
 	var HAS_BOX = !!SPOTS.boxRoof;
-	var LAWN = HAS_BOX ? [SPOTS.boxRoof.x - 40, SPOTS.boxRoof.x + 50] : [Y.BATH_X + 16, Y.BATH_X + 100]; // ground near the box
+	var LAWN = HAS_BOX ? Y.FEED[1] : [Y.BATH_X + 16, Y.BATH_X + 100]; // open grass in front of the garden bed
 	// bill tip in sprite pixels (facing right), where a carried twig goes in flight
 	var BILL = { up: [23, 13], down: [23, 13], glide: [23, 13], tuck: [23, 13] };
 

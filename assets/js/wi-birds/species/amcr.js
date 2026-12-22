@@ -170,14 +170,15 @@
 		critter: 'amcr',
 		when: { times: ['dawn', 'day', 'dusk'] },
 		every: [150, 480],
+		behindOak: true, // they're far off
 		start: function (api) {
 			if (!api.species('amcr')) return { over: true };
-			var dir = chance(0.5) ? 1 : -1, n = Math.floor(rand(2, 6));
+			var dir = chance(0.5) ? 1 : -1, n = Math.floor(rand(2, 6)), left = Y.view.scene * Y.W; // over the scene on screen
 			var birds = [];
 			for (var i = 0; i < n; i++) {
-				birds.push({ x: (dir > 0 ? -30 : Y.W + 30) - dir * rand(0, 70), y: rand(-34, -14), t: rand(0, 1), speed: rand(26, 34) });
+				birds.push({ x: left + (dir > 0 ? -30 : Y.W + 30) - dir * rand(0, 70), y: rand(-34, -14), t: rand(0, 1), speed: rand(26, 34) });
 			}
-			return { dir: dir, birds: birds };
+			return { dir: dir, birds: birds, left: left };
 		},
 		update: function (s, dt) {
 			if (s.over) return true;
@@ -186,7 +187,7 @@
 				b.x += s.dir * b.speed * dt;
 				b.y -= 0.6 * dt;
 			});
-			return s.birds.every(function (b) { return s.dir > 0 ? b.x > Y.W + 30 : b.x < -30; });
+			return s.birds.every(function (b) { return s.dir > 0 ? b.x > s.left + Y.W + 30 : b.x < s.left - 30; });
 		},
 		draw: function (ctx, s) {
 			if (s.over) return;

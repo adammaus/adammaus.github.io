@@ -228,7 +228,7 @@
 
 	// ----------------------------------------------------- the palm warbler
 
-	var LAWN = [[Y.OX + 20, Y.OX + 178], [Y.W + 150, Y.W + 226]]; // open grass in each scene
+	var LAWN = [[Y.OX + 20, Y.OX + 178], Y.FEED[1]]; // open grass in each scene
 
 	// The tail never stops, about three beats a second.
 	function pump(secs) {

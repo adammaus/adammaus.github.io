@@ -47,7 +47,14 @@
 		return BRANCH_Y + b[b.length - 1][1];
 	}
 	var BATH_X = 44, BATH_RIM = 100;
-	var BOX_X = W + 214; // the birdhouse pole
+	var BOX_X = W + 318; // the birdhouse pole, behind the garden bed
+	// The garden scene from left to right (scene x): the pond, open grass with
+	// a pile of food on it, and the raised bed running off the right edge.
+	var POND = { x0: 34, x1: 174, y0: 172, y1: 187 }; // the water, canvas y
+	var PILE_X = 220;
+	var BED_X = 262;
+	// ground where seed-eaters feed, by scene: around the feeder, around the pile
+	var FEED = [[OX + 40, OX + 175], [W + 188, W + 254]];
 	var PUMPKIN_X = 303;
 
 	// Places a critter can be. kind says what sort of place it is; group
@@ -87,13 +94,13 @@
 		limb2: { x: W + 80, y: 57, kind: 'branch' },
 		limb3: { x: W + 96, y: 59, kind: 'branch' },
 		// the wren's nest box by the pond: on its roof, and feet on the rim of the hole
-		boxRoof: { x: W + 214, y: 55, kind: 'boxRoof' },
-		boxHole: { x: W + 215, y: 72, kind: 'boxHole', faceRight: true }
+		boxRoof: { x: BOX_X, y: 55, kind: 'boxRoof' },
+		boxHole: { x: BOX_X + 1, y: 72, kind: 'boxHole', faceRight: true }
 	};
 	// The pond's rim, where birds drink (not bathe): both ends and the back edge.
-	SPOTS.pondL = { x: W + 44, y: 140, kind: 'rim', pond: true, faceRight: true };
-	SPOTS.pondR = { x: W + 196, y: 140, kind: 'rim', pond: true, faceLeft: true };
-	SPOTS.pondBack = { x: W + 112, y: 133, kind: 'rim', pond: true, faceRight: true };
+	SPOTS.pondL = { x: W + POND.x0 - 6, y: 140, kind: 'rim', pond: true, faceRight: true };
+	SPOTS.pondR = { x: W + POND.x1 + 6, y: 140, kind: 'rim', pond: true, faceLeft: true };
+	SPOTS.pondBack = { x: W + 96, y: 133, kind: 'rim', pond: true, faceRight: true };
 	// Rims worth landing on for a drink: the pond freezes over in winter,
 	// while the bath is heated. For api.freeSpots.
 	function canDrink(s) { return s.kind === 'rim' && !(s.pond && isWinter()); }
@@ -113,7 +120,7 @@
 	(function plant() {
 		var rnd = seeded(7), kinds = ['cone', 'susan', 'gold', 'grass', 'milk'];
 		var tall = { cone: 34, susan: 26, gold: 32, grass: 30, milk: 40 };
-		for (var i = 0, x = 245; x < 352; x += 7, i++) {
+		for (var i = 0, x = BED_X + 5; x < W - 3; x += 7, i++) {
 			var kind = kinds[i % kinds.length];
 			GARDEN.push({ x: x, kind: kind, h: tall[kind] + Math.floor(rnd() * 9) - 4, lean: rnd() < 0.5 ? -1 : 1 });
 		}
@@ -137,7 +144,7 @@
 	// Cardinal flowers along the front of the bed, a hummingbird's favorite.
 	// Blossoms ring the stem, so the bill goes in 2 px short of it, on either
 	// side, at two heights (dip is the lower one).
-	var CARDINAL_X = [270, 298, 326];
+	var CARDINAL_X = [BED_X + 25, BED_X + 53, BED_X + 81];
 	var CARDINAL = [
 		'...R....',
 		'..rRd...',
@@ -165,6 +172,9 @@
 
 	// which scene a world x is in (0 = feeder, 1 = garden & pond)
 	function sceneOf(x) { return x < W ? 0 : 1; }
+	// Where bird c feeds on the ground: around it if it's already down there,
+	// else in the scene on screen.
+	function feedRange(c) { return FEED[c.y === GROUND && !c.spot ? sceneOf(c.x) : view.scene]; }
 	var SCENES = ['Feeder', 'Garden & pond'];
 
 	// The yard follows the date and clock in Madison unless visitors pick a
@@ -306,6 +316,8 @@
 		};
 	}
 
+	var layers = { oak: null, bed: null }; // drawn over critters behind them (see engine.js)
+
 	function drawScenery(c) {
 		var time = timeOfDay();
 		var look = SKY[time];
@@ -333,18 +345,26 @@
 		drawBackdrop(R, look);
 		c.translate(0, -OY);
 
-		// the yard on its own layer, washed with the light of the hour
-		var layer = document.createElement('canvas');
-		layer.width = WW;
-		layer.height = H;
-		var lc = layer.getContext('2d');
-		drawYard(lc);
-		if (look.tint) {
-			lc.globalCompositeOperation = 'source-atop';
-			lc.fillStyle = look.tint;
-			lc.fillRect(0, 0, WW, H);
+		// The yard on its own layer, washed with the light of the hour. The oak
+		// and the garden bed get a layer each as well, so that far crows can
+		// pass behind the one and a mouse behind the other.
+		function layer(draw) {
+			var cv = document.createElement('canvas');
+			cv.width = WW;
+			cv.height = H;
+			var lc = cv.getContext('2d');
+			draw(lc);
+			if (look.tint) {
+				lc.globalCompositeOperation = 'source-atop';
+				lc.fillStyle = look.tint;
+				lc.fillRect(0, 0, WW, H);
+			}
+			return cv;
 		}
-		c.drawImage(layer, 0, 0);
+		layers.oak = layer(drawOak);
+		layers.bed = layer(function (lc) { drawBed(painter(lc), isWinter()); });
+		c.drawImage(layer(drawYard), 0, 0);
+		c.drawImage(layers.bed, 0, 0);
 		drawHouseLights(R, time);
 		if (specialDay() === 'pumpkin') drawPumpkinFace(R, time === 'night' || time === 'dusk');
 	}
@@ -759,7 +779,7 @@
 		R(sx + 9, by - 26, sx + 9, by, hz([70, 98, 140]));
 		var rnd = seeded(5);
 		if (!winter) {
-			[292, 300, 305, 316].forEach(function (cx) { // Holsteins
+			[190, 199, 208, 220].forEach(function (cx) { // Holsteins, down the slope behind the food pile
 				var cy = Math.floor(hy(cx)) + 6 + Math.floor(rnd() * 4);
 				R(cx, cy, cx + 3, cy + 1, hz([250, 250, 250]));
 				R(cx + 1, cy, cx + 1, cy, hz([30, 30, 30]));
@@ -769,7 +789,7 @@
 			});
 		}
 		if (s === 'fall') {
-			[196, 206, 214].forEach(function (cx) { // round hay bales
+			[284, 294, 304].forEach(function (cx) { // round hay bales
 				var cy = Math.floor(hy(cx)) + 8;
 				ellipse(R, cx, cy, cx + 4, cy + 3, hz([214, 182, 110]));
 				R(cx + 2, cy + 1, cx + 2, cy + 1, hz([180, 150, 90]));
@@ -825,13 +845,50 @@
 		if (winter) R(x, 155, x, 155, '#fafcff');
 	}
 
-	// The pond with its stone rim and cattails, the wren's nest box on a pole,
-	// the raised garden bed and the stepping stones. Canvas coordinates.
+	function drawLilyPad(R, x, y) {
+		ellipse(R, x - 5, y - 2, x + 5, y + 2, '#468a40');
+		R(x + 4, y - 1, x + 4, y - 1, '#346084'); // the notch
+	}
+	function drawLilyFlower(R, x, y) {
+		R(x - 1, y - 1, x + 1, y, '#f6d6e2');
+		R(x, y - 1, x, y - 1, '#fadc5a');
+	}
+
+	function drawCattail(R, x, i, s) {
+		var h = (s === 'spring' ? 14 : 22) + (i * 7) % 9, tx = x + (i % 2);
+		line(R, x, 182, tx, 182 - h, s === 'spring' || s === 'summer' ? '#708046' : '#96825a');
+		if (s === 'spring') return;
+		R(tx - 1, 182 - h + 2, tx + 1, 182 - h + 8, '#684228');
+		if (s === 'winter') R(tx - 1, 182 - h + 2, tx + 1, 182 - h + 2, '#fafcff');
+	}
+
+	// A heap of mixed seed on the grass, some of it scattered: sunflower,
+	// millet and cracked corn. In winter it sits in a scraped-out patch of snow.
+	var SEED_MIX = ['#e3c27a', '#2e2620', '#d4a94e', '#f0cf6a', '#4a3a2c', '#c89858', '#e3c27a'];
+	function drawFoodPile(R, x, winter) {
+		var rnd = seeded(9), base = 170;
+		if (winter) ellipse(R, x - 25, base - 3, x + 25, base + 4, '#cdd8e4');
+		for (var i = 0; i < 46; i++) { // the scatter, thinning outward
+			var a = rnd() * 6.283, r = 12 + rnd() * rnd() * 16;
+			dot(R, x + Math.cos(a) * r, base + 1 + Math.sin(a) * r * 0.16, SEED_MIX[Math.floor(rnd() * SEED_MIX.length)]);
+		}
+		for (var dx = -15; dx <= 15; dx++) {
+			var t = dx / 15.5, top = Math.round(7 * Math.sqrt(1 - t * t) * (1 - 0.25 * Math.abs(t)) + (rnd() < 0.3 ? 1 : 0));
+			for (var dy = 0; dy <= top; dy++) {
+				var c = SEED_MIX[Math.floor(rnd() * SEED_MIX.length)];
+				if (dy === 0 || dx > 9 && rnd() < 0.5) c = '#7a5c38'; // the shaded side
+				R(x + dx, base + 1 - dy, x + dx, base + 1 - dy, c);
+			}
+		}
+	}
+
+	// The pond with its stone rim and cattails, the food pile, the wren's nest
+	// box on a pole and the stepping stones. Canvas coordinates.
 	function drawGarden(R0, winter) {
 		var R = scene2Painter(R0), s = season(), rnd = seeded(4), x, y, i;
 		var SNOW = '#fafcff';
 		// pond
-		var px0 = 50, py0 = 172, px1 = 190, py1 = 187, cx = (px0 + px1) / 2, cy = (py0 + py1) / 2;
+		var px0 = POND.x0, py0 = POND.y0, px1 = POND.x1, py1 = POND.y1, cx = (px0 + px1) / 2, cy = (py0 + py1) / 2;
 		ellipse(R, px0 - 4, py0 - 3, px1 + 4, py1 + 3, winter ? '#e2e8f0' : '#969692');
 		var stones = ['#807e7a', '#a8a49c', '#6e6c68'];
 		for (i = 0; i < 40; i++) {
@@ -844,29 +901,21 @@
 			ellipse(R, px0, py0, px1, py1, '#bad6e8');
 			ellipse(R, px0 + 10, py0 + 3, px1 - 30, py1 - 6, '#cee4f2');
 			[[90, 176, 108, 179], [108, 179, 116, 183], [140, 176, 152, 180], [152, 180, 170, 178], [108, 179, 104, 184]].forEach(function (l) {
-				line(R, l[0], l[1], l[2], l[3], '#96b8d2'); // cracks in the ice
+				line(R, l[0] - 16, l[1], l[2] - 16, l[3], '#96b8d2'); // cracks in the ice
 			});
 		} else {
 			ellipse(R, px0, py0, px1, py1, '#346084');
 			ellipse(R, px0 + 8, py0 + 2, px1 - 8, py1 - 4, '#40749a');
-			[[80, 177], [120, 180], [150, 176], [102, 183]].forEach(function (r) { R(r[0], r[1], r[0] + 8, r[1], '#84b6d6'); });
+			[[64, 177], [104, 180], [134, 176], [86, 183]].forEach(function (r) { R(r[0], r[1], r[0] + 8, r[1], '#84b6d6'); });
 			if (s !== 'fall') {
-				[[132, 182], [144, 180], [72, 179]].forEach(function (l) { // lily pads, each with its notch
-					ellipse(R, l[0] - 5, l[1] - 2, l[0] + 5, l[1] + 2, '#468a40');
-					R(l[0] + 4, l[1] - 1, l[0] + 4, l[1] - 1, '#346084');
-				});
+				[[116, 182], [128, 180], [56, 179]].forEach(function (l) { drawLilyPad(R, l[0], l[1]); });
 			}
-			if (s === 'summer') { R(143, 179, 145, 180, '#f6d6e2'); R(144, 179, 144, 179, '#fadc5a'); }
-			if (s === 'fall') [[110, 178], [138, 182], [160, 176]].forEach(function (l) { R(l[0], l[1], l[0] + 1, l[1], '#d68c46'); });
+			if (s === 'summer') drawLilyFlower(R, 128, 180);
+			if (s === 'fall') [[94, 178], [122, 182], [144, 176]].forEach(function (l) { R(l[0], l[1], l[0] + 1, l[1], '#d68c46'); });
 		}
 		// cattails at the pond's left end
-		for (i = 0, x = 42; x < 60; x += 3, i++) {
-			var h = (s === 'spring' ? 14 : 22) + (i * 7) % 9, tx = x + (i % 2);
-			line(R, x, 182, tx, 182 - h, s === 'spring' || s === 'summer' ? '#708046' : '#96825a');
-			if (s === 'spring') continue;
-			R(tx - 1, 182 - h + 2, tx + 1, 182 - h + 8, '#684228');
-			if (winter) R(tx - 1, 182 - h + 2, tx + 1, 182 - h + 2, SNOW);
-		}
+		for (i = 0, x = 26; x < 44; x += 3, i++) drawCattail(R, x, i, s);
+		drawFoodPile(R, PILE_X, winter);
 		// the wren's nest box on a pole with a cone baffle
 		var bx = BOX_X - W;
 		R(bx, 113, bx + 1, 183, '#5a5e64');
@@ -878,51 +927,57 @@
 		if (winter) polygon(R, [[bx - 12, 97], [bx + 13, 92], [bx + 13, 93], [bx - 12, 98]], SNOW);
 		ellipse(R, bx - 3, 102, bx + 4, 109, '#241a14');
 		R(bx, 113, bx, 113, '#613c28');
-		// the raised garden bed: coneflower, black-eyed Susan, grasses, milkweed
-		var gx0 = 240, gx1 = 354;
+		// stepping stones from the pond to the garden
+		[[190, 187], [203, 185], [217, 184], [231, 183], [245, 181]].forEach(function (st) {
+			ellipse(R, st[0] - 5, st[1] - 2, st[0] + 5, st[1] + 2, winter ? '#e2e8f0' : '#a09c96');
+		});
+	}
+
+	// The raised garden bed: coneflower, black-eyed Susan, goldenrod, grasses,
+	// milkweed, and cardinal flowers in front. Canvas coordinates.
+	function drawBed(R0, winter) {
+		var R = scene2Painter(R0), s = season(), gx0 = BED_X, gx1 = W - 1; // it carries on past the edge
 		R(gx0, 175, gx1, 183, '#7c5c3e');
 		R(gx0, 175, gx1, 175, '#ab7652');
 		R(gx0 + 1, 171, gx1 - 1, 174, winter ? '#f6f8fc' : '#543c2c');
-		var green = s === 'spring' || s === 'summer';
-		GARDEN.forEach(function (pl) {
-			var x = pl.x, kind = pl.kind, ph = pl.h, y;
-			if (s === 'spring') ph = Math.floor(ph / 3) + 3;
-			var stem = green ? '#4e8038' : '#8a6e4c';
-			if (kind === 'grass') {
-				for (var g = -3; g < 4; g += 2) line(R, x, 172, x + g * 2, 172 - ph + Math.abs(g) * 3, green ? '#a5af5a' : '#c4aa78');
-				return;
-			}
-			line(R, x, 172, x, 172 - ph, stem);
-			y = 172 - ph;
-			if (kind === 'gold') {
-				drawGoldenrod(R, pl, x, y, s);
-				return;
-			}
-			line(R, x, 165 - Math.floor(ph / 3), x - 3, 162 - Math.floor(ph / 3), stem);
-			if (s === 'spring') {
-				R(x - 1, y, x - 1, y, '#6eaa50');
-				R(x + 1, y, x + 1, y, '#6eaa50');
-			} else if (!green) { // seed heads
-				R(x - 1, y - 1, x + 1, y + 1, '#3a281e');
-				if (winter) R(x, y - 2, x, y - 2, SNOW);
-				if (kind === 'milk') { polygon(R, [[x - 2, y + 6], [x, y + 1], [x + 2, y + 6]], '#aaa56e'); R(x + 3, y + 2, x + 3, y + 2, '#fafafa'); }
-			} else if (kind === 'cone') {
-				[[-3, 1], [3, 1], [-2, 2], [2, 2], [-4, 0], [4, 0]].forEach(function (d) { R(x + d[0], y + d[1], x + d[0], y + d[1], '#c86eaa'); });
-				R(x - 1, y - 1, x + 1, y, '#be6028');
-			} else if (kind === 'susan') {
-				[[-3, 0], [3, 0], [-2, -1], [2, -1], [-2, 1], [2, 1], [0, -2], [0, 2]].forEach(function (d) { R(x + d[0], y + d[1], x + d[0], y + d[1], '#fac428'); });
-				R(x, y, x, y, '#462c1a');
-			} else { // milkweed blossom and its leaves
-				ellipse(R, x - 3, y - 2, x + 3, y + 2, '#de8caa');
-				R(x, y, x, y, '#f0b4c8');
-				R(x - 3, y + 8, x + 3, y + 10, '#548c46');
-			}
-		});
+		GARDEN.forEach(function (pl) { drawPlant(R, pl, s, winter); });
 		CARDINAL_X.forEach(function (x) { drawCardinalFlower(R, x, s, winter); });
-		// stepping stones from the pond to the garden
-		[[196, 187], [206, 184], [218, 182], [230, 180]].forEach(function (st) {
-			ellipse(R, st[0] - 5, st[1] - 2, st[0] + 5, st[1] + 2, winter ? '#e2e8f0' : '#a09c96');
-		});
+	}
+
+	function drawPlant(R, pl, s, winter) {
+		var SNOW = '#fafcff', green = s === 'spring' || s === 'summer';
+		var x = pl.x, kind = pl.kind, ph = pl.h, y;
+		if (s === 'spring') ph = Math.floor(ph / 3) + 3;
+		var stem = green ? '#4e8038' : '#8a6e4c';
+		if (kind === 'grass') {
+			for (var g = -3; g < 4; g += 2) line(R, x, 172, x + g * 2, 172 - ph + Math.abs(g) * 3, green ? '#a5af5a' : '#c4aa78');
+			return;
+		}
+		line(R, x, 172, x, 172 - ph, stem);
+		y = 172 - ph;
+		if (kind === 'gold') {
+			drawGoldenrod(R, pl, x, y, s);
+			return;
+		}
+		line(R, x, 165 - Math.floor(ph / 3), x - 3, 162 - Math.floor(ph / 3), stem);
+		if (s === 'spring') {
+			R(x - 1, y, x - 1, y, '#6eaa50');
+			R(x + 1, y, x + 1, y, '#6eaa50');
+		} else if (!green) { // seed heads
+			R(x - 1, y - 1, x + 1, y + 1, '#3a281e');
+			if (winter) R(x, y - 2, x, y - 2, SNOW);
+			if (kind === 'milk') { polygon(R, [[x - 2, y + 6], [x, y + 1], [x + 2, y + 6]], '#aaa56e'); R(x + 3, y + 2, x + 3, y + 2, '#fafafa'); }
+		} else if (kind === 'cone') {
+			[[-3, 1], [3, 1], [-2, 2], [2, 2], [-4, 0], [4, 0]].forEach(function (d) { R(x + d[0], y + d[1], x + d[0], y + d[1], '#c86eaa'); });
+			R(x - 1, y - 1, x + 1, y, '#be6028');
+		} else if (kind === 'susan') {
+			[[-3, 0], [3, 0], [-2, -1], [2, -1], [-2, 1], [2, 1], [0, -2], [0, 2]].forEach(function (d) { R(x + d[0], y + d[1], x + d[0], y + d[1], '#fac428'); });
+			R(x, y, x, y, '#462c1a');
+		} else { // milkweed blossom and its leaves
+			ellipse(R, x - 3, y - 2, x + 3, y + 2, '#de8caa');
+			R(x, y, x, y, '#f0b4c8');
+			R(x - 3, y + 8, x + 3, y + 10, '#548c46');
+		}
 	}
 
 	// ---------------------------------------------------- the oak's reach
@@ -978,6 +1033,15 @@
 				dot(R, tp[0] + Math.cos(ang) * rad * 1.4, tp[1] + Math.sin(ang) * rad * 0.8 - 3, look.colors[Math.floor(rnd() * look.colors.length)]);
 			}
 		});
+	}
+
+	// The whole oak by itself: trunk, crown and the limbs that reach scene 2.
+	function drawOak(c) {
+		var R = painter(c);
+		c.translate(OX, OY);
+		drawTree(R, isWinter());
+		c.translate(-OX, -OY);
+		drawOakReach(R, isWinter());
 	}
 
 	function drawYard(c) {
@@ -1367,11 +1431,13 @@
 	WIB.yard = {
 		// CHIMNEY: where the house's smoke comes out (yard coordinates)
 		W: W, WW: WW, H: H, CHIMNEY: [129, 129 - OY], OX: OX, OY: OY, GROUND: GROUND, TRAY_Y: TRAY_Y, BRANCH_Y: BRANCH_Y, FEEDER_X: FEEDER_X,
-		BATH_X: BATH_X, BATH_RIM: BATH_RIM, BOX_X: BOX_X, SKY: SKY, TRUNK_X: OX + 266,
+		BATH_X: BATH_X, BATH_RIM: BATH_RIM, BOX_X: BOX_X, POND: POND, PILE_X: PILE_X, BED_X: BED_X, FEED: FEED, feedRange: feedRange, SKY: SKY, TRUNK_X: OX + 266,
 		branchTop: branchTop, trunkRight: trunkRight, SPOTS: SPOTS,
 		view: view, camera: camera, sceneOf: sceneOf, SCENES: SCENES, toWater: toWater, canDrink: canDrink, madison: madison, sunTimes: sunTimes, seedSeason: seedSeason, season: season, isWinter: isWinter, timeOfDay: timeOfDay, isNight: isNight, specialDay: specialDay, lateSummer: lateSummer,
 		foliage: foliage, leafFallRate: leafFallRate, FOLIAGE: FOLIAGE, CROWN: CROWN, TWIG_TUFTS: TWIG_TUFTS,
-		drawScenery: drawScenery, line: line, painter: painter,
+		drawScenery: drawScenery, layers: layers, line: line, painter: painter,
+		// single pieces of scenery, for the list under the yard (things.js); canvas coordinates
+		draw: { oakGall: drawGall, plant: drawPlant, cardinal: drawCardinalFlower, cattail: drawCattail, lilyPad: drawLilyPad, lilyFlower: drawLilyFlower, foodPile: drawFoodPile },
 		rand: rand, chance: chance, pick: pick
 	};
 })();

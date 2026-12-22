@@ -16,7 +16,7 @@
 	var SPOTS = Y.SPOTS;
 	var rand = Y.rand, chance = Y.chance, pick = Y.pick;
 
-	var FEED_X = [Y.OX + 40, Y.OX + 175]; // ground under and around the feeder
+	var FEED_X; // ground the bird being decided for feeds on; set at the top of decide
 
 	function clampX(x) { return Math.max(FEED_X[0], Math.min(FEED_X[1], x)); }
 
@@ -108,12 +108,13 @@
 	// Land near a junco on the ground if there is one: they forage together.
 	function nearJunco(api) {
 		var juncos = api.critters().filter(function (b) {
-			return b.def.code === 'deju' && !b.leaving && !b.spot && b.y === Y.GROUND;
+			return b.def.code === 'deju' && !b.leaving && !b.spot && b.y === Y.GROUND && Y.sceneOf(b.x) === Y.sceneOf(FEED_X[0]);
 		});
 		return juncos.length ? clampX(pick(juncos).x + pick([-1, 1]) * rand(14, 26)) : null;
 	}
 
 	function decide(c, api) {
+		FEED_X = Y.feedRange(c);
 		if (!c.landed) {
 			c.landed = true;
 			if (c.groundX == null) {

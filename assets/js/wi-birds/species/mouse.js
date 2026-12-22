@@ -18,7 +18,7 @@
 
 	var RUN = ['run_a', 'run_b', 'run_c'];
 	var SEED_X = [Y.FEEDER_X - 26, Y.FEEDER_X + 28]; // spilled seed under the feeder
-	var GARDEN_X = [Y.W + 150, Y.W + 232]; // between the pond and the garden bed
+	var GARDEN_X = [Y.W + 188, Y.W + 340]; // around the food pile and in behind the garden bed
 	var POLE = { left: Y.FEEDER_X - 2, right: Y.FEEDER_X + 2 }; // where the paws grip
 	var FOOT = Y.GROUND - 8, BAFFLE = 112; // y at the bottom of the pole, and with its nose on the baffle
 	var OAK_X = Y.OX + 242; // tucked behind the trunk's left edge
@@ -107,8 +107,10 @@
 		if (c.visits < 0) { api.leave(c); return; }
 		if (!c.garden && chance(0.3)) { goPole(c, api); return; }
 		var range = c.garden ? GARDEN_X : SEED_X;
-		scurry(c, api, c.x, rand(range[0], range[1]));
-		if (c.garden) c.push(api.pose('sniff', rand(0.5, 1)), api.pose('sit', rand(0.5, 1.2)), api.pose('blink', 0.12), api.pose('sit', 0.5));
+		var to = rand(range[0], range[1]);
+		scurry(c, api, c.x, to);
+		// seed to nibble at the food pile; nothing but a sit-down elsewhere in the garden
+		if (c.garden && Math.abs(to - Y.W - Y.PILE_X) > 28) c.push(api.pose('sniff', rand(0.5, 1)), api.pose('sit', rand(0.5, 1.2)), api.pose('blink', 0.12), api.pose('sit', 0.5));
 		else nibble(c, api);
 		// an owl hoots, or a leaf moves: hold very still
 		if (chance(0.4)) c.push(api.pose('freeze', rand(0.8, 2)));

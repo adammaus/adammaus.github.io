@@ -18,7 +18,7 @@
 	var Y = WIB.yard;
 	var rand = Y.rand, chance = Y.chance, pick = Y.pick;
 
-	var FEED_X = [Y.OX + 36, Y.OX + 178]; // ground under and around the feeder
+	var FEED_X; // ground the bird being decided for feeds on; set at the top of decide
 	var LITTER = {
 		winter: ['#e9eef7', '#cfd9ea', '#8a6a44'], fall: ['#c8762c', '#a8502a', '#d9a03c', '#8a6a44'],
 		spring: ['#8a6a44', '#6e5a3a', '#a68a5c'], summer: ['#8a6a44', '#6e5a3a', '#a68a5c']
@@ -87,7 +87,7 @@
 	// Sparrows like company: land near one that's already down there.
 	function nearOthers(c, api) {
 		var down = api.critters().filter(function (b) {
-			return b !== c && c.def.joins.indexOf(b.def.code) >= 0 && !b.leaving && !b.spot && b.y === Y.GROUND && Y.sceneOf(b.x) === 0;
+			return b !== c && c.def.joins.indexOf(b.def.code) >= 0 && !b.leaving && !b.spot && b.y === Y.GROUND && Y.sceneOf(b.x) === Y.sceneOf(FEED_X[0]);
 		});
 		return down.length ? pick(down).x + pick([-1, 1]) * rand(16, 28) : null;
 	}
@@ -127,6 +127,7 @@
 	}
 
 	function decide(c, api) {
+		FEED_X = Y.feedRange(c);
 		if (!c.landed) {
 			c.landed = true;
 			if (c.groundX == null) {
@@ -151,7 +152,7 @@
 			return;
 		}
 		if (chance(c.def.frames.indexOf('sing') >= 0 ? 0.3 : 0.12)) {
-			var branches = api.freeSpots(function (s) { return s.kind === 'branch' && !s.roof && Y.sceneOf(s.x) === 0; });
+			var branches = api.freeSpots(function (s) { return s.kind === 'branch' && !s.roof; });
 			if (branches.length) { c.push(api.fly(pick(branches))); return; }
 		}
 		forage(c, api, c.x);
@@ -216,7 +217,7 @@
 		url: 'https://www.inaturalist.org/taxa/9156-Passerella-iliaca',
 		frames: ['front', 'blink', 'puff', 'perch', 'perch_blink', 'peck', 'kick_a', 'kick_b', 'hop_crouch', 'hop_air', 'up', 'down', 'glide', 'tuck'],
 		when: { seasons: ['spring', 'fall'], times: DAYLIGHT, weight: 0.6, max: 3 },
-		kicks: true, joins: ['deju', 'wtsp', 'wcsp'], flock: 1, stillX: Y.W + 165
+		kicks: true, joins: ['deju', 'wtsp', 'wcsp'], flock: 1, stillX: Y.W + 198
 	});
 
 	add({
@@ -226,7 +227,7 @@
 		sexes: ['adult', 'immature'],
 		frames: ['front', 'blink', 'puff', 'perch', 'perch_blink', 'peck', 'sing', 'scratch', 'hop_crouch', 'hop_air', 'up', 'down', 'glide', 'tuck'],
 		when: { seasons: ['spring', 'fall'], times: DAYLIGHT, weight: 0.8, max: 3 },
-		joins: ['deju', 'wtsp', 'wcsp'], flock: 3, stillX: Y.W + 200,
+		joins: ['deju', 'wtsp', 'wcsp'], flock: 3, stillX: Y.W + 224,
 		dress: function (c) {
 			c.row = Y.season() === 'fall' && chance(0.5) ? 1 : 0;
 			c.sex = c.def.sexes[c.row];

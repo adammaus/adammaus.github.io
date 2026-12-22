@@ -4,7 +4,7 @@
  * All year, at dawn and dusk. Hops in a little at a time, nibbles clover,
  * stops with its ears up, washes its face, and stretches up for a better
  * look. A hawk or any other scare flattens it to the ground for a moment;
- * then it bolts, white tail flashing. Leaves its own tracks in the snow.
+ * then it bolts, white tail flashing. In the garden it may live in the brush pile. Leaves its own tracks in the snow.
  */
 (function () {
 	'use strict';
@@ -118,10 +118,12 @@
 		init: function (c) {
 			c.scene = Y.view.scene;
 			if (c.scene && c.face > 0) { c.x = W + W + 20; c.face = -1; } // in the garden it comes past the flowers
+			if (c.scene && chance(0.5)) WIB.api.fromBrush(c);
 			c.visits = Math.floor(rand(6, 12));
 		},
 		leave: function (c, api) {
-			hopTo(c, api, edge(c));
+			// into the brush pile, or off past the edge
+			hopTo(c, api, c.scene && c.x > Y.BRUSH_DOOR + 20 && chance(0.4) ? api.intoBrush(c) : edge(c));
 			c.push(api.call(api.gone));
 		},
 		flee: function (c, api) {

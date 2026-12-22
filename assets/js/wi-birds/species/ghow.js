@@ -14,6 +14,9 @@
  * snatch off the snow, and on it flies. And if a mouse is out in the open,
  * it may go for that, and carry it off into the night.
  *
+ * Now and then it coughs up a pellet, which drops to the grass and lies there
+ * for a while.
+ *
  * At dawn the chickadees sometimes find it and mob it until it leaves
  * (events/mob.js directs that scene).
  *
@@ -321,6 +324,33 @@
 		}
 	}
 
+	// Coughs up a pellet: side on, queasy, leans out, and out it pops.
+	var pelletArt = WIB.art ? WIB.art('ghow-pellet.png') : null;
+
+	function cough(c, api) {
+		var seat = c.spot && SPOTS[c.spot];
+		if (!seat || seat.kind !== 'branch' || seat.roof || Y.sceneOf(seat.x) !== 0) {
+			// over the lawn, not the pond
+			var spots = api.freeSpots(function (s) { return s.kind === 'branch' && !s.roof && Y.sceneOf(s.x) === 0; });
+			if (!spots.length) { c.push(api.pose('perch', 1)); return; }
+			c.push(api.fly(pick(spots)), api.faceTo(1), api.pose('perch', rand(1, 2)));
+			return;
+		}
+		c.cough = false;
+		c.push(api.pose('perch', 0.6), api.faceTo(c.x > Y.OX + 220 ? -1 : 1), // clear of the trunk
+			api.pose('side', 1), api.pose('side_blink', 0.2), api.pose('side', 0.7),
+			api.pose('queasy', 1), api.pose('side', 0.35), api.pose('queasy', 0.8),
+			api.pose('lean', 0.6), api.pose('gape', 0.35), api.pose('lean', 0.35), api.pose('gape', 0.55), api.pose('pellet', 0.45),
+			api.call(function (b) {
+				WIB.drop({
+					art: pelletArt, w: 10, h: 8, x: b.x + b.face * 23, y: b.y - 25,
+					falling: [0, 1], every: 0.12, atRest: 2, life: 90
+				});
+			}),
+			api.pose('spit', 0.6), api.pose('phew', 1.2), api.pose('side', 0.8), api.pose('side_blink', 0.2), api.pose('side', 1),
+			api.faceTo(1), api.pose('perch', 1));
+	}
+
 	function decide(c, api) {
 		if (c.mob) {
 			mobbed(c, api);
@@ -343,6 +373,7 @@
 		}
 
 		if (c.quarry) { stalk(c, api); return; }
+		if (c.cough) { cough(c, api); return; }
 		var open = mice(api).filter(function (m) { return canTake(c, m); });
 		if (open.length && chance(0.05)) { goAfter(c, pick(open), chance(0.35), api); return; }
 
@@ -364,14 +395,19 @@
 		w: 56, h: 54, // the owl is 40 px tall; wide frames for the spread wings
 		frames: ['perch', 'blink', 'sleepy', 'look_l', 'look_r', 'back', 'bob_l', 'bob_r', 'hoot_a', 'hoot_b', 'puff',
 			'flap_up', 'flap_down', 'glide', 'pounce', 'mantle',
-			'tuck'],
+			'tuck',
+			// side on, coughing up a pellet
+			'side', 'side_blink', 'queasy', 'lean', 'gape', 'pellet', 'spit', 'phew'],
+		thumb: 'side',
 		// perched frames stand on their talons; flight frames hang from the body;
 		// pounce lands on its outstretched talons; mantle sits on the snow
 		anchor: {
 			perch: [28, 52], blink: [28, 52], sleepy: [28, 52], look_l: [28, 52], look_r: [28, 52], back: [28, 52],
 			bob_l: [28, 52], bob_r: [28, 52], hoot_a: [28, 52], hoot_b: [28, 52], puff: [28, 52],
 			flap_up: [28, 46], flap_down: [28, 13], glide: [28, 46], pounce: [46, 46], mantle: [28, 52],
-			tuck: [28, 46]
+			tuck: [28, 46],
+			side: [27, 52], side_blink: [27, 52], queasy: [27, 52], phew: [27, 52],
+			lean: [20, 52], gape: [20, 52], pellet: [20, 52], spit: [20, 52]
 		},
 		kit: 'flier',
 		fearless: true,
@@ -426,5 +462,25 @@
 			if (s.mouse) s.mouse.visits = Math.max(s.mouse.visits, 2); // don't wander off yet
 			return false;
 		}
+	});
+
+	WIB.addEvent({
+		name: 'Owl coughs up a pellet',
+		critter: 'ghow',
+		scene: 0,
+		when: { times: ['dusk', 'night'] },
+		every: [900, 2400],
+		start: function (api) {
+			var def = api.species('ghow');
+			if (!def) return {};
+			var c = api.critters().filter(function (o) { return o.def === def && !o.leaving && !o.gone; })[0];
+			if (!c && api.countOf(def) < api.maxOf(def)) c = api.spawn(def);
+			if (c) {
+				c.cough = true;
+				c.visits = Math.max(c.visits, 2);
+			}
+			return {};
+		},
+		update: function () { return true; }
 	});
 })();

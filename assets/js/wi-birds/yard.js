@@ -100,6 +100,11 @@
 	// The pond's rim, where birds drink (not bathe): both ends and the back edge.
 	SPOTS.pondL = { x: W + POND.x0 - 6, y: 140, kind: 'rim', pond: true, faceRight: true };
 	SPOTS.pondR = { x: W + POND.x1 + 6, y: 140, kind: 'rim', pond: true, faceLeft: true };
+	// the brush pile behind the pond: its left edge (scene x), its peak to
+	// perch on, and the left side of its doorway
+	var BRUSH_X = 46, BRUSH_W = 62, BRUSH_H = 34;
+	SPOTS.brushTop = { x: W + BRUSH_X + 31, y: 102, kind: 'brush' };
+	var BRUSH_DOOR = W + BRUSH_X + 16;
 	SPOTS.pondBack = { x: W + 96, y: 133, kind: 'rim', pond: true, faceRight: true };
 	// the big lily pad, wide enough for a bullfrog (off the pond in winter)
 	SPOTS.lilyPad = { x: W + 66, y: 143, kind: 'lilyPad', faceRight: true };
@@ -115,7 +120,7 @@
 	}
 
 	// A sound spelled out in little letters, for a voice with nobody to see.
-	var LETTERS = { h: ['1..', '1..', '111', '1.1', '1.1'], o: ['...', '...', '111', '1.1', '111'], b: ['1..', '1..', '111', '1.1', '111'], z: ['....', '1111', '..1.', '.1..', '1111'] };
+	var LETTERS = { h: ['1..', '1..', '111', '1.1', '1.1'], o: ['...', '...', '111', '1.1', '111'] };
 	function spell(ctx, word, x, y, color) {
 		ctx.fillStyle = color;
 		x = Math.round(x);
@@ -126,6 +131,17 @@
 			});
 			x += rows[0].length + 1;
 		});
+	}
+
+	// The little gold crown a squabble's winner wears, its corner at x, y.
+	function drawCrown(ctx, x, y) {
+		ctx.fillStyle = '#f0c42e';
+		ctx.fillRect(x, y, 1, 1);
+		ctx.fillRect(x + 2, y, 1, 1);
+		ctx.fillRect(x + 4, y, 1, 1);
+		ctx.fillRect(x, y + 1, 5, 2);
+		ctx.fillStyle = '#c82828';
+		ctx.fillRect(x + 2, y + 1, 1, 1);
 	}
 
 	// The raised garden bed's plants, the same on every visit (scene x).
@@ -141,6 +157,15 @@
 			GARDEN.push({ x: x, kind: kind, h: tall[kind] + Math.floor(rnd() * 9) - 4, lean: rnd() < 0.5 ? -1 : 1 });
 		}
 	})();
+	// The coneflower at the bed's end is the one a junco pulls down for its
+	// seeds (species/deju.js). Gone to seed it gets a layer to itself, one cell
+	// for each step of the bend, and the engine draws the cell for stem.bend.
+	// tips: where the seed head is at each step, in yard coordinates.
+	GARDEN[0].h = 28; // as tall as the drawings of it bent
+	var stem = {
+		bend: 0, spot: 'seedHead0', x: W + GARDEN[0].x - 34, y: 130, w: 40, h: 42,
+		tips: [[34, 8], [25, 9], [14, 17], [12, 32]].map(function (t) { return { x: W + GARDEN[0].x - 34 + t[0], y: 96 + t[1] }; })
+	};
 	var SEED_SEASONS = ['fall', 'winter']; // when the heads hold seed and the galls are worth opening
 	GARDEN.forEach(function (pl, i) {
 		var top = 172 - pl.h - OY; // the head, in yard coordinates
@@ -181,10 +206,11 @@
 		if (n.row === 0) SPOTS['milkLeaf_' + i] = { x: W + n.x + 2, y: 113, kind: 'milkLeaf' };
 		else SPOTS['seeds' + i] = { x: W + n.x + [0, -2, 0, -1][n.row], y: [0, 95, 91, 86][n.row], kind: 'seedHead' };
 	});
-	var art = { garden: null }; // set by the engine
+	var art = { garden: null, brush: null, stem: null }; // set by the engine
+	function drawn(img) { return img && img.complete && img.naturalWidth; }
 	function drawNative(c, row, s, x, y) {
 		var img = art.garden;
-		if (!img || !img.complete || !img.naturalWidth) return;
+		if (!drawn(img)) return;
 		c.drawImage(img, NATIVE_COLUMNS.indexOf(s) * NATIVE_W, row * NATIVE_H, NATIVE_W, NATIVE_H, x - 15, y - NATIVE_H, NATIVE_W, NATIVE_H);
 	}
 
@@ -363,7 +389,7 @@
 		};
 	}
 
-	var layers = { oak: null, bed: null, reeds: null }; // drawn over critters behind them (see engine.js)
+	var layers = { oak: null, bed: null, stem: null, reeds: null }; // drawn over critters behind them (see engine.js)
 
 	function drawScenery(c) {
 		var time = timeOfDay();
@@ -410,6 +436,7 @@
 		}
 		layers.oak = layer(drawOak);
 		layers.bed = layer(function (lc) { drawBed(painter(lc), isWinter(), lc); });
+		layers.stem = layer(drawStem);
 		layers.reeds = layer(function (lc) { drawReeds(painter(lc)); });
 		c.drawImage(layer(drawYard), 0, 0);
 		c.drawImage(layers.bed, 0, 0);
@@ -937,7 +964,7 @@
 
 	// The pond with its stone rim, the food pile, the wren's nest
 	// box on a pole and the stepping stones. Canvas coordinates.
-	function drawGarden(R0, winter) {
+	function drawGarden(R0, winter, c) {
 		var R = scene2Painter(R0), s = season(), rnd = seeded(4), y, i;
 		var SNOW = '#fafcff';
 		// pond
@@ -967,6 +994,11 @@
 			if (s === 'summer') drawLilyFlower(R, 128, 180);
 			if (s === 'fall') [[94, 178], [122, 182], [144, 176]].forEach(function (l) { R(l[0], l[1], l[0] + 1, l[1], '#d68c46'); });
 		}
+		// the brush pile: in leaf, oak leaves caught in it, bare, or under snow
+		if (drawn(art.brush)) {
+			var look = winter ? 3 : s !== 'fall' ? 0 : foliage() === 'lateFall' ? 2 : 1;
+			c.drawImage(art.brush, look * BRUSH_W, 0, BRUSH_W, BRUSH_H, W + BRUSH_X, 169 - BRUSH_H, BRUSH_W, BRUSH_H);
+		}
 		drawFoodPile(R, PILE_X, winter);
 		// the wren's nest box on a pole with a cone baffle
 		var bx = BOX_X - W;
@@ -994,8 +1026,20 @@
 		R(gx0, 175, gx1, 175, '#ab7652');
 		R(gx0 + 1, 171, gx1 - 1, 174, winter ? '#f6f8fc' : '#543c2c');
 		NATIVES.forEach(function (n) { drawNative(c, n.row, s, W + n.x, 173); });
-		GARDEN.forEach(function (pl) { drawPlant(R, pl, s, winter); });
+		GARDEN.forEach(function (pl, i) { if (i || !seedSeason()) drawPlant(R, pl, s, winter); }); // see stem
 		CARDINAL_X.forEach(function (x) { drawCardinalFlower(R, x, s, winter); });
+	}
+
+	// the bending coneflower: upright, then the three steps down to the grass
+	function drawStem(c) {
+		if (!seedSeason()) return;
+		var R = painter(c), pl = GARDEN[0];
+		drawPlant(R, { x: 34, kind: pl.kind, h: pl.h, lean: pl.lean }, season(), isWinter());
+		if (!drawn(art.stem)) return;
+		for (var k = 1; k < 4; k++) {
+			c.drawImage(art.stem, k * 40, 0, 40, 34, k * 40, 136, 40, 34);
+			R(k * 40 + 34, 170, k * 40 + 34, 170, '#8a6e4c');
+		}
 	}
 
 	function drawPlant(R, pl, s, winter) {
@@ -1147,7 +1191,7 @@
 		// these are drawn in canvas coordinates (y counts from the top of the sky)
 		drawOakReach(R, winter);
 		drawFeeder(R, winter);
-		drawGarden(R, winter);
+		drawGarden(R, winter, c);
 		if (specialDay() === 'pumpkin') drawPumpkin(R);
 	}
 
@@ -1489,11 +1533,11 @@
 	WIB.yard = {
 		// CHIMNEY: where the house's smoke comes out (yard coordinates)
 		W: W, WW: WW, H: H, CHIMNEY: [129, 129 - OY], OX: OX, OY: OY, GROUND: GROUND, TRAY_Y: TRAY_Y, BRANCH_Y: BRANCH_Y, FEEDER_X: FEEDER_X,
-		BATH_X: BATH_X, BATH_RIM: BATH_RIM, BOX_X: BOX_X, POND: POND, PILE_X: PILE_X, BED_X: BED_X, FEED: FEED, feedRange: feedRange, SKY: SKY, TRUNK_X: OX + 266,
+		BATH_X: BATH_X, BATH_RIM: BATH_RIM, BOX_X: BOX_X, POND: POND, PILE_X: PILE_X, BRUSH_DOOR: BRUSH_DOOR, BED_X: BED_X, FEED: FEED, feedRange: feedRange, SKY: SKY, TRUNK_X: OX + 266,
 		branchTop: branchTop, trunkRight: trunkRight, trunkLeft: trunkLeft, SPOTS: SPOTS,
 		view: view, camera: camera, sceneOf: sceneOf, SCENES: SCENES, toWater: toWater, canDrink: canDrink, madison: madison, sunTimes: sunTimes, seedSeason: seedSeason, season: season, isWinter: isWinter, timeOfDay: timeOfDay, isNight: isNight, specialDay: specialDay, lateSummer: lateSummer,
 		foliage: foliage, leafFallRate: leafFallRate, FOLIAGE: FOLIAGE, CROWN: CROWN, TWIG_TUFTS: TWIG_TUFTS,
-		drawScenery: drawScenery, layers: layers, spell: spell, line: line, painter: painter,
+		drawScenery: drawScenery, layers: layers, stem: stem, spell: spell, drawCrown: drawCrown, line: line, painter: painter,
 		// single pieces of scenery, for the list under the yard (things.js); canvas coordinates
 		art: art, BLOOMS: BLOOMS, hillFade: HILL_FADE,
 		draw: { native: drawNative, oakGall: drawGall, plant: drawPlant, cardinal: drawCardinalFlower, cattail: drawCattail, lilyPad: drawLilyPad, lilyFlower: drawLilyFlower, foodPile: drawFoodPile },

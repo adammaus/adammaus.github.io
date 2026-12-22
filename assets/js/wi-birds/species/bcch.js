@@ -99,7 +99,7 @@
 		} else if (kind === 'cling') {
 			var pecks = Math.floor(rand(4, 10));
 			for (var j = 0; j < pecks; j++) {
-				c.push(api.pose('cling', rand(0.2, 0.6)), api.pose('cling_peck', 0.14), crumb(api, [-7, -2], [-9, -4]));
+				c.push(api.pose('cling', rand(0.2, 0.6)), api.pose('cling_peck', 0.14), crumb(api, [0, 2], [-6, -4]));
 			}
 		} else if (kind === 'top') {
 			// standing on top of the cage, pecking down through the bars
@@ -130,7 +130,7 @@
 		c.push(api.fly(rim), api.faceTo(toWater), api.pose('perch', rand(0.3, 0.6)));
 		var sips = Math.floor(rand(2, 5));
 		for (var i = 0; i < sips; i++) {
-			c.push(api.pose('dip', 0.35), splash(api, 1), api.pose('perch', rand(0.6, 1.2)));
+			c.push(api.pose('dip', 0.35), splash(api, 1), api.pose('sip', rand(0.8, 1.2)), api.pose('perch', rand(0.2, 0.5)));
 		}
 		if (!SPOTS[rim].pond && chance(0.55) && !api.isTaken('bathIn')) { // bathes in the bath, only sips at the pond
 			c.push(api.call(function (b) { api.claim(b, 'bathIn'); }), api.hop(inX - rimX));
@@ -495,9 +495,9 @@
 			perch: [17, 28], hop_crouch: [17, 28], hop_air: [17, 28], peck: [15, 28], hammer: [17, 28],
 			glide: [18, 28], up: [16, 27], down: [16, 27],
 			hang: [17, 0], hang_peck: [15, 0],
-			dip: [16, 28], sip: [16, 28],
+			dip: [16, 28], sip: [17, 28],
 			bathe_dip: [16, 25], bathe_flick: [16, 26], // sitting in the water
-			cling: [22, 11], cling_peck: [22, 11], cling_seed: [22, 12],
+			cling: [22, 11], cling_peck: [22, 11], cling_seed: [22, 11],
 			foot_hold: [17, 28], foot_peck: [17, 28], // same anchor: only the head bobs
 			front_hold: [14, 28], front_bow: [14, 28], front_peck: [14, 28],
 			tuck: [17, 26], perch_blink: [17, 28],

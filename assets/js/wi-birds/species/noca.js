@@ -197,16 +197,16 @@
 		name: 'Northern Cardinal',
 		url: 'https://www.inaturalist.org/taxa/9083-Cardinalis-cardinalis',
 		sheet: 'noca.png',
-		w: 36, h: 26, // wide frames for the long tail
+		w: 36, h: 32, // wide frames for the long tail
 		sexes: ['m', 'f'], // atlas row 2 is the female
 		frames: ['front', 'blink', 'puff', 'perch', 'crest', 'hop_crouch', 'hop_air', 'peck', 'crack_a', 'crack_b',
 			'pass', 'up', 'down', 'glide', 'tuck'],
 		// standing frames are anchored between the feet
 		anchor: {
-			front: [18, 25], blink: [18, 25], puff: [18, 25], perch: [18, 25], crest: [18, 25],
-			crack_a: [18, 25], crack_b: [18, 25], hop_crouch: [17, 25], hop_air: [17, 25],
-			peck: [15, 25], pass: [16, 25],
-			up: [17, 20], down: [17, 20], tuck: [17, 20], glide: [20, 22]
+			front: [18, 31], blink: [18, 31], puff: [18, 31], perch: [18, 31], crest: [18, 31],
+			crack_a: [18, 31], crack_b: [18, 31], hop_crouch: [17, 31], hop_air: [17, 31],
+			peck: [15, 31], pass: [16, 31],
+			up: [17, 31], down: [17, 14], tuck: [17, 31], glide: [20, 28]
 		},
 		kit: 'flier',
 		flight: {

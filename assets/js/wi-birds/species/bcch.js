@@ -19,8 +19,8 @@
 
 	// Tip of the bill, in sprite pixels, for frames that can carry a seed.
 	var BEAK = {
-		perch: [23, 10], hop_crouch: [23, 12], hop_air: [22, 8], peck: [23, 14],
-		glide: [22, 8], up: [23, 10], down: [23, 10]
+		perch: [26, 16], perch_blink: [26, 16], hop_crouch: [26, 17], hop_air: [24, 16], peck: [26, 21],
+		glide: [24, 16], up: [25, 18], down: [25, 18], tuck: [25, 15]
 	};
 
 	function lookAround(api) {
@@ -31,7 +31,8 @@
 			steps.push(pick([api.pose('look_l', rand(0.3, 0.8)), api.pose('look_r', rand(0.3, 0.8)),
 				api.pose('blink', 0.12), api.pose(idle, rand(0.4, 1))]));
 		}
-		steps.push(api.pose('blink', 0.12), api.pose(idle, rand(0.3, 0.8)), api.pose('perch', 0.2));
+		steps.push(api.pose('blink', 0.12), api.pose(idle, rand(0.3, 0.8)), api.pose('perch', rand(0.2, 0.6)),
+			api.pose('perch_blink', 0.12), api.pose('perch', 0.2));
 		return steps;
 	}
 
@@ -39,7 +40,7 @@
 		return api.call(function (c) {
 			api.particle({
 				// off the bill tip, or the seed between the toes for the foot frames
-				x: c.x + c.face * (/^(foot_|front_)/.test(c.frame) ? 1 : 7), y: c.y - 2, vx: rand(-12, 12) * 0.5, vy: rand(-18, -6),
+				x: c.x + c.face * (/^foot_/.test(c.frame) ? 4 : /^front_/.test(c.frame) ? 1 : 7), y: c.y - 2, vx: rand(-12, 12) * 0.5, vy: rand(-18, -6),
 				color: pick(['#3a3a3c', '#e8e4da']), floor: Y.GROUND - 1, life: 3
 			});
 		});
@@ -90,7 +91,7 @@
 				c.push(api.call(function (b) { b.seed = true; }), api.pose('perch', 0.5),
 					api.call(function (b) {
 						b.seed = false;
-						api.particle({ x: b.x + b.face * 8, y: b.y - 9, vx: 0, vy: 0, color: '#3a2a1a', floor: Y.TRAY_Y - 1, life: 2 });
+						api.particle({ x: b.x + b.face * 9, y: b.y - 11, vx: 0, vy: 0, color: '#3a2a1a', floor: Y.TRAY_Y - 1, life: 2 });
 					}),
 					api.pose('perch', 0.3), api.pose('peck', 0.15));
 			}
@@ -98,7 +99,7 @@
 		} else if (kind === 'cling') {
 			var pecks = Math.floor(rand(4, 10));
 			for (var j = 0; j < pecks; j++) {
-				c.push(api.pose('cling', rand(0.2, 0.6)), api.pose('cling_peck', 0.14), crumb(api, [1, 5], [-9, -3]));
+				c.push(api.pose('cling', rand(0.2, 0.6)), api.pose('cling_peck', 0.14), crumb(api, [-7, -2], [-9, -4]));
 			}
 		} else if (kind === 'top') {
 			// standing on top of the cage, pecking down through the bars
@@ -118,7 +119,7 @@
 		return true;
 	}
 
-	// Drink from the rim: dip, then tip the head back to swallow. Sometimes
+	// Drink from the rim: dip, then head up to swallow. Sometimes
 	// hop in for a bath: belly down, wings flicking, then a fluffy shake.
 	function goBath(c, api) {
 		var rims = api.freeSpots(Y.canDrink);
@@ -129,7 +130,7 @@
 		c.push(api.fly(rim), api.faceTo(toWater), api.pose('perch', rand(0.3, 0.6)));
 		var sips = Math.floor(rand(2, 5));
 		for (var i = 0; i < sips; i++) {
-			c.push(api.pose('dip', 0.35), splash(api, 1), api.pose('sip', rand(0.4, 0.7)), api.pose('perch', rand(0.2, 0.5)));
+			c.push(api.pose('dip', 0.35), splash(api, 1), api.pose('perch', rand(0.6, 1.2)));
 		}
 		if (!SPOTS[rim].pond && chance(0.55) && !api.isTaken('bathIn')) { // bathes in the bath, only sips at the pond
 			c.push(api.call(function (b) { api.claim(b, 'bathIn'); }), api.hop(inX - rimX));
@@ -167,10 +168,12 @@
 		var galls = api.freeSpots(function (s) { return s.kind === 'gall'; });
 		var heads = api.freeSpots(function (s) { return s.kind === 'seedHead'; });
 		if (galls.length && chance(0.12)) {
-			c.push(api.fly(pick(galls)), api.pose('cling', rand(0.3, 0.6)));
+			// up on top of the gall, head tucked to hammer straight down at it
+			var gall = pick(galls);
+			c.push(api.fly(gall, 0, 0, Object.assign({}, c.def.flight, { y: SPOTS[gall].y - 12 })), api.pose('perch', rand(0.3, 0.6)));
 			var hits = Math.floor(rand(6, 12));
-			for (var i = 0; i < hits; i++) c.push(api.pose('cling_peck', 0.12), chip(api), api.pose('cling', rand(0.1, 0.3)));
-			c.push(api.pose('cling_seed', rand(0.5, 0.9)), api.pose('cling', 0.3));
+			for (var i = 0; i < hits; i++) c.push(api.pose('hammer', 0.12), chip(api), api.pose('perch', rand(0.1, 0.3)));
+			c.push(api.pose('foot_hold', rand(0.5, 0.9)), api.pose('perch', 0.3));
 			return true;
 		}
 		if (!heads.length) return false;
@@ -199,7 +202,7 @@
 	function chip(api) {
 		return api.call(function (c) {
 			api.particle({
-				x: c.x + c.face * 2, y: c.y - 3, vx: c.face * rand(-20, -5), vy: rand(-25, -10),
+				x: c.x + c.face * 4, y: c.y - 1, vx: c.face * rand(-20, 5), vy: rand(-25, -10),
 				color: pick(['#8c7048', '#ae9062']), floor: Y.GROUND + 4, life: 1
 			});
 		});
@@ -265,7 +268,7 @@
 			// see the owl off, come back, and enjoy it for a moment
 			var x = Y.OX + rand(30, 60);
 			c.push(scolding(true),
-				api.fly(null, x, rand(5, 20), { frames: ['up', 'down'], speed: 130, undulate: { period: 0.5, flap: 0.3, amp: 4 }, tucked: 'hop_air' }),
+				api.fly(null, x, rand(5, 20), { frames: ['up', 'down'], speed: 130, undulate: { period: 0.5, flap: 0.3, amp: 4 }, tucked: 'tuck' }),
 				api.fly(null, m.home, Y.branchTop(m.home - Y.OX)),
 				scolding(false), api.faceTo(1), api.pose('front', 0.4),
 				api.call(function (b) { b.crown = true; }), // who rules the roost
@@ -444,34 +447,36 @@
 		url: 'https://www.inaturalist.org/taxa/144815-Poecile-atricapillus',
 		sheet: 'bcch.png',
 		// 24 wide: side views have room for the long tail on the left
-		w: 24, h: 20,
+		w: 28, h: 28,
 		// frames in the sprite sheet, left to right
 		frames: ['front', 'blink', 'look_l', 'look_r', 'puff', 'perch', 'hop_crouch', 'hop_air',
 			'peck', 'hammer', 'hang', 'cling', 'cling_peck', 'cling_seed', 'glide', 'up', 'down',
 			'hang_peck', 'sip', 'bathe_dip', 'bathe_flick', 'dip',
 			// a seed held in the feet and pecked open (the seed is drawn in)
-			'foot_hold', 'foot_peck', 'front_hold', 'front_bow', 'front_peck'],
+			'foot_hold', 'foot_peck', 'front_hold', 'front_bow', 'front_peck',
+			'tuck', 'perch_blink'],
 		// where each frame touches its perch, in sprite pixels
 		anchor: {
-			front: [12, 20], blink: [12, 20], look_l: [12, 20], look_r: [12, 20], puff: [12, 20],
-			perch: [15, 20], hop_crouch: [15, 20], hop_air: [15, 20], peck: [15, 20], hammer: [15, 20],
-			glide: [16, 20], up: [14, 19], down: [14, 19],
-			hang: [15, 1], hang_peck: [15, 1],
-			dip: [15, 20], sip: [15, 20],
-			bathe_dip: [14, 17], bathe_flick: [14, 18], // sitting in the water
-			cling: [19, 15], cling_peck: [19, 15], cling_seed: [19, 15],
-			foot_hold: [17, 20], foot_peck: [17, 20], // same anchor: only the head bobs
-			front_hold: [12, 20], front_bow: [12, 20], front_peck: [12, 20]
+			front: [14, 28], blink: [14, 28], look_l: [14, 28], look_r: [14, 28], puff: [14, 28],
+			perch: [17, 28], hop_crouch: [17, 28], hop_air: [17, 28], peck: [15, 28], hammer: [17, 28],
+			glide: [18, 28], up: [16, 27], down: [16, 27],
+			hang: [17, 0], hang_peck: [15, 0],
+			dip: [16, 28], sip: [16, 28],
+			bathe_dip: [16, 25], bathe_flick: [16, 26], // sitting in the water
+			cling: [22, 11], cling_peck: [22, 11], cling_seed: [22, 12],
+			foot_hold: [17, 28], foot_peck: [17, 28], // same anchor: only the head bobs
+			front_hold: [14, 28], front_bow: [14, 28], front_peck: [14, 28],
+			tuck: [17, 26], perch_blink: [17, 28]
 		},
 		kit: 'flier',
 		flight: {
 			frames: ['up', 'down'],
 			// bouncy: a quick burst of flaps, then a longer dive with wings tucked
-			tucked: 'hop_air',
+			tucked: 'tuck',
 			undulate: { period: 0.5, flap: 0.3, amp: 4 },
 			glide: 'glide',
 			landFrame: function (kind) {
-				return kind === 'cling' || kind === 'trunk' || kind === 'gall' ? 'cling' : kind === 'hang' ? 'hang' : 'perch';
+				return kind === 'cling' || kind === 'trunk' ? 'cling' : kind === 'hang' ? 'hang' : 'perch';
 			}
 		},
 		// out from dawn to dusk all year, up to three at once

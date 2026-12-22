@@ -21,7 +21,7 @@
 	var HAS_BOX = !!SPOTS.boxRoof;
 	var LAWN = HAS_BOX ? Y.FEED[1] : [Y.BATH_X + 16, Y.BATH_X + 100]; // open grass in front of the garden bed
 	// bill tip in sprite pixels (facing right), where a carried twig goes in flight
-	var BILL = { up: [23, 13], down: [23, 13], glide: [23, 13], tuck: [23, 13] };
+	var BILL = { up: [27, 22], down: [27, 7], glide: [27, 22], tuck: [27, 22] };
 
 	function set(key, val) {
 		return { run: function (c) { c[key] = val; return true; } };
@@ -43,7 +43,7 @@
 		for (var i = 0; i < n; i++) {
 			c.push(pick([api.pose('look', rand(0.3, 0.7)), api.pose('blink', 0.12), api.pose('front', rand(0.3, 0.7))]));
 		}
-		c.push(api.pose('perch', 0.15));
+		c.push(api.pose('perch', rand(0.2, 0.5)), api.pose('perch_blink', 0.12), api.pose('perch', 0.15));
 	}
 
 	// The bubbly song: a fast burst of alternating notes, tail cocked.
@@ -142,7 +142,7 @@
 
 	// bubbly notes tumbling off the bill
 	function drawSong(ctx, c, box) {
-		var x = c.face > 0 ? box.x + 24 : box.x + c.def.w - 25, y = box.y + 6;
+		var x = c.face > 0 ? box.x + 28 : box.x + c.def.w - 29, y = box.y + 11;
 		var step = Math.floor(c.t * 12) + (c.frame === 'sing_b' ? 1 : 0);
 		ctx.fillStyle = '#ffffff';
 		for (var i = 0; i < 3; i++) {
@@ -168,15 +168,17 @@
 		name: 'House Wren',
 		url: 'https://www.inaturalist.org/taxa/7562-Troglodytes-aedon',
 		sheet: 'howr.png',
-		w: 24, h: 20,
+		w: 28, h: 28,
 		frames: ['front', 'blink', 'look', 'perch', 'perch_tail_down', 'sing_a', 'sing_b', 'hop_crouch', 'hop_air',
 			'peck', 'carry_stick', 'enter', 'up', 'down', 'glide', 'tuck',
-			'exit_peek', 'exit_peek_front', 'exit_peek_left', 'exit_emerge'], // head-first exit from the box
+			'exit_peek', 'exit_peek_front', 'exit_peek_left', 'exit_emerge', // head-first exit from the box
+			'perch_blink'],
 		anchor: {
-			front: [12, 20], blink: [12, 20], look: [12, 20], perch: [12, 20], perch_tail_down: [12, 20],
-			sing_a: [12, 20], sing_b: [12, 20], hop_crouch: [12, 20], hop_air: [12, 19], peck: [12, 20],
-			carry_stick: [12, 20], enter: [12, 20], up: [13, 17], down: [13, 17], glide: [13, 17], tuck: [13, 17],
-			exit_peek: [12, 20], exit_peek_front: [12, 20], exit_peek_left: [12, 20], exit_emerge: [12, 20]
+			front: [14, 28], blink: [14, 28], look: [14, 28], perch: [16, 28], perch_tail_down: [16, 28],
+			sing_a: [16, 28], sing_b: [16, 28], hop_crouch: [16, 28], hop_air: [16, 25], peck: [16, 28],
+			carry_stick: [16, 28], enter: [14, 28], up: [14, 26], down: [14, 11], glide: [14, 26], tuck: [14, 26],
+			exit_peek: [14, 28], exit_peek_front: [14, 28], exit_peek_left: [14, 28], exit_emerge: [14, 28],
+			perch_blink: [16, 28]
 		},
 		kit: 'flier',
 		flight: {

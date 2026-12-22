@@ -173,19 +173,24 @@
 		name: 'Mourning Dove',
 		url: 'https://www.inaturalist.org/taxa/3454-Zenaida-macroura',
 		sheet: 'modo.png',
-		w: 44, h: 30, // wide frames for the long tail
+		w: 44, h: 38, // wide frames for the long tail
 		frames: ['front', 'blink', 'puff', 'perch', 'walk_a', 'walk_b', 'peck', 'drink', 'coo',
-			'up', 'down', 'glide', 'burst'],
+			'up', 'down', 'glide', 'burst',
+			'tuck'],
 		// standing frames are anchored between the feet; peck and drink tip forward over planted feet
 		anchor: {
-			front: [22, 30], blink: [22, 30], puff: [22, 30],
-			perch: [25, 29], walk_a: [25, 29], walk_b: [25, 29], coo: [25, 29],
-			peck: [21, 29], drink: [21, 29],
-			up: [24, 26], down: [24, 26], glide: [27, 25], burst: [23, 27]
+			front: [22, 38], blink: [22, 38], puff: [22, 38],
+			perch: [25, 37], walk_a: [25, 37], walk_b: [25, 37], coo: [25, 37],
+			peck: [21, 37], drink: [21, 37],
+			up: [22, 37], down: [22, 15], glide: [22, 37], burst: [23, 36],
+			tuck: [22, 37]
 		},
 		kit: 'flier',
 		flight: {
 			frames: ['up', 'down'],
+			// steady wingbeats, with a short fold now and then
+			tucked: 'tuck',
+			undulate: { period: 1, flap: 0.8, amp: 1 },
 			glide: 'glide',
 			speed: 120,
 			landFrame: function () { return 'perch'; }

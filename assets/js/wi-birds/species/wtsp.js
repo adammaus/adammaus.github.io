@@ -50,7 +50,7 @@
 			c.push(pick([api.pose('look_l', rand(0.3, 0.7)), api.pose('look_r', rand(0.3, 0.7)),
 				api.pose('blink', 0.12), api.pose(idle, rand(0.3, 0.8))]));
 		}
-		c.push(api.pose('perch', 0.15));
+		c.push(api.pose('perch', rand(0.2, 0.5)), api.pose('perch_blink', 0.12), api.pose('perch', 0.15));
 	}
 
 	function forage(c, api, x) {
@@ -152,7 +152,7 @@
 
 	// little notes off the bill while it sings: a long one, then short ones
 	function drawSong(ctx, c, box) {
-		var x = c.face > 0 ? box.x + 27 : box.x + c.def.w - 28, y = box.y + 3;
+		var x = c.face > 0 ? box.x + 28 : box.x + c.def.w - 29, y = box.y + 6;
 		var dir = c.face, n = c.song === 1 ? 1 : c.song === 2 ? 2 : 3;
 		ctx.fillStyle = '#ffffff';
 		for (var i = 0; i < n; i++) {
@@ -167,14 +167,16 @@
 		name: 'White-throated Sparrow',
 		url: 'https://www.inaturalist.org/taxa/9184-Zonotrichia-albicollis',
 		sheet: 'wtsp.png',
-		w: 30, h: 22, // like the junco: wide frames for the tail
+		w: 32, h: 28, // like the junco: wide frames for the tail
 		sexes: ['white', 'tan'], // atlas rows: white-striped, then tan-striped crowns
 		frames: ['front', 'blink', 'puff', 'perch', 'look_l', 'look_r', 'hop_crouch', 'hop_air', 'peck',
-			'scratch', 'sing', 'up', 'down', 'glide', 'tuck'],
+			'scratch', 'sing', 'up', 'down', 'glide', 'tuck',
+			'perch_blink'],
 		anchor: {
-			front: [15, 22], blink: [15, 22], puff: [15, 22], look_l: [15, 22], look_r: [15, 22],
-			perch: [19, 22], sing: [19, 22], peck: [19, 22], hop_crouch: [19, 22], hop_air: [18, 22],
-			scratch: [17, 22], up: [17, 20], down: [17, 20], glide: [17, 20], tuck: [17, 20]
+			front: [16, 28], blink: [16, 28], puff: [16, 28], look_l: [16, 28], look_r: [16, 28],
+			perch: [16, 28], sing: [16, 28], peck: [16, 28], hop_crouch: [16, 28], hop_air: [16, 25],
+			scratch: [16, 28], up: [16, 26], down: [16, 11], glide: [16, 26], tuck: [16, 26],
+			perch_blink: [16, 28]
 		},
 		kit: 'flier',
 		flight: {

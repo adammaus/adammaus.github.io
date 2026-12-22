@@ -50,7 +50,8 @@
 	var rand = Y.rand, chance = Y.chance, pick = Y.pick;
 
 	var STORAGE_KEY = 'birdfeeder';
-	var MAX_CRITTERS = 10;
+	var MAX_CRITTERS = 10; // no more arrive on their own past this
+	var MOST_CRITTERS = 15; // the limit with the + buttons and scenes, and per scene in the still picture
 	var DEFAULT_MAX = 3; // per species, unless its when.max says otherwise
 
 	var species = {}; // code -> definition, in the order the files load
@@ -385,7 +386,18 @@
 		KITS[c.def.kit].leave(c, true);
 	}
 
+	function present() {
+		return critters.filter(function (c) { return !c.gone; }).length;
+	}
+
 	function spawn(def) {
+		if (present() >= MOST_CRITTERS) {
+			// a scene needs the room: whoever has been here longest flies off
+			var oldest = critters.filter(function (c) {
+				return !c.gone && !c.leaving && !c.mob && !c.battle && !c.def.fearless && c.def !== def;
+			})[0];
+			if (oldest) scare(oldest);
+		}
 		var c = new Critter(def);
 		critters.push(c);
 		return c;
@@ -397,7 +409,7 @@
 
 	// true when the yard has all the critters it can hold
 	function full() {
-		return critters.filter(function (c) { return !c.gone; }).length >= MAX_CRITTERS;
+		return present() >= MAX_CRITTERS;
 	}
 
 	function countOf(def) {
@@ -725,6 +737,10 @@
 			var def = species[k];
 			if (def.still && loaded(def) && inSeason(def)) critters = critters.concat(def.still(api, function () { return new Critter(def); }));
 		});
+		// too many for one scene: keep the ones most likely to be around
+		critters.sort(function (a, b) { return arrivalWeight(b.def) - arrivalWeight(a.def); });
+		var shown = [0, 0];
+		critters = critters.filter(function (c) { return ++shown[Y.sceneOf(c.x)] <= MOST_CRITTERS; });
 		draw();
 	}
 
@@ -1096,14 +1112,24 @@
 
 	// the critter's side view, at up to 2x but no bigger than the owl
 	function thumb(def) {
+		// trimmed to the drawing: frames have room for raised wings
+		var fi = thumbFrame(def), alpha = def.sprite.alpha, stride = def.w * def.frames.length;
+		var x0 = def.w, y0 = def.h, x1 = 0, y1 = 0;
+		for (var y = 0; y < def.h; y++) {
+			for (var x = 0; x < def.w; x++) {
+				if (!alpha[(y * stride + fi * def.w + x) * 4 + 3]) continue;
+				x0 = Math.min(x0, x); x1 = Math.max(x1, x + 1);
+				y0 = Math.min(y0, y); y1 = Math.max(y1, y + 1);
+			}
+		}
+		var w = x1 - x0, h = y1 - y0, k = Math.min(2, 40 / h, 56 / w);
 		var c = el('canvas');
-		var k = Math.min(2, 40 / def.h, 56 / def.w);
-		c.width = def.w;
-		c.height = def.h;
-		c.style.width = Math.round(def.w * k) + 'px';
-		c.style.height = Math.round(def.h * k) + 'px';
+		c.width = w;
+		c.height = h;
+		c.style.width = Math.round(w * k) + 'px';
+		c.style.height = Math.round(h * k) + 'px';
 		c.setAttribute('aria-hidden', 'true');
-		c.getContext('2d').drawImage(def.sprite.image, thumbFrame(def) * def.w, 0, def.w, def.h, 0, 0, def.w, def.h);
+		c.getContext('2d').drawImage(def.sprite.image, fi * def.w + x0, y0, w, h, 0, 0, w, h);
 		return c;
 	}
 
@@ -1164,7 +1190,7 @@
 			row.appendChild(about);
 
 			var plus = whoButton('birdfeeder-plus', '+', 'Call in another ' + def.name, function () {
-				if (countOf(def) >= maxOf(def)) return;
+				if (countOf(def) >= maxOf(def) || present() >= MOST_CRITTERS) return;
 				spawn(def).summoned = true;
 				refreshWho();
 			});
@@ -1226,7 +1252,7 @@
 	}
 
 	function refreshWho() {
-		whoRows.forEach(function (r) { r.plus.disabled = countOf(r.def) >= maxOf(r.def); });
+		whoRows.forEach(function (r) { r.plus.disabled = countOf(r.def) >= maxOf(r.def) || present() >= MOST_CRITTERS; });
 	}
 
 	// ------------------------------------------------------------ debug panel

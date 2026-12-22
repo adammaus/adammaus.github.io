@@ -75,6 +75,7 @@
 	// Fall and winter: hammering open a goldenrod gall in the garden for the
 	// grub inside, with flecks of gall flying.
 	function atGall(c, api) {
+		c.push(api.call(function (b) { b.y -= 3; })); // bill level with the gall
 		var n = Math.floor(rand(6, 12));
 		for (var i = 0; i < n; i++) {
 			c.push(api.pose('cling', rand(0.12, 0.35)), api.pose('cling_back', 0.08), api.pose('cling_tap', 0.08),
@@ -96,6 +97,8 @@
 		c.push(api.pose('perch', rand(0.5, 1.2)));
 		var n = Math.floor(rand(1, 4));
 		for (var i = 0; i < n; i++) c.push(api.pose('perch_peck', 0.12), api.pose('perch', rand(0.3, 0.8)));
+		c.push(api.pose('perch_blink', 0.12), api.pose('perch', rand(0.3, 0.6)));
+		if (chance(0.5)) c.push(api.pose('front', rand(0.6, 1.2)), api.pose('front_blink', 0.12), api.pose('front', rand(0.3, 0.7)));
 	}
 
 	function decide(c, api) {
@@ -143,14 +146,16 @@
 		name: 'Downy Woodpecker',
 		url: 'https://www.inaturalist.org/taxa/792988-Dryobates-pubescens',
 		sheet: 'dowo.png',
-		size: 25,
+		w: 28, h: 28,
 		sexes: ['m', 'f'], // atlas row 2 is the female, same frames without the red nape
-		frames: ['cling', 'blink', 'cling_back', 'cling_tap', 'hitch', 'perch', 'perch_peck', 'up', 'down', 'bound'],
+		frames: ['cling', 'blink', 'cling_back', 'cling_tap', 'hitch', 'perch', 'perch_peck', 'up', 'down', 'bound',
+			'front', 'front_blink', 'perch_blink'],
 		// clinging frames are anchored where the feet grip the bark
 		anchor: {
-			cling: [18, 14], blink: [18, 14], cling_back: [18, 15], cling_tap: [18, 14], hitch: [19, 14],
-			perch: [10, 22], perch_peck: [10, 22],
-			up: [12, 13], down: [12, 13], bound: [12, 13]
+			cling: [19, 13], blink: [19, 13], cling_back: [19, 13], cling_tap: [19, 13], hitch: [19, 13],
+			perch: [14, 25], perch_peck: [14, 25],
+			up: [13, 21], down: [13, 6], bound: [13, 21],
+			front: [14, 24], front_blink: [14, 24], perch_blink: [14, 25]
 		},
 		kit: 'climber',
 		flight: {

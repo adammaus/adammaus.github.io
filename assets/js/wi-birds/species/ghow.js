@@ -30,7 +30,8 @@
 	var rand = Y.rand, chance = Y.chance, pick = Y.pick;
 
 	var HUNT_X = [Y.OX + 30, Y.OX + 200]; // open snow or grass it can drop onto
-	var FLAPS = ['flap_up', 'flap_up', 'glide', 'flap_down', 'flap_down', 'glide']; // slow, deep wingbeats
+	var FLAPS = ['flap_up', 'flap_up', 'glide', 'flap_down', 'flap_down', 'tuck']; // slow, deep wingbeats
+	var LIFT = 12; // from the reaching talons (pounce) up to the body the flight frames hang from
 
 	function courting() {
 		var m = Y.madison().month;
@@ -118,7 +119,7 @@
 				if (p < 0.32) c.frame = 'glide';
 				else if (p < 0.56) c.frame = 'pounce'; // talons reaching for the snow
 				else c.frame = FLAPS[Math.floor(t / 0.07) % FLAPS.length];
-				c.hopY = c.frame === 'pounce' ? 0 : -16;
+				c.hopY = c.frame === 'pounce' ? 0 : -LIFT;
 				if (!kicked && p >= 0.5) {
 					kicked = true;
 					for (var i = 0; i < 6; i++) {
@@ -128,7 +129,7 @@
 						});
 					}
 				}
-				if (p >= 1) { c.hopY = 0; c.y -= 16; }
+				if (p >= 1) { c.hopY = 0; c.y -= LIFT; }
 				return p >= 1;
 			}
 		};
@@ -182,7 +183,7 @@
 					c.frame = reach ? 'pounce' : 'glide';
 					c.x = x0 + (gx - x0) * p - (reach ? 0 : back);
 					c.y = y0 + (Y.GROUND - y0) * Math.sin(p * Math.PI / 2);
-					c.hopY = reach ? 0 : -16;
+					c.hopY = reach ? 0 : -LIFT;
 					return false;
 				}
 				if (caught === undefined) {
@@ -212,11 +213,11 @@
 				} else {
 					c.frame = FLAPS[Math.floor(t / 0.07) % FLAPS.length];
 					c.x = gx + dir * (gone - 12);
-					c.hopY = -16;
+					c.hopY = -LIFT;
 				}
 				if (gone < Math.abs(x1 - gx)) return false;
 				c.hopY = 0;
-				c.y -= 16;
+				c.y -= LIFT;
 				if (caught) api.gone(c);
 				return true;
 			}
@@ -244,8 +245,9 @@
 	function drawCatch(ctx, c, box, api) {
 		var def = c.carrying && api.species('mouse');
 		if (!def) return;
-		var reaching = c.frame === 'pounce';
-		var x = reaching ? 29 : 13, y = reaching ? 21 : 25; // the mouse frame's corner within the owl's
+		// the mouse frame's corner: under the talons, or under the body in flight
+		var reaching = c.frame === 'pounce', a = c.def.anchor[c.frame];
+		var x = a[0] - (reaching ? 13 : 17), y = a[1] + (reaching ? -17 : 3);
 		ctx.save();
 		ctx.translate(c.face < 0 ? box.x + c.def.w : box.x, box.y);
 		if (c.face < 0) ctx.scale(-1, 1);
@@ -262,7 +264,7 @@
 			c.mob = null;
 			c.leaving = true;
 			c.push(api.pose('perch', 0.2),
-				api.call(function (b) { b.y -= 16; b.frame = 'flap_up'; }), // from the talons to the body
+				api.call(function (b) { b.y -= LIFT; b.frame = 'flap_up'; }), // from the talons to the body
 				api.fly(null, -40, rand(-10, 15), { frames: FLAPS, speed: 85 }),
 				api.call(api.gone));
 			return;
@@ -326,15 +328,17 @@
 		name: 'Great Horned Owl',
 		url: 'https://www.inaturalist.org/taxa/20044-Bubo-virginianus',
 		sheet: 'ghow.png',
-		w: 56, h: 40, // the owl is 40 px tall; wide frames for the spread wings
+		w: 56, h: 54, // the owl is 40 px tall; wide frames for the spread wings
 		frames: ['perch', 'blink', 'sleepy', 'look_l', 'look_r', 'back', 'bob_l', 'bob_r', 'hoot_a', 'hoot_b', 'puff',
-			'flap_up', 'flap_down', 'glide', 'pounce', 'mantle'],
+			'flap_up', 'flap_down', 'glide', 'pounce', 'mantle',
+			'tuck'],
 		// perched frames stand on their talons; flight frames hang from the body;
 		// pounce lands on its outstretched talons; mantle sits on the snow
 		anchor: {
-			perch: [28, 38], blink: [28, 38], sleepy: [28, 38], look_l: [28, 38], look_r: [28, 38], back: [28, 38],
-			bob_l: [28, 38], bob_r: [28, 38], hoot_a: [28, 38], hoot_b: [28, 38], puff: [28, 38],
-			flap_up: [30, 22], flap_down: [30, 20], glide: [30, 22], pounce: [42, 38], mantle: [28, 38]
+			perch: [28, 52], blink: [28, 52], sleepy: [28, 52], look_l: [28, 52], look_r: [28, 52], back: [28, 52],
+			bob_l: [28, 52], bob_r: [28, 52], hoot_a: [28, 52], hoot_b: [28, 52], puff: [28, 52],
+			flap_up: [28, 46], flap_down: [28, 13], glide: [28, 46], pounce: [46, 46], mantle: [28, 52],
+			tuck: [28, 46]
 		},
 		kit: 'flier',
 		fearless: true,

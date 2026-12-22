@@ -107,7 +107,9 @@
 		c.face = chance(0.5) ? 1 : -1;
 		c.push(api.pose('perch', rand(0.6, 1.4)));
 		if (chance(0.5)) c.push(api.pose('perch_blink', 0.12), api.pose('perch', rand(0.4, 0.9)));
-		if (c.def.calls) {
+		if (!c.def.calls) {
+			if (chance(0.6)) c.push(api.pose('front', rand(0.6, 1.3)), api.pose('front_blink', 0.12), api.pose('front', rand(0.3, 0.8)), api.pose('perch', 0.3));
+		} else {
 			var n = Math.floor(rand(2, 5));
 			for (var i = 0; i < n; i++) c.push(api.pose('hank', 0.16), api.pose('perch', 0.14));
 			c.push(api.pose('perch', rand(0.3, 0.6)), api.pose('front', rand(0.6, 1.3)), api.pose('blink', 0.12), api.pose('front', rand(0.3, 0.8)));
@@ -228,19 +230,21 @@
 		code: 'wbnu',
 		name: 'White-breasted Nuthatch',
 		url: 'https://www.inaturalist.org/taxa/14801-Sitta-carolinensis',
-		w: 26, h: 22,
+		w: 28, h: 28,
 		frames: ['trunk', 'trunk_blink', 'trunk_step', 'trunk_probe',
 			'cling', 'cling_back', 'cling_hammer', 'cling_seed',
 			'perch', 'perch_blink', 'peck', 'perch_seed',
-			'up', 'down', 'glide'],
+			'up', 'down', 'glide',
+			'tuck', 'front', 'front_blink'],
 		// trunk and cling frames are anchored where the feet grip the bark
 		anchor: {
-			trunk: [24, 15], trunk_blink: [24, 15], trunk_step: [24, 15], trunk_probe: [24, 15],
-			cling: [21, 14], cling_back: [21, 14], cling_hammer: [21, 14], cling_seed: [21, 14],
-			perch: [11, 22], perch_blink: [11, 22], peck: [11, 22], perch_seed: [11, 22],
-			up: [12, 13], down: [12, 13], glide: [12, 13]
+			trunk: [22, 16], trunk_blink: [22, 16], trunk_step: [22, 16], trunk_probe: [22, 16],
+			cling: [22, 11], cling_back: [22, 11], cling_hammer: [22, 11], cling_seed: [22, 11],
+			perch: [15, 28], perch_blink: [15, 28], peck: [15, 28], perch_seed: [15, 28],
+			up: [14, 21], down: [14, 6], glide: [14, 21],
+			tuck: [14, 21], front: [14, 28], front_blink: [14, 28]
 		},
-		tucked: 'glide', wedge: [4, -9], bill: [25, 8, 8], stillDown: 16,
+		tucked: 'tuck', wedge: [0, -11], bill: [27, 20, 5], stillDown: 22,
 		when: { times: DAYLIGHT, weight: 0.6, max: 3 }
 	});
 

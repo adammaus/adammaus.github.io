@@ -55,7 +55,7 @@
 			c.push(pick([api.pose('look_l', rand(0.3, 0.7)), api.pose('look_r', rand(0.3, 0.7)),
 				api.pose('blink', 0.12), api.pose(idle, rand(0.3, 0.8))]));
 		}
-		c.push(api.pose('perch', 0.15));
+		c.push(api.pose('perch', rand(0.2, 0.5)), api.pose('perch_blink', 0.12), api.pose('perch', 0.15));
 	}
 
 	function tailFlick(c, api) {
@@ -358,25 +358,29 @@
 		name: 'Dark-eyed Junco',
 		url: 'https://www.inaturalist.org/taxa/10094-Junco-hyemalis',
 		sheet: 'deju.png',
-		w: 30, h: 22, // wide frames for the long tail
+		w: 32, h: 28, // wide frames for the long tail
 		frames: ['front', 'blink', 'look_l', 'look_r', 'puff', 'perch', 'peck', 'hop_crouch', 'hop_air',
 			'scratch', 'tail_flash', 'up', 'down', 'glide', 'flush',
 			// the battle (events/battle.js): threat, flutter-up and the twirl
 			'threat', 'flutter_up', 'flutter_down', 'hover_front_up', 'hover_front_down', 'hover_back_up', 'hover_back_down',
 			'hover_qfront_up', 'hover_qfront_down', 'hover_qback_up', 'hover_qback_down',
 			// at the water: the peck, tipped further forward
-			'drink'],
+			'drink',
+			'tuck', 'perch_blink'],
 		anchor: {
-			front: [15, 22], blink: [15, 22], look_l: [15, 22], look_r: [15, 22], puff: [15, 22],
-			perch: [19, 22], peck: [19, 22], drink: [19, 22], hop_crouch: [19, 22], hop_air: [18, 22], tail_flash: [19, 22],
-			scratch: [17, 22], glide: [21, 22], up: [18, 21], down: [18, 21], flush: [18, 21],
-			threat: [17, 22], flutter_up: [17, 12], flutter_down: [17, 12], // airborne: anchored at the body
-			hover_front_up: [15, 12], hover_front_down: [15, 12], hover_back_up: [15, 12], hover_back_down: [15, 12],
-			hover_qfront_up: [16, 12], hover_qfront_down: [16, 12], hover_qback_up: [16, 12], hover_qback_down: [16, 12]
+			front: [16, 28], blink: [16, 28], look_l: [16, 28], look_r: [16, 28], puff: [16, 28],
+			perch: [16, 28], peck: [16, 28], drink: [20, 28], hop_crouch: [16, 28], hop_air: [16, 25], tail_flash: [16, 28],
+			scratch: [16, 28], glide: [16, 26], up: [16, 26], down: [16, 11], flush: [16, 26],
+			threat: [18, 28], flutter_up: [18, 15], flutter_down: [18, 15], // airborne: anchored at the body
+			hover_front_up: [16, 15], hover_front_down: [16, 15], hover_back_up: [16, 15], hover_back_down: [16, 15],
+			hover_qfront_up: [17, 15], hover_qfront_down: [17, 15], hover_qback_up: [17, 15], hover_qback_down: [17, 15],
+			tuck: [16, 26], perch_blink: [16, 28]
 		},
 		kit: 'flier',
 		flight: {
 			frames: ['up', 'down'],
+			tucked: 'tuck',
+			undulate: { period: 0.5, flap: 0.6, amp: 2 },
 			glide: 'glide',
 			landFrame: function () { return 'perch'; }
 		},

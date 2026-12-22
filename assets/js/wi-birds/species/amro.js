@@ -18,10 +18,10 @@
 	var rand = Y.rand, chance = Y.chance, pick = Y.pick;
 
 	var LAWN = [Y.BATH_X + 30, Y.W - 30];
-	var W = 36, H = 26;
+	var W = 36, H = 32;
 	// the worm props sit in the atlas after the robin frames, 8x8 in the corner of each cell
 	var WORM = { worm_in: [4, 7], worm_stretch: [5, 7], worm_free: [3, 0] };
-	var BILL = { stand: [28, 7], cock: [28, 16], gulp: [28, 5] };
+	var BILL = { stand: [28, 13], cock: [28, 22], gulp: [28, 11] };
 
 	function clampX(x) { return Math.max(LAWN[0], Math.min(LAWN[1], x)); }
 
@@ -156,17 +156,22 @@
 		w: W, h: H,
 		frames: ['front', 'blink', 'stand', 'run_a', 'run_b', 'cock', 'lunge', 'tug_a', 'tug_b', 'gulp',
 			'bathe_dip', 'bathe_flick', 'up', 'down', 'glide',
-			'worm_in', 'worm_stretch', 'worm_free'], // props, drawn by drawExtra
+			'worm_in', 'worm_stretch', 'worm_free', // props, drawn by drawExtra
+			'tuck', 'land'],
 		// standing frames between the feet; bathing frames at the water line
 		anchor: {
-			front: [18, 25], blink: [18, 25], stand: [18, 25], run_a: [17, 25], run_b: [17, 25],
-			cock: [17, 25], lunge: [15, 25], tug_a: [15, 25], tug_b: [15, 25], gulp: [18, 25],
-			bathe_dip: [16, 19], bathe_flick: [16, 19], up: [16, 19], down: [16, 19], glide: [19, 21]
+			front: [18, 31], blink: [18, 31], stand: [18, 31], run_a: [17, 31], run_b: [17, 31],
+			cock: [17, 31], lunge: [15, 31], tug_a: [15, 31], tug_b: [15, 31], gulp: [18, 31],
+			bathe_dip: [17, 26], bathe_flick: [17, 26], up: [17, 31], down: [17, 13], glide: [17, 31],
+			tuck: [17, 31], land: [22, 31]
 		},
 		kit: 'flier',
 		flight: {
 			frames: ['up', 'down'],
-			glide: 'glide',
+			tucked: 'tuck',
+			undulate: { period: 0.65, flap: 0.7, amp: 1.5 },
+			glide: 'land', // feet out for the last stretch, on the lawn too
+			flareToGround: true,
 			speed: 110,
 			landFrame: function () { return 'stand'; }
 		},

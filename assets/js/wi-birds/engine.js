@@ -1096,14 +1096,24 @@
 
 	// the critter's side view, at up to 2x but no bigger than the owl
 	function thumb(def) {
+		// trimmed to the drawing: frames have room for raised wings
+		var fi = thumbFrame(def), alpha = def.sprite.alpha, stride = def.w * def.frames.length;
+		var x0 = def.w, y0 = def.h, x1 = 0, y1 = 0;
+		for (var y = 0; y < def.h; y++) {
+			for (var x = 0; x < def.w; x++) {
+				if (!alpha[(y * stride + fi * def.w + x) * 4 + 3]) continue;
+				x0 = Math.min(x0, x); x1 = Math.max(x1, x + 1);
+				y0 = Math.min(y0, y); y1 = Math.max(y1, y + 1);
+			}
+		}
+		var w = x1 - x0, h = y1 - y0, k = Math.min(2, 40 / h, 56 / w);
 		var c = el('canvas');
-		var k = Math.min(2, 40 / def.h, 56 / def.w);
-		c.width = def.w;
-		c.height = def.h;
-		c.style.width = Math.round(def.w * k) + 'px';
-		c.style.height = Math.round(def.h * k) + 'px';
+		c.width = w;
+		c.height = h;
+		c.style.width = Math.round(w * k) + 'px';
+		c.style.height = Math.round(h * k) + 'px';
 		c.setAttribute('aria-hidden', 'true');
-		c.getContext('2d').drawImage(def.sprite.image, thumbFrame(def) * def.w, 0, def.w, def.h, 0, 0, def.w, def.h);
+		c.getContext('2d').drawImage(def.sprite.image, fi * def.w + x0, y0, w, h, 0, 0, w, h);
 		return c;
 	}
 

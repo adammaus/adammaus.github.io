@@ -25,16 +25,12 @@
 	var CLIMB_TOP = 30; // highest point on the trunk it climbs to (yard y)
 	var FLIGHT = ['up', 'down', 'bound'];
 
-	// a 4x4 nut: dark outline, tan meat
-	var NUT = [[1, 0, 'O'], [2, 0, 'O'], [0, 1, 'O'], [1, 1, 'n'], [2, 1, 'n'], [3, 1, 'O'],
-		[0, 2, 'O'], [1, 2, 'n'], [2, 2, 'm'], [3, 2, 'O'], [1, 3, 'O'], [2, 3, 'O']];
-	var NUT_COLORS = { O: '#1a181a', n: '#b08048', m: '#825a30' };
-
+	// an acorn, as in the cling_nut frame: dark cap, tan nut
 	function drawNut(ctx, x, y) {
-		for (var i = 0; i < NUT.length; i++) {
-			ctx.fillStyle = NUT_COLORS[NUT[i][2]];
-			ctx.fillRect(x + NUT[i][0], y + NUT[i][1], 1, 1);
-		}
+		ctx.fillStyle = '#785432';
+		ctx.fillRect(x, y, 2, 1);
+		ctx.fillStyle = '#b28248';
+		ctx.fillRect(x, y + 1, 2, 2);
 	}
 
 	function chips(api, n, colors) {
@@ -87,7 +83,7 @@
 	function wedgeNut(c, api) {
 		c.push(api.pose('cling_nut', rand(0.4, 0.7)), api.call(function (b) {
 			b.nut = false;
-			b.wedged = { x: b.x + 3 * b.face, y: b.y - 9 };
+			b.wedged = { x: b.x + (b.face > 0 ? 1 : -2), y: b.y - 10 };
 		}));
 		var n = Math.floor(rand(6, 11));
 		for (var i = 0; i < n; i++) {
@@ -176,17 +172,19 @@
 		name: 'Red-bellied Woodpecker',
 		url: 'https://www.inaturalist.org/taxa/18205-Melanerpes-carolinus',
 		sheet: 'rbwo.png',
-		w: 32, h: 26, // wide frames for the long bill and tail
+		w: 32, h: 30, // wide frames for the long bill and tail
 		thumb: 'cling',
 		sexes: ['m', 'f'], // atlas row 2 is the female (gray crown)
 		frames: ['cling', 'blink', 'cling_back', 'cling_tap', 'hitch', 'churr', 'cling_nut', 'belly',
-			'perch', 'perch_peck', 'reach', 'perch_nut', 'up', 'down', 'bound'],
+			'perch', 'perch_peck', 'reach', 'perch_nut', 'up', 'down', 'bound',
+			'front', 'front_blink', 'perch_blink'],
 		// clinging frames are anchored where the feet grip the bark
 		anchor: {
 			cling: [20, 14], blink: [20, 14], cling_back: [20, 14], cling_tap: [20, 14], hitch: [20, 14],
-			churr: [20, 14], cling_nut: [20, 14], belly: [20, 15],
-			perch: [18, 22], perch_peck: [18, 22], reach: [11, 21], perch_nut: [18, 22],
-			up: [16, 15], down: [16, 15], bound: [16, 15]
+			churr: [20, 14], cling_nut: [20, 14], belly: [20, 14],
+			perch: [17, 26], perch_peck: [17, 26], reach: [15, 26], perch_nut: [17, 26],
+			up: [15, 23], down: [15, 8], bound: [15, 23],
+			front: [16, 26], front_blink: [16, 26], perch_blink: [17, 26]
 		},
 		kit: 'climber',
 		flight: {
@@ -211,7 +209,7 @@
 		},
 		drawExtra: function (ctx, c, box) {
 			// the nut it carries in its bill
-			if (c.nut && FLIGHT.indexOf(c.frame) >= 0) drawNut(ctx, c.face > 0 ? box.x + 29 : box.x - 1, box.y + 13);
+			if (c.nut && FLIGHT.indexOf(c.frame) >= 0) drawNut(ctx, c.face > 0 ? box.x + 31 : box.x - 1, box.y + (c.frame === 'down' ? 7 : 22));
 		},
 		still: function (api, make) {
 			var a = make();

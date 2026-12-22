@@ -95,16 +95,16 @@
 		name: "Cooper's Hawk",
 		url: 'https://www.inaturalist.org/taxa/5112-Accipiter-cooperii',
 		sheet: 'coha.png',
-		w: 56, h: 36,
+		w: 56, h: 46,
 		frames: ['perch', 'blink', 'look_back', 'lean', 'puff', 'front', 'front_blink', 'front_look',
 			'flap_up', 'glide', 'flap_down', 'dash', 'strike', 'sight_l', 'sight_r', 'bob_l', 'bob_r', 'stare'],
 		// perched frames are anchored at the feet; flight frames at the body;
 		// strike (feet thrown forward) is the landing flare, so it's anchored at the feet too
 		anchor: {
-			perch: [28, 29], blink: [28, 29], look_back: [28, 29], lean: [28, 29], puff: [28, 29],
-			front: [28, 29], front_blink: [28, 29], front_look: [28, 29],
-			sight_l: [28, 29], sight_r: [28, 29], bob_l: [28, 29], bob_r: [28, 29], stare: [28, 29],
-			flap_up: [30, 18], glide: [30, 18], flap_down: [30, 18], dash: [30, 18], strike: [40, 27]
+			perch: [28, 39], blink: [28, 39], look_back: [28, 39], lean: [28, 39], puff: [28, 39],
+			front: [28, 39], front_blink: [28, 39], front_look: [28, 39],
+			sight_l: [28, 39], sight_r: [28, 39], bob_l: [28, 39], bob_r: [28, 39], stare: [28, 39],
+			flap_up: [29, 39], glide: [29, 39], flap_down: [29, 13], dash: [29, 39], strike: [48, 41]
 		},
 		kit: 'flier',
 		fearless: true,

@@ -58,7 +58,7 @@
 			c.push(pick([api.pose('look', rand(0.3, 0.8)), api.pose('front', rand(0.4, 1)),
 				api.pose('blink', 0.12), api.pose('perch', rand(0.3, 0.7))]));
 		}
-		c.push(api.pose('perch', 0.2));
+		c.push(api.pose('perch', rand(0.2, 0.5)), api.pose('perch_blink', 0.12), api.pose('perch', 0.2));
 	}
 
 	// whoever arrives first may bring a friend or two
@@ -182,7 +182,7 @@
 	function drawChip(ctx, c, box) {
 		if (c.frame !== 'up' && c.frame !== 'down') return;
 		var n = 1 + Math.floor((c.t * 8) % 4);
-		var x = c.face > 0 ? box.x + 25 : box.x + c.def.w - 26, y = box.y + 8;
+		var x = c.face > 0 ? box.x + 29 : box.x + c.def.w - 30, y = box.y + (c.frame === 'down' ? 2 : 17);
 		ctx.fillStyle = '#ffffff';
 		for (var i = 0; i < n; i++) ctx.fillRect(x + c.face * i * 2, y - (i % 2) - 1, 1, 1);
 	}
@@ -192,14 +192,16 @@
 		name: 'American Goldfinch',
 		url: 'https://www.inaturalist.org/taxa/145310-Spinus-tristis',
 		sheet: 'amgo.png',
-		w: 24, h: 20,
+		w: 28, h: 28,
 		sexes: ['m', 'f', 'w'], // atlas rows: summer male, summer female, winter (both)
 		frames: ['front', 'blink', 'look', 'perch', 'peck', 'hang', 'hang_peck', 'hop_crouch', 'hop_air',
-			'sip', 'up', 'down', 'glide', 'tuck'],
+			'sip', 'up', 'down', 'glide', 'tuck',
+			'perch_blink'],
 		anchor: {
-			front: [12, 20], blink: [12, 20], look: [12, 20], perch: [16, 20], peck: [12, 20],
-			hang: [16, 0], hang_peck: [12, 0], hop_crouch: [16, 20], hop_air: [16, 18], sip: [16, 20],
-			up: [13, 18], down: [13, 18], glide: [13, 18], tuck: [13, 18]
+			front: [14, 28], blink: [14, 28], look: [14, 28], perch: [16, 28], peck: [16, 28],
+			hang: [16, 0], hang_peck: [15, 0], hop_crouch: [16, 28], hop_air: [16, 25], sip: [16, 28],
+			up: [14, 26], down: [14, 11], glide: [14, 26], tuck: [14, 26],
+			perch_blink: [16, 28]
 		},
 		kit: 'flier',
 		flight: {

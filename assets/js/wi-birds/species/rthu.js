@@ -2,7 +2,7 @@
  * WI Birds critter: Ruby-throated Hummingbird, male and female.
  *
  * Summer only. Zips to the garden, hangs in the air on blurred wings, and
- * drinks from the milkweed and coneflowers, backing off between sips. The
+ * drinks from the cardinal flowers, milkweed and coneflowers, backing off between sips. The
  * male's throat flashes ruby when it catches the light. Rests on the oak
  * between rounds, and won't share: one chases another out of the garden.
  */
@@ -83,12 +83,12 @@
 		// come at it from the near side, but stay inside the yard's far edge
 		var face = c.x <= s.x || s.x > Y.WW - 25 ? 1 : -1;
 		// where the feet go so the bill tip (11 or 12 px ahead, 5 up) is in the blossom
-		var x = s.x - face - (face > 0 ? 11 : -12), y = s.y + 5;
+		var x = s.x - face * (s.reach || 1) - (face > 0 ? 11 : -12), y = s.y + 5;
 		api.claim(c, name);
 		c.push(dart(x - face * 6, y - 1), api.faceTo(face), hover(rand(0.4, 1), chance(0.5)));
 		var sips = Math.floor(rand(2, 5));
 		for (var i = 0; i < sips; i++) {
-			c.push(drift(x, y, 0.15, ['probe', 'probe_b']), sip(rand(0.6, 1.6)));
+			c.push(drift(x, y + (i % 2 ? s.dip || 0 : 0), 0.15, ['probe', 'probe_b']), sip(rand(0.6, 1.6)));
 			c.push(drift(x - face * 5, y - 2, 0.2, ['back_off']), hover(rand(0.3, 0.9), chance(0.4)));
 		}
 	}
@@ -111,15 +111,18 @@
 	function pursue(rival) {
 		var trail = [];
 		return {
-			run: function (c, t) {
+			run: function (c, t, dt) {
 				trail.push({ t: t, x: rival.x, y: rival.y, face: rival.face });
 				while (trail.length > 1 && trail[1].t <= t - 0.16) trail.shift();
-				var to = trail[0], k = Math.min(1, t / 0.5);
-				c.x += (to.x - c.x) * k;
-				c.y += (to.y - c.y) * k;
-				c.face = to.face;
+				var to = trail[0], dx = to.x - c.x, dy = to.y - c.y, far = Math.sqrt(dx * dx + dy * dy);
+				var k = far ? Math.min(1, 460 * dt / far) : 0; // faster than a dart, so it catches up
+				c.x += dx * k;
+				c.y += dy * k;
+				c.face = Math.abs(dx) > 12 ? (dx > 0 ? 1 : -1) : to.face;
 				c.frame = 'dart';
-				return rival.gone || t > 2.2;
+				if (!rival.gone && t < 2.2) return false;
+				c.chasing = false;
+				return true;
 			}
 		};
 	}
@@ -127,6 +130,7 @@
 	function chase(c, rival, api) {
 		api.claim(c, null);
 		api.claim(rival, null);
+		c.chasing = rival.chasing = true;
 		rival.clear();
 		rival.visits = 0;
 		// a few tight laps over the garden, and out
@@ -144,13 +148,15 @@
 		c.visits--;
 		if (c.visits < 0) { api.leave(c); return; }
 		var rival = api.critters().filter(function (o) {
-			return o !== c && o.def === c.def && !o.leaving && !o.gone && !(o.frozen > 0) && o.x > Y.W && c.x > Y.W;
+			return o !== c && o.def === c.def && !o.leaving && !o.gone && !o.chasing && !(o.frozen > 0) && o.x > Y.W && c.x > Y.W;
 		})[0];
 		if (rival && chance(0.4)) { chase(c, rival, api); return; }
 		var flowers = free(api, 'nectar');
 		if (Y.season() === 'summer' && flowers.length && (!c.fed || chance(0.65))) {
 			c.fed = true;
-			drink(c, api, pick(flowers));
+			// cardinal flowers most of the time
+			var best = flowers.filter(function (k) { return SPOTS[k].favorite; });
+			drink(c, api, pick(best.length && chance(0.6) ? best : flowers));
 		} else rest(c, api);
 	}
 
@@ -178,8 +184,8 @@
 		},
 		decide: decide,
 		still: function (api, make) {
-			var s = SPOTS[free(api, 'nectar')[0]], a = make();
-			a.x = s.x - 12; a.y = s.y + 5; a.frame = 'probe'; a.face = 1;
+			var s = SPOTS.cardinal0, a = make();
+			a.x = s.x - 13; a.y = s.y + 5; a.frame = 'probe'; a.face = 1;
 			return [a];
 		}
 	});

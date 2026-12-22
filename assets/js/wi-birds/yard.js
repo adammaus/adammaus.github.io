@@ -126,6 +126,33 @@
 			SPOTS['gall' + i] = { x: W + pl.x - 2, y: pl.gallY - OY + 10, kind: 'gall', faceRight: true };
 		}
 	});
+	// Cardinal flowers along the front of the bed, a hummingbird's favorite.
+	// Blossoms ring the stem, so the bill goes in 2 px short of it, on either
+	// side, at two heights (dip is the lower one).
+	var CARDINAL_X = [270, 298, 326];
+	var CARDINAL = [
+		'...R....',
+		'..rRd...',
+		'...gr...',
+		'Rr.g.rR.',
+		'drrgrrd.',
+		'.d.gd...',
+		'...g.Rr.',
+		'Rr.grrd.',
+		'drrg.d..',
+		'.d.g....',
+		'...gRr..',
+		'.l.grrd.',
+		'lL.g.d..',
+		'.lLg.ll.',
+		'..kgLl..',
+		'...gk...',
+		'..lg....',
+		'...g....'
+	];
+	CARDINAL_X.forEach(function (x, i) {
+		SPOTS['cardinal' + i] = { x: W + x, y: 158 - OY, kind: 'nectar', reach: 2, dip: 4, favorite: true };
+	});
 	function seedSeason() { return SEED_SEASONS.indexOf(season()) >= 0; }
 
 	// which scene a world x is in (0 = feeder, 1 = garden & pond)
@@ -775,6 +802,21 @@
 		}
 	}
 
+	// Red spikes in summer, a tuft of leaves in spring, dry stalks after that.
+	function drawCardinalFlower(R, x, s, winter) {
+		var colors = s === 'summer' ? { r: '#ce1a28', R: '#fa4e4e', d: '#96101e', g: '#3e7032', l: '#4e8c3e', L: '#70aa4e', k: '#2c5628' } :
+			s === 'spring' ? { g: '#4e8038', l: '#4e8c3e', L: '#70aa4e', k: '#2c5628' } :
+			{ d: '#5c4632', g: '#8a6e4c', k: '#6e5638' }; // seed pods where the flowers were
+		CARDINAL.forEach(function (row, j) {
+			if (s === 'spring' && j < 11) return;
+			for (var i = 0; i < row.length; i++) {
+				var c = colors[row[i]];
+				if (c) R(x - 3 + i, 155 + j, x - 3 + i, 155 + j, c);
+			}
+		});
+		if (winter) R(x, 155, x, 155, '#fafcff');
+	}
+
 	// The pond with its stone rim and cattails, the wren's nest box on a pole,
 	// the raised garden bed and the stepping stones. Canvas coordinates.
 	function drawGarden(R0, winter) {
@@ -868,6 +910,7 @@
 				R(x - 3, y + 8, x + 3, y + 10, '#548c46');
 			}
 		});
+		CARDINAL_X.forEach(function (x) { drawCardinalFlower(R, x, s, winter); });
 		// stepping stones from the pond to the garden
 		[[196, 187], [206, 184], [218, 182], [230, 180]].forEach(function (st) {
 			ellipse(R, st[0] - 5, st[1] - 2, st[0] + 5, st[1] + 2, winter ? '#e2e8f0' : '#a09c96');

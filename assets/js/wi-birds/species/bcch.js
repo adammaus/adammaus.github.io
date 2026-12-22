@@ -133,12 +133,12 @@
 			c.push(api.pose('dip', 0.35), splash(api, 1), api.pose('sip', rand(0.8, 1.2)), api.pose('perch', rand(0.2, 0.5)));
 		}
 		if (!SPOTS[rim].pond && chance(0.55) && !api.isTaken('bathIn')) { // bathes in the bath, only sips at the pond
-			c.push(api.call(function (b) { api.claim(b, 'bathIn'); }), api.hop(inX - rimX));
+			c.push(api.take('bathIn'), api.hop(inX - rimX));
 			var dunks = Math.floor(rand(4, 9));
 			for (var j = 0; j < dunks; j++) {
 				c.push(api.pose('bathe_dip', rand(0.18, 0.32)), splash(api, 2), api.pose('bathe_flick', 0.16), splash(api, 3));
 			}
-			c.push(api.pose('bathe_dip', 0.3), api.call(function (b) { api.claim(b, rim); }), api.faceTo(-toWater),
+			c.push(api.pose('bathe_dip', 0.3), api.take(rim), api.faceTo(-toWater),
 				api.hop(rimX - inX), api.faceTo(toWater),
 				api.pose('puff', 0.25), splash(api, 4), api.pose('front', 0.15), api.pose('puff', 0.25), splash(api, 3),
 				api.pose('blink', 0.12), api.pose('puff', rand(0.6, 1.2)), api.pose('perch', 0.2));
@@ -214,8 +214,7 @@
 		var worms = api.critters().filter(function (o) {
 			return o.def.code === 'cater' && !o.gone && !o.prey && !o.leaving && o.exposed;
 		});
-		var perches = api.freeSpots('branch');
-		if (!worms.length || !perches.length || !(c.wantWorm || chance(0.5))) return false;
+		if (!worms.length || !(c.wantWorm || chance(0.5))) return false;
 		c.wantWorm = false;
 		var w = worms[0], dir = c.x < w.x ? 1 : -1, from = c.x < w.x;
 		var bite = w.dangling ? { x: w.x - dir * 9, y: w.y + 14 } : { x: w.x - dir * 12, y: w.y + 5 };
@@ -226,6 +225,8 @@
 				b.gotWorm = !w.gone;
 				if (b.gotWorm) api.gone(w);
 			}), api.call(function (b) {
+				var perches = api.freeSpots('branch');
+				if (!perches.length) { api.leave(b); return; }
 				if (!b.gotWorm) { b.push(api.fly(perches[0])); return; }
 				if (!w.dangling) b.push(api.pose('grab', 0.3));
 				b.push(api.fly(pick(perches), 0, 0, {

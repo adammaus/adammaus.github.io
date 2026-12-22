@@ -201,6 +201,8 @@
 
 	// ------------------------------------------------- crows and a mouse
 
+	var UNCLAIMED = 20; // seconds until a mouse nobody took is gone
+
 	// a task that waits until test() is true
 	function until(test) {
 		return { run: function () { return test(); } };
@@ -209,14 +211,20 @@
 	WIB.addEvent({
 		name: 'Crows and a mouse',
 		critter: 'amcr',
+		scene: 0,
 		when: { times: ['dawn', 'day'] },
 		every: [360, 1080],
 		start: function (api) {
 			var crows = api.species('amcr');
-			if (!crows || api.countOf(crows) > crows.when.max - 2) return { over: true };
+			if (!crows) return { over: true };
+			// it takes two: any crows already here make room, all but one
+			api.critters().filter(function (c) { return c.def === crows && !c.gone && !c.leaving; }).slice(1).forEach(function (c) {
+				c.clear();
+				api.leave(c);
+			});
 			// on the open lawn, clear of the feeder pole
 			var mx = chance(0.6) ? rand(Y.OX + 40, Y.OX + 100) : rand(Y.OX + 140, Y.OX + 165);
-			var s = { t: 0, x: mx, mouse: true, a: null, b: null };
+			var s = { t: 0, x: mx, mouse: true, a: null, b: null, left: 0 };
 			var a = s.a = api.spawn(crows);
 			a.clear();
 			a.scripted = a.summoned = true;
@@ -256,12 +264,13 @@
 				b.push(api.pose('stand', 0.5), api.call(function () { s.mouse = false; s.carried = b; }));
 			}
 			if (!b && s.aDone && api.packed() && a.leaving && s.mouse) s.mouse = false; // nobody else came: A took it
-			var done = (a.gone || a.leaving) && (!b || b.gone);
-			return done && !s.mouse;
+			if (!(a.gone || a.leaving) || (b && !b.gone)) return false;
+			if (s.mouse) s.left += dt; // both were chased off before one could take it
+			return !s.mouse || s.left > UNCLAIMED;
 		},
 		draw: function (ctx, s) {
 			if (s.over || !s.mouse) return;
-			drawFrame(ctx, 'mouse', s.x, Y.GROUND, 1);
+			drawFrame(ctx, 'mouse', s.x, Y.GROUND, 1, Math.max(0.05, Math.min(1, UNCLAIMED - s.left)));
 		}
 	});
 })();

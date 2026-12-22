@@ -166,6 +166,7 @@
 	WIB.addEvent({
 		name: 'Mouse vs. baffle',
 		critter: 'mouse',
+		scene: 0,
 		when: { times: ['night'] },
 		every: [180, 480],
 		start: function (api) {

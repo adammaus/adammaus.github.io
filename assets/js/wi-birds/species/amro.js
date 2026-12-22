@@ -86,13 +86,13 @@
 		var into = { crouch: 'stand', air: 'stand', stand: 'bathe_dip' };
 		var out = { crouch: 'bathe_flick', air: 'stand', stand: 'stand' };
 		c.push(api.fly(rim), api.faceTo(toWater), api.pose('stand', rand(0.4, 0.8)), api.pose('cock', 0.6),
-			api.call(function (b) { api.claim(b, 'bathIn'); }), api.hop(inX - rimX, into));
+			api.take('bathIn'), api.hop(inX - rimX, into));
 		var dunks = Math.floor(rand(5, 10));
 		for (var j = 0; j < dunks; j++) {
 			c.push(api.pose('bathe_dip', rand(0.2, 0.35)), splash(api, 3), api.pose('bathe_flick', 0.18), splash(api, 4));
 			if (chance(0.2)) c.push(api.faceTo(-toWater));
 		}
-		c.push(api.pose('bathe_dip', 0.3), api.call(function (b) { api.claim(b, rim); }), api.faceTo(-toWater),
+		c.push(api.pose('bathe_dip', 0.3), api.take(rim), api.faceTo(-toWater),
 			api.hop(rimX - inX, out), api.faceTo(toWater), splash(api, 3), api.pose('stand', 0.3),
 			api.pose('front', rand(0.6, 1.2)), api.pose('blink', 0.12), api.pose('stand', 0.3));
 		c.bathed = true;
@@ -190,7 +190,7 @@
 			return;
 		}
 		var kind = c.spot ? SPOTS[c.spot].kind : null;
-		if (kind === 'rim') {
+		if (kind === 'rim' || kind === 'bath') {
 			// wet from the bath: off to the lawn or away
 			if (c.visits > 0 && chance(0.5)) { c.push(api.fly(null, rand(LAWN[0], LAWN[1]), Y.GROUND)); return; }
 			api.leave(c);

@@ -25,8 +25,9 @@
 	}
 
 	// fly with the "po-ta-to-chip" call
-	function flyTo(c, api, spot, x, y) {
-		c.push(api.set('chip', true), api.fly(spot, x, y), api.set('chip', false));
+	function flyTo(c, api, spot) {
+		api.claim(c, spot); // right away, before another goldfinch picks it too
+		c.push(api.set('chip', true), api.fly(spot), api.set('chip', false));
 	}
 
 	function crumb(api) {
@@ -154,7 +155,12 @@
 
 		if (kind === 'branch') {
 			c.face = -1; // face the feeder
-			lookAround(c, api);
+			if (!c.looked) {
+				c.looked = true;
+				lookAround(c, api);
+				return;
+			}
+			c.looked = false;
 			if (!c.drank && chance(0.3) && goBath(c, api)) {
 				c.drank = true;
 				return;

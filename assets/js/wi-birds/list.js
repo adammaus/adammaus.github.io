@@ -233,7 +233,7 @@
 
 	// under the row that the open item's tile is in
 	function placeCard() {
-		var old = shelf.querySelector('.shelf-card');
+		var old = shownCard();
 		if (old) old.remove();
 		cardSync = [];
 		var tiles = shelf.querySelectorAll('.shelf-tile'), last = null;
@@ -244,6 +244,10 @@
 		sync();
 		E.redraw(); // the arrow
 	}
+
+	// The card on the page. There may be none for the open item: its critter can
+	// have moved to another tab when the season or time changed.
+	function shownCard() { return shelf.querySelector('.shelf-card'); }
 
 	function card(it) {
 		var def = it.def, box = el('div', 'shelf-card');
@@ -321,12 +325,12 @@
 			var key = E.sceneryKey() + still.matches + !!(Y.art && Y.art.garden && Y.art.garden.complete);
 			if (key !== drawnKey) { drawnKey = key; render(); }
 		},
-		cardOpen: function () { return !!open; },
+		cardOpen: function () { return !!shownCard(); },
 		show: function (def) {
 			tab = E.inSeason(def) ? 'here' : 'away'; // a night visitor may still be on its way out at dawn
 			open = def.code;
 			render();
-			var box = shelf.querySelector('.shelf-card');
+			var box = shownCard();
 			if (box) scrollTo(box, 'nearest');
 		}
 	};
@@ -362,8 +366,9 @@
 
 	// Escape closes the card (in full screen it leaves full screen instead)
 	document.addEventListener('keydown', function (e) {
-		if (e.key !== 'Escape' || !open || !shelf.offsetParent) return;
-		var mine = byKey(open), inside = shelf.querySelector('.shelf-card').contains(document.activeElement);
+		var shown = shownCard();
+		if (e.key !== 'Escape' || !shown || !shelf.offsetParent) return;
+		var mine = byKey(open), inside = shown.contains(document.activeElement);
 		open = null;
 		placeCard();
 		if (inside) mine.focus({ preventScroll: true });

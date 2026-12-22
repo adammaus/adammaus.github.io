@@ -18,16 +18,16 @@
 		when: { times: ['day'] },
 		every: [240, 720], // seconds between passes
 		start: function () {
-			var dir = Math.random() < 0.5 ? 1 : -1;
-			return { dir: dir, x: dir > 0 ? -40 : Y.W + 40, scared: false };
+			var dir = Math.random() < 0.5 ? 1 : -1, left = Y.view.scene * Y.W; // over the scene on screen
+			return { dir: dir, left: left, x: left + (dir > 0 ? -40 : Y.W + 40), scared: false };
 		},
 		update: function (s, dt, api) {
 			s.x += s.dir * 130 * dt;
-			if (!s.scared && s.x > 10 && s.x < Y.W - 10) {
+			if (!s.scared && s.x > s.left + 10 && s.x < s.left + Y.W - 10) {
 				s.scared = true;
 				api.flush();
 			}
-			return s.dir > 0 ? s.x > Y.W + 40 : s.x < -40;
+			return s.dir > 0 ? s.x > s.left + Y.W + 40 : s.x < s.left - 40;
 		},
 		draw: function (ctx, s) {
 			// a soft hawk-shaped shadow on the grass: body, swept wings, tail

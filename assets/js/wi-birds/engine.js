@@ -184,15 +184,22 @@
 	// how far along a move is at p of its time (0 to 1): slow at both ends
 	function easeInOut(p) { return p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2; }
 
-	// Fly to a spot (claiming it) or to a point, in short bounding bursts.
+	// Fly to a spot (claiming it) or to a point, in short bounding bursts. If
+	// another critter took the spot since this was queued, the rest of the plan
+	// is dropped and the critter thinks again.
 	// opts: { frames: [up, down], glide, speed, landFrame(kind),
 	//         flareToGround (use glide for landings on the lawn too),
 	//         tucked, undulate: { period, flap, amp } for bounding flight,
 	//         y (land this high on the spot instead, e.g. low on the trunk) }
 	function fly(spotName, x, y, opts) {
-		var sx, sy, tx, ty, dur, arc;
+		var sx, sy, tx, ty, dur, arc, tooLate = false;
 		return {
 			start: function (c) {
+				if (taken[spotName] && taken[spotName] !== c) {
+					tooLate = true;
+					c.tasks = [];
+					return;
+				}
 				opts = opts || c.def.flight || {};
 				if (spotName) {
 					claim(c, spotName);
@@ -212,6 +219,7 @@
 				if (tx !== sx) c.face = tx > sx ? 1 : -1;
 			},
 			run: function (c, t) {
+				if (tooLate) return true;
 				var p = Math.min(1, t / dur);
 				var e = easeInOut(p);
 				var wings = opts.frames || ['up', 'down'];
@@ -418,10 +426,14 @@
 		calmFor = Math.max(calmFor, calmSeconds || rand(25, 45));
 	}
 
+	// Nothing moves it: a crow, or a brown creeper trusting its camouflage.
+	function stays(c) {
+		return c.def.fearless || (c.def.holdStill && c.def.holdStill(c, api));
+	}
+
 	// One critter bolts (a jay barging onto the tray, say).
 	function scare(c) {
-		if (c.def.fearless || c.leaving) return;
-		if (c.def.holdStill && c.def.holdStill(c, api)) return; // trusts its camouflage
+		if (c.leaving || stays(c)) return;
 		c.clear();
 		c.frozen = 0;
 		c.leaving = true;
@@ -440,7 +452,7 @@
 		if (packed()) {
 			// a scene needs the room: whoever has been here longest flies off
 			var oldest = critters.filter(function (c) {
-				return !c.gone && !c.leaving && !c.mob && !c.battle && !c.def.fearless && c.def !== def;
+				return !c.gone && !c.leaving && !c.mob && !c.battle && !stays(c) && c.def !== def;
 			})[0];
 			if (oldest) scare(oldest);
 		}
@@ -481,7 +493,7 @@
 		var options = Object.keys(species).map(function (k) { return species[k]; }).filter(function (def) {
 			return loaded(def) && inSeason(def) && countOf(def) < maxOf(def) && arrivalWeight(def) >= (least || 0);
 		});
-		if (!options.length || critters.length >= MAX_CRITTERS) return null;
+		if (!options.length || crowded()) return null;
 		var total = options.reduce(function (s, d) { return s + arrivalWeight(d); }, 0);
 		var r = Math.random() * total;
 		for (var i = 0; i < options.length; i++) {
@@ -852,14 +864,14 @@
 	// nobody can see (hidden tabs already stop animation frames).
 	var onScreen = true;
 	if (window.IntersectionObserver) {
-		new IntersectionObserver(function (entries) { onScreen = entries[0].isIntersecting; }).observe(canvas);
+		new IntersectionObserver(function (entries) { onScreen = entries[entries.length - 1].isIntersecting; }).observe(canvas);
 	}
 
+	var nextFrame = 0;
 	function loop(now) {
-		if (!running) return;
 		if (!onScreen) {
 			last = now;
-			requestAnimationFrame(loop);
+			nextFrame = requestAnimationFrame(loop);
 			return;
 		}
 		var dt = Math.min(0.1, (now - last) / 1000 || 0);
@@ -868,7 +880,8 @@
 		// big jumps are split up so fast-forward doesn't skip past landings
 		for (var left = dt * speed; left > 0; left -= 0.05) update(Math.min(0.05, left));
 		draw();
-		requestAnimationFrame(loop);
+		checkTip();
+		nextFrame = requestAnimationFrame(loop);
 	}
 
 	// Left alone, the yard now and then drifts over to its other scene.
@@ -916,9 +929,13 @@
 
 	function stillLife() {
 		// For reduced motion: a still picture with whoever belongs here now.
+		if (fade) rebuildScenery(); // not one halfway to its new light
 		critters = [];
 		particles = [];
 		taken = {};
+		activeEvents = []; // a scene cut short: its cast just went
+		calmFor = 0;
+		Y.stem.bend = 0;
 		Object.keys(species).forEach(function (k) {
 			var def = species[k];
 			if (def.still && loaded(def) && inSeason(def)) critters = critters.concat(def.still(api, function () { return new Critter(def); }));
@@ -941,11 +958,12 @@
 		if (running || !ready()) return;
 		running = true;
 		last = performance.now();
-		requestAnimationFrame(loop);
+		nextFrame = requestAnimationFrame(loop);
 	}
 
 	function stop() {
 		running = false;
+		cancelAnimationFrame(nextFrame); // or a quick Pause and Play would run two loops
 	}
 
 	// ----------------------------------------------------- hover and click
@@ -962,32 +980,69 @@
 		var order = critters.slice().sort(function (a, b) { return (b.def.layer || 0) - (a.def.layer || 0) || b.y - a.y; });
 		for (var i = 0; i < order.length; i++) {
 			var c = order[i], w = c.def.w, h = c.def.h;
-			if (!c.def.sprite.alpha || c.hidden || (c.doorX && x < c.doorX)) continue;
-			var box = frameBox(c);
-			var sx = x - box.x;
-			var sy = y - box.y;
-			if (sx < 0 || sy < 0 || sx >= w || sy >= h) continue;
-			if (c.face < 0) sx = w - 1 - sx;
+			if (!loaded(c.def) || c.hidden || (c.doorX && x < c.doorX)) continue;
+			var s = inFrame(c, x, y);
+			if (s.x < 0 || s.y < 0 || s.x >= w || s.y >= h) continue;
 			var fi = c.def.frames.indexOf(c.frame);
-			if (c.def.sprite.alpha[((c.row * h + sy) * w * c.def.frames.length + fi * w + sx) * 4 + 3] > 0) return c;
+			if (c.def.sprite.alpha[((c.row * h + s.y) * w * c.def.frames.length + fi * w + s.x) * 4 + 3] > 0) return c;
 		}
 		return null;
 	}
 
+	// which pixel of a critter's frame is at x, y in the yard (see drawCritter)
+	function inFrame(c, x, y) {
+		if (c.upright) {
+			var a = c.def.anchor[c.frame], up = Math.round(c.y) - y; // how far up it
+			return { x: a[0] + (c.face > 0 ? up - 1 : -up), y: a[1] + x - Math.round(c.x) };
+		}
+		var box = frameBox(c), dx = x - box.x;
+		return { x: c.face > 0 ? dx : c.def.w - 1 - dx, y: y - box.y };
+	}
+
+	// how far the middle of a critter's frame is from p (in the yard)
+	function distance(c, p) {
+		var w = c.def.w, h = c.def.h, box = frameBox(c), x = box.x + w / 2, y = box.y + h / 2;
+		if (c.upright) {
+			var a = c.def.anchor[c.frame];
+			x = c.x + h / 2 - a[1];
+			y = c.y - c.face * (w / 2 - a[0]);
+		}
+		return Math.sqrt((x - p.x) * (x - p.x) + (y - p.y) * (y - p.y));
+	}
+
 	function critterNear(clientX, clientY, reach) {
 		var p = toYard(clientX, clientY);
-		var best = null, bestD = reach * reach;
+		var best = null, bestD = reach;
 		critters.forEach(function (c) {
-			var box = frameBox(c);
-			var dx = box.x + c.def.w / 2 - p.x, dy = box.y + c.def.h / 2 - p.y;
-			if (dx * dx + dy * dy < bestD) { best = c; bestD = dx * dx + dy * dy; }
+			var d = c.hidden || !loaded(c.def) ? Infinity : distance(c, p);
+			if (d < bestD) { best = c; bestD = d; }
 		});
 		return best;
 	}
 
-	function tipText(def) { return def.name + (def.note ? ' \u00b7 ' + def.note : ''); }
-
+	// The name tag of the critter under the pointer, or tapped.
 	var hovered = null;
+	var pointedAt = null; // where the pointer was, on the page
+	function showTip(c, e, left, top) {
+		hovered = c;
+		pointedAt = { x: e.clientX, y: e.clientY };
+		tip.textContent = c.def.name + (c.def.note ? ' \u00b7 ' + c.def.note : '');
+		tip.style.left = left + 'px';
+		tip.style.top = top + 'px';
+		tip.hidden = false;
+	}
+	function hideTip() {
+		hovered = null;
+		tip.hidden = true;
+		canvas.style.cursor = '';
+	}
+	// The tag goes when its critter does, even if the pointer rests.
+	function checkTip() {
+		if (!hovered) return;
+		var far = distance(hovered, toYard(pointedAt.x, pointedAt.y)) > Math.max(hovered.def.w, hovered.def.h);
+		if (hovered.gone || hovered.hidden || far) hideTip();
+	}
+
 	var lastPointer = 'mouse';
 	var tipTimer = 0;
 	canvas.addEventListener('pointerdown', function (e) { lastPointer = e.pointerType; });
@@ -1014,23 +1069,14 @@
 		if (lastPointer === 'touch' || lastPointer === 'pen') return; // taps are handled on click
 		var c = critterAt(e.clientX, e.clientY);
 		if (c) {
-			tip.textContent = tipText(c.def);
-			tip.style.left = e.clientX + 14 + 'px';
-			tip.style.top = e.clientY - 28 + 'px';
-			tip.hidden = false;
+			showTip(c, e, e.clientX + 14, e.clientY - 28);
 			canvas.style.cursor = 'pointer';
-		} else if (hovered) {
-			tip.hidden = true;
-			canvas.style.cursor = '';
-		}
-		hovered = c;
+		} else if (hovered) hideTip();
 	});
 
 	canvas.addEventListener('mouseleave', function () {
 		if (lastPointer === 'touch' || lastPointer === 'pen') return;
-		tip.hidden = true;
-		canvas.style.cursor = '';
-		hovered = null;
+		hideTip();
 	});
 
 	// Clicking a critter opens its card in the list. Full screen hides the
@@ -1051,19 +1097,14 @@
 		}
 		clearTimeout(tipTimer);
 		if (!c) c = critterNear(e.clientX, e.clientY, 14); // fingers are bigger than chickadees
-		if (c && c === hovered && !tip.hidden) {
-			tip.hidden = true;
-			hovered = null;
+		if (c && c === hovered) {
+			hideTip();
 			visit(c.def);
 			return;
 		}
-		hovered = c;
-		if (!c) { tip.hidden = true; return; }
-		tip.textContent = tipText(c.def);
-		tip.style.left = Math.max(4, Math.min(window.innerWidth - 180, e.clientX - 60)) + 'px';
-		tip.style.top = e.clientY - 40 + 'px';
-		tip.hidden = false;
-		tipTimer = setTimeout(function () { tip.hidden = true; hovered = null; }, 3000);
+		if (!c) { hideTip(); return; }
+		showTip(c, e, Math.max(4, Math.min(window.innerWidth - 180, e.clientX - 60)), e.clientY - 40);
+		tipTimer = setTimeout(hideTip, 3000);
 	});
 
 	// ------------------------------------------------------------ on and off
@@ -1310,6 +1351,11 @@
 		draw(); // show the yard right away; birds join once their sprites load
 		listen(noHover, apply);
 		listen(reducedMotion, apply);
+		setInterval(function () { // the still picture keeps up with the clock too
+			if (!reducedMotion.matches || sceneryKey() === drawnKey) return;
+			rebuildScenery();
+			stillLife();
+		}, 60000);
 		if (/[?&]debug\b/.test(location.search)) debugPanel();
 		var codes = Object.keys(species);
 		codes.forEach(function (k) {

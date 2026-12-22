@@ -104,7 +104,9 @@
 
 		if (c.stick) {
 			if (!api.isTaken('boxRoof') && !api.isTaken('boxHole')) { nest(c, api); return; }
+			// someone's home: drop it
 			c.push(api.pose('carry_stick', 0.6), api.set('stick', false), api.pose('perch', 0.3));
+			return;
 		}
 
 		if (!kind) {

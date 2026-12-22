@@ -348,14 +348,6 @@
 		}
 	});
 
-	// a squirrel for a scene: one that's on the lawn by the feeder, or a new one
-	function cast(api) {
-		var def = api.species('egsq');
-		if (!def) return null;
-		var here = api.critters().filter(function (c) { return c.def === def && !c.leaving && !c.limb && !c.pole && c.x < W; })[0];
-		return here || (api.countOf(def) < api.maxOf(def) ? api.spawn(def) : null);
-	}
-
 	WIB.addEvent({
 		name: 'Squirrel vs. baffle',
 		critter: 'egsq',
@@ -363,11 +355,20 @@
 		when: { times: ['dawn', 'day', 'dusk'] },
 		every: [240, 600],
 		start: function (api) {
-			var c = cast(api);
-			if (c) {
+			var def = api.species('egsq');
+			if (!def) return {};
+			// one that's on the lawn by the feeder, or a new one
+			var here = api.critters().filter(function (c) { return c.def === def && !c.gone && !c.leaving && !c.pole; });
+			var c = here.filter(function (o) { return !o.limb && o.x < W; })[0];
+			if (!c && api.countOf(def) < api.maxOf(def)) {
+				c = api.spawn(def);
 				if (c.x > W) { c.x = W + 20; c.face = -1; } // called in from the garden's side
-				c.wantPole = true;
 			}
+			if (!c && here.length) { // or one from up in the oak or over in the garden
+				c = here[0];
+				if (!c.limb) { c.clear(); c.push(run(W + 20, 130)); }
+			}
+			if (c) c.wantPole = true;
 			return {};
 		},
 		update: function () { return true; }

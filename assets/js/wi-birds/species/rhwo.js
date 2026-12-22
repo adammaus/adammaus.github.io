@@ -16,7 +16,6 @@
 	var SPOTS = Y.SPOTS;
 	var rand = Y.rand, chance = Y.chance, pick = Y.pick;
 
-
 	// ------------------------------------------------------- the acorn stash
 
 	var STASH_MAX = 6;

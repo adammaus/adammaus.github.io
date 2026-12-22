@@ -58,6 +58,16 @@
 		}
 	};
 
+	// Task: take a spot just before hopping over to it: the bath's water from
+	// its rim ('bathIn'), or the rim again after. If another bird got there
+	// first, the rest of the plan is dropped and the critter thinks again.
+	api.take = function (spot) {
+		return api.call(function (c) {
+			if (api.isTaken(spot) && c.spot !== spot) c.clear();
+			else api.claim(c, spot);
+		});
+	};
+
 	// For drawExtra: a bather sits in the bird bath, so the basin's front and
 	// the water go back over its belly. half: how far the water reaches to
 	// either side of it; glint: the width of the ripple moving across.

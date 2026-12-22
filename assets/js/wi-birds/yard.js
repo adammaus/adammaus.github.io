@@ -72,6 +72,8 @@
 		// the brass finial on the very tip of the feeder roof (perched on like a branch)
 		feederTop: { x: FEEDER_X - 1, y: 17, kind: 'branch', roof: true },
 		trunk: { x: OX + 254, y: 84, kind: 'trunk', faceRight: true },
+		// the hollow in the oak, home to a small owl
+		knot: { x: OX + 265, y: 80, kind: 'knot', faceRight: true },
 		// the sapsucker's wells in the bark (species/ybsa.js draws them)
 		sapWells: { x: OX + 256, y: 64, kind: 'sap', faceRight: true },
 		bathRim: { x: 30, y: BATH_RIM, kind: 'rim', faceRight: true },
@@ -1182,9 +1184,18 @@
 		// lichen and a knot hole
 		var lichen = [[258, 22], [261, 23], [259, 61], [272, 96], [257, 104], [264, 7]];
 		lichen.forEach(function (p) { R(p[0], p[1], p[0] + 1, p[1], '#9aa781'); });
-		R(263, 78, 266, 82, FURROW);
-		R(264, 79, 265, 81, '#1c1510');
-		R(262, 77, 267, 77, RIDGE);
+		// a hollow big enough for a small owl (SPOTS.knot is its middle), the
+		// bark swollen around it, light catching the lower lip inside
+		[5, 4, 2, 1, 1, 0, 0, 0, 0, 0, 1, 1, 2, 4, 5].forEach(function (inset, i) {
+			var hy = 73 + i, l = 257 + inset, r = 272 - inset;
+			R(l - 1, hy, r + 1, hy, i < 8 ? RIDGE : SHADE);
+			R(l, hy, r, hy, '#1c1510');
+			if (i > 0 && i < 14) R(l + 1, hy, r - 1, hy, '#0d0a0a');
+			if (i > 10 && i < 14) R(l + 1, hy, r - 1, hy, '#3a2e25');
+			if (i === 11) R(l + 4, hy, r - 4, hy, '#0d0a0a');
+		});
+		R(262, 72, 267, 72, RIDGE);
+		R(262, 88, 267, 88, SHADE);
 
 		// branch: thick at the trunk, thin at the tip, top edge level where birds perch
 		var tip = 152;

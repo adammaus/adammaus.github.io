@@ -19,6 +19,7 @@ permalink: /wi-birds/
 	<div id="birdfeeder-controls" class="birdfeeder-controls">
 		<button type="button" id="birdfeeder-toggle" class="birdfeeder-toggle" hidden>Pause</button>
 		<button type="button" id="birdfeeder-speed" class="birdfeeder-toggle" title="Speed up time" hidden>Speed 1x</button>
+		<button type="button" id="birdfeeder-full" class="birdfeeder-toggle" hidden>Full screen</button>
 		<span id="birdfeeder-hint" class="birdfeeder-note">Hover a bird for its name, click it for iNaturalist.</span>
 	</div>
 	<div id="birdfeeder-view" class="birdfeeder-view" hidden>
@@ -50,6 +51,7 @@ permalink: /wi-birds/
 
 <script src="{{ "/assets/js/wi-birds/yard.js" | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
 <script src="{{ "/assets/js/wi-birds/engine.js" | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
+<script src="{{ "/assets/js/wi-birds/ambience.js" | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
 <!-- species are listed under the yard in the order they load here -->
 <script src="{{ "/assets/js/wi-birds/species/bcch.js" | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
 <script src="{{ "/assets/js/wi-birds/species/deju.js" | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>

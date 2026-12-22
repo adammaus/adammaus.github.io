@@ -101,6 +101,8 @@
 	SPOTS.pondL = { x: W + POND.x0 - 6, y: 140, kind: 'rim', pond: true, faceRight: true };
 	SPOTS.pondR = { x: W + POND.x1 + 6, y: 140, kind: 'rim', pond: true, faceLeft: true };
 	SPOTS.pondBack = { x: W + 96, y: 133, kind: 'rim', pond: true, faceRight: true };
+	// the big lily pad, wide enough for a bullfrog (off the pond in winter)
+	SPOTS.lilyPad = { x: W + 66, y: 143, kind: 'lilyPad', faceRight: true };
 	// Rims worth landing on for a drink: the pond freezes over in winter,
 	// while the bath is heated. For api.freeSpots.
 	function canDrink(s) { return s.kind === 'rim' && !(s.pond && isWinter()); }
@@ -849,6 +851,14 @@
 		ellipse(R, x - 5, y - 2, x + 5, y + 2, '#468a40');
 		R(x + 4, y - 1, x + 4, y - 1, '#346084'); // the notch
 	}
+	// the bullfrog's seat, browning in fall
+	function drawBigPad(R, x, y, s) {
+		var fall = s === 'fall';
+		ellipse(R, x - 13, y - 2, x + 13, y + 3, fall ? '#5c5a2c' : '#2f6632'); // the edge, in shade
+		ellipse(R, x - 13, y - 2, x + 13, y + 2, fall ? '#8a8440' : '#468a40');
+		line(R, x - 8, y - 1, x + 4, y - 1, fall ? '#a39a50' : '#5ea04e');
+		polygon(R, [[x + 6, y], [x + 13, y - 1], [x + 13, y + 1]], '#40749a'); // the notch
+	}
 	function drawLilyFlower(R, x, y) {
 		R(x - 1, y - 1, x + 1, y, '#f6d6e2');
 		R(x, y - 1, x, y - 1, '#fadc5a');
@@ -910,6 +920,7 @@
 			if (s !== 'fall') {
 				[[116, 182], [128, 180], [56, 179]].forEach(function (l) { drawLilyPad(R, l[0], l[1]); });
 			}
+			drawBigPad(R, 66, 183, s);
 			if (s === 'summer') drawLilyFlower(R, 128, 180);
 			if (s === 'fall') [[94, 178], [122, 182], [144, 176]].forEach(function (l) { R(l[0], l[1], l[0] + 1, l[1], '#d68c46'); });
 		}
@@ -1197,6 +1208,10 @@
 		var yy = y - OY, hw = 10 + Math.round(3 * Math.max(0, yy) / GROUND) - (yy < -20 ? 1 : 0);
 		return OX + 266 + hw + TRUNK_REACH;
 	}
+	// and of its left edge, at yard row y, above the roots
+	function trunkLeft(y) {
+		return OX + 256 - Math.round(3 * Math.max(0, y) / GROUND) + (y < -20 ? 1 : 0);
+	}
 	// moss by season: lush in spring and summer, dull the rest of the year
 	var MOSS = {
 		spring: ['#6fa53c', '#86bd4c', '#557f30'], summer: ['#5f9636', '#79ae46', '#4a742b'],
@@ -1432,7 +1447,7 @@
 		// CHIMNEY: where the house's smoke comes out (yard coordinates)
 		W: W, WW: WW, H: H, CHIMNEY: [129, 129 - OY], OX: OX, OY: OY, GROUND: GROUND, TRAY_Y: TRAY_Y, BRANCH_Y: BRANCH_Y, FEEDER_X: FEEDER_X,
 		BATH_X: BATH_X, BATH_RIM: BATH_RIM, BOX_X: BOX_X, POND: POND, PILE_X: PILE_X, BED_X: BED_X, FEED: FEED, feedRange: feedRange, SKY: SKY, TRUNK_X: OX + 266,
-		branchTop: branchTop, trunkRight: trunkRight, SPOTS: SPOTS,
+		branchTop: branchTop, trunkRight: trunkRight, trunkLeft: trunkLeft, SPOTS: SPOTS,
 		view: view, camera: camera, sceneOf: sceneOf, SCENES: SCENES, toWater: toWater, canDrink: canDrink, madison: madison, sunTimes: sunTimes, seedSeason: seedSeason, season: season, isWinter: isWinter, timeOfDay: timeOfDay, isNight: isNight, specialDay: specialDay, lateSummer: lateSummer,
 		foliage: foliage, leafFallRate: leafFallRate, FOLIAGE: FOLIAGE, CROWN: CROWN, TWIG_TUFTS: TWIG_TUFTS,
 		drawScenery: drawScenery, layers: layers, line: line, painter: painter,

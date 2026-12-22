@@ -118,6 +118,8 @@
 	GARDEN.forEach(function (pl, i) {
 		var top = 172 - pl.h - OY; // the head, in yard coordinates
 		if (pl.kind === 'cone' || pl.kind === 'susan') SPOTS['seedHead' + i] = { x: W + pl.x, y: top - 2, kind: 'seedHead' };
+		// blossoms a hummingbird drinks from in summer
+		if (pl.kind === 'cone' || pl.kind === 'milk') SPOTS['nectar' + i] = { x: W + pl.x, y: top, kind: 'nectar' };
 		if (pl.kind === 'gold') {
 			pl.gallY = 172 - Math.round(pl.h * 0.5);
 			// feet low on the stem, so the bill meets the gall

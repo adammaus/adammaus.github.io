@@ -8,7 +8,7 @@ permalink: /wi-birds/
 
 <div class="wi-birds">
 	<div class="birdfeeder-stage">
-		<canvas id="birdfeeder" class="birdfeeder" data-sprites="{{ "/assets/birds/" | relative_url }}" data-version="{{ site.time | date: '%s' }}" aria-label="A pixel-art Wisconsin backyard with a bird feeder, suet cage, bird bath and bur oak, and a second scene with a garden, a pond and a nest box, visited by Black-capped Chickadees, Dark-eyed Juncos, White-throated Sparrows, American Goldfinches, Northern Cardinals, Blue Jays, American Robins, Downy Woodpeckers, Mourning Doves, Red-bellied Woodpeckers, White-breasted Nuthatches and American Crows by day, a House Wren nesting in the box by the pond in spring and summer, Ruby-throated Hummingbirds and a Common Green Darner dragonfly in summer, and a Great Horned Owl and a Deer Mouse at night."></canvas>
+		<canvas id="birdfeeder" class="birdfeeder" data-sprites="{{ "/assets/birds/" | relative_url }}" data-version="{{ site.time | date: '%s' }}" aria-label="A pixel-art Wisconsin backyard with a bird feeder, suet cage, bird bath and bur oak, and a second scene with a garden, a pond and a nest box, visited by Black-capped Chickadees, Dark-eyed Juncos, White-throated Sparrows, American Goldfinches, Northern Cardinals, Blue Jays, American Robins, Downy Woodpeckers, Mourning Doves, Red-bellied Woodpeckers, White-breasted Nuthatches and American Crows by day, a House Wren nesting in the box by the pond in spring and summer, Ruby-throated Hummingbirds Monarch butterflies with a caterpillar on the milkweed, and a Common Green Darner dragonfly in summer, and a Great Horned Owl and a Deer Mouse at night."></canvas>
 		<button type="button" id="birdfeeder-prev" class="birdfeeder-arrow birdfeeder-arrow-left" hidden>&lsaquo;</button>
 		<button type="button" id="birdfeeder-next" class="birdfeeder-arrow birdfeeder-arrow-right" hidden>&rsaquo;</button>
 		<div id="birdfeeder-dots" class="birdfeeder-dots" role="group" aria-label="Scenes">
@@ -70,6 +70,7 @@ permalink: /wi-birds/
 <script src="{{ "/assets/js/wi-birds/species/coha.js" | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
 <script src="{{ "/assets/js/wi-birds/species/ghow.js" | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
 <script src="{{ "/assets/js/wi-birds/species/cogd.js" | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
+<script src="{{ "/assets/js/wi-birds/species/mona.js" | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
 <script src="{{ "/assets/js/wi-birds/species/mouse.js" | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
 <script src="{{ "/assets/js/wi-birds/events/hawk.js" | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
 <script src="{{ "/assets/js/wi-birds/events/mob.js" | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>

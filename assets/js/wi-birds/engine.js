@@ -21,7 +21,9 @@
  *     when: { seasons: [...], times: [...], weight: 1, max: 3 }, // max at once, default 3
  *           // optional byTime: { dawn: 2 } overrides weight at that time of day
  *     init(c), decide(c, api), drawExtra(ctx, c, box, api), drawUnder(ctx, c, box, api),
- *     // a critter with c.hidden set isn't drawn (a wren inside its nest box)
+ *     // a critter with c.hidden set isn't drawn (a wren inside its nest box);
+ *     // c.upright stands it on end, feet to the right (a caterpillar on a stem)
+ *     leave(c, api),       // optional: its own way out, instead of the kit's
  *     still(api) -> critters
  *   });
  *
@@ -292,7 +294,8 @@
 
 	function leave(c) {
 		c.leaving = true;
-		KITS[c.def.kit].leave(c);
+		if (c.def.leave) c.def.leave(c, api);
+		else KITS[c.def.kit].leave(c);
 	}
 
 	function gone(c) {
@@ -480,7 +483,13 @@
 		var box = frameBox(c);
 		if (def.drawUnder) def.drawUnder(ctx, c, box, api);
 		ctx.save();
-		if (c.face < 0) {
+		if (c.upright) {
+			var a = def.anchor[c.frame];
+			ctx.translate(Math.round(c.x), Math.round(c.y));
+			ctx.rotate(-Math.PI / 2);
+			ctx.scale(c.face, 1);
+			ctx.drawImage(def.sprite.image, i * w, c.row * h, w, h, -a[0], -a[1], w, h);
+		} else if (c.face < 0) {
 			ctx.translate(box.x + w, box.y);
 			ctx.scale(-1, 1);
 			ctx.drawImage(def.sprite.image, i * w, c.row * h, w, h, 0, 0, w, h);

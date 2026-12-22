@@ -106,7 +106,7 @@
 	WIB.addSpecies({
 		code: 'cogd',
 		name: 'Common Green Darner',
-		url: 'https://www.inaturalist.org/taxa/48662-Anax-junius',
+		url: 'https://www.inaturalist.org/taxa/67731-Anax-junius',
 		sheet: 'cogd.png',
 		bird: false,
 		fearless: true, // hawks are no threat to it, and it doesn't care about jays

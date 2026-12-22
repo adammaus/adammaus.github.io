@@ -120,6 +120,10 @@
 		if (pl.kind === 'cone' || pl.kind === 'susan') SPOTS['seedHead' + i] = { x: W + pl.x, y: top - 2, kind: 'seedHead' };
 		// blossoms a hummingbird drinks from in summer
 		if (pl.kind === 'cone' || pl.kind === 'milk') SPOTS['nectar' + i] = { x: W + pl.x, y: top, kind: 'nectar' };
+		// the leaf a monarch lays on and its caterpillar eats
+		if (pl.kind === 'milk') SPOTS['milkLeaf' + i] = { x: W + pl.x, y: top + 8, kind: 'milkLeaf' };
+		// goldenrod in flower: fuel for monarchs in fall
+		if (pl.kind === 'gold') SPOTS['plume' + i] = { x: W + pl.x + pl.lean * 2, y: top, kind: 'plume' };
 		if (pl.kind === 'gold') {
 			pl.gallY = 172 - Math.round(pl.h * 0.5);
 			// feet low on the stem, so the bill meets the gall

@@ -3,7 +3,8 @@
  *
  * Summer only. Zips to the garden, hangs in the air on blurred wings, and
  * drinks from the cardinal flowers, milkweed and coneflowers, backing off between sips. The
- * male's throat flashes ruby when it catches the light. Rests on the oak
+ * male's throat flashes ruby when it catches the light. Sips sap from the
+ * wells a sapsucker drilled in the oak. Rests on the oak
  * between rounds, and won't share: one chases another out of the garden.
  */
 (function () {
@@ -81,7 +82,7 @@
 	function drink(c, api, name) {
 		var s = SPOTS[name];
 		// come at it from the near side, but stay inside the yard's far edge
-		var face = c.x <= s.x || s.x > Y.WW - 25 ? 1 : -1;
+		var face = s.faceRight || c.x <= s.x || s.x > Y.WW - 25 ? 1 : -1;
 		// where the feet go so the bill tip (11 or 12 px ahead, 5 up) is in the blossom
 		var x = s.x - face * (s.reach || 1) - (face > 0 ? 11 : -12), y = s.y + 5;
 		api.claim(c, name);
@@ -151,6 +152,12 @@
 			return o !== c && o.def === c.def && !o.leaving && !o.gone && !o.chasing && !(o.frozen > 0) && o.x > Y.W && c.x > Y.W;
 		})[0];
 		if (rival && chance(0.4)) { chase(c, rival, api); return; }
+		// the sapsucker's wells, when no woodpecker is on the trunk
+		if (Y.season() === 'summer' && c.spot !== 'sapWells' && !api.isTaken('sapWells') && !api.isTaken('trunk') &&
+			api.species('ybsa') && chance(Y.view.scene === 0 ? 0.4 : 0.1)) {
+			drink(c, api, 'sapWells');
+			return;
+		}
 		var flowers = free(api, 'nectar');
 		if (Y.season() === 'summer' && flowers.length && (!c.fed || chance(0.65))) {
 			c.fed = true;

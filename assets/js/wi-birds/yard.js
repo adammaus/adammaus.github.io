@@ -72,6 +72,8 @@
 		// the brass finial on the very tip of the feeder roof (perched on like a branch)
 		feederTop: { x: FEEDER_X - 1, y: 17, kind: 'branch', roof: true },
 		trunk: { x: OX + 254, y: 84, kind: 'trunk', faceRight: true },
+		// the sapsucker's wells in the bark (species/ybsa.js draws them)
+		sapWells: { x: OX + 256, y: 64, kind: 'sap', faceRight: true },
 		bathRim: { x: 30, y: BATH_RIM, kind: 'rim', faceRight: true },
 		bathRim2: { x: 60, y: BATH_RIM, kind: 'rim', faceLeft: true },
 		bathIn: { x: 44, y: BATH_RIM, kind: 'bath', group: 'bath' },

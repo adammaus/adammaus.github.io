@@ -127,6 +127,7 @@
 			// slow, steady rowing wingbeats, then a flared landing
 			frames: ['up', 'mid', 'down', 'mid'],
 			glide: 'land',
+			flareToGround: true,
 			speed: 85,
 			landFrame: function () { return 'stand'; }
 		},

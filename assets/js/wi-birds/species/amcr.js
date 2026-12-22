@@ -236,7 +236,7 @@
 			if (s.over) return true;
 			s.t += dt;
 			var a = s.a, b = s.b;
-			if (!b && s.aDone && !api.full()) {
+			if (!b && s.aDone && !api.packed()) {
 				// a second crow shows up and waits its turn on the far side
 				b = s.b = api.spawn(api.species('amcr'));
 				b.clear();
@@ -253,7 +253,7 @@
 				// and flies off with it
 				b.push(api.pose('stand', 0.5), api.call(function () { s.mouse = false; s.carried = b; }));
 			}
-			if (!b && s.aDone && api.full() && a.leaving && s.mouse) s.mouse = false; // nobody else came: A took it
+			if (!b && s.aDone && api.packed() && a.leaving && s.mouse) s.mouse = false; // nobody else came: A took it
 			var done = (a.gone || a.leaving) && (!b || b.gone);
 			return done && !s.mouse;
 		},

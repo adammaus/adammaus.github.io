@@ -16,7 +16,7 @@
 	var rand = Y.rand, chance = Y.chance;
 
 	// open lawn: left of the feeder pole and toward the oak, or by the garden path
-	var LAWN = [[[70, 150], [212, 290]], [[Y.W + 150, Y.W + 226]]];
+	var LAWN = [[[70, 150], [212, 290]], [Y.FEED[1]]];
 	var HOP = { crouch: 'perch', air: 'perch', stand: 'perch' };
 
 	function scene() { return Y.sceneOf(Y.camera() + Y.W / 2); }
@@ -128,7 +128,7 @@
 		decide: decide,
 		still: function (api, make) {
 			var a = make();
-			a.x = Y.W + 180; a.y = Y.GROUND; a.frame = 'dig'; a.face = 1;
+			a.x = Y.W + 246; a.y = Y.GROUND; a.frame = 'dig'; a.face = 1;
 			return [a];
 		}
 	});

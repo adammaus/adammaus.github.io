@@ -17,7 +17,7 @@
 	var SPOTS = Y.SPOTS;
 	var rand = Y.rand, chance = Y.chance, pick = Y.pick;
 
-	var FEED_X = [Y.OX + 40, Y.OX + 175]; // ground under and around the feeder
+	var FEED_X; // ground the bird being decided for feeds on; set at the top of decide
 	var GAIT = ['walk_a', 'walk_b'];
 
 	function clampX(x) {
@@ -122,6 +122,7 @@
 	}
 
 	function decide(c, api) {
+		FEED_X = Y.feedRange(c);
 		var kind = c.spot ? SPOTS[c.spot].kind : null;
 
 		if (!c.landed) {

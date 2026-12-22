@@ -48,6 +48,7 @@
 
 .birdfeeder {
 	display: block;
+	touch-action: pan-y pinch-zoom; /* sideways swipes change scenes (engine.js) */
 	margin: 0 auto;
 	max-width: 100%;
 	image-rendering: pixelated;
@@ -274,7 +275,7 @@
 	color: #424242;
 }
 
-/* who comes around: two columns of critters under the yard */
+/* who's around: two columns of critters under the yard, in sections */
 .birdfeeder-who {
 	max-width: 680px;
 	margin: 18px auto 0;
@@ -296,6 +297,14 @@
 	display: grid;
 	grid-template-columns: repeat(2, minmax(0, 1fr));
 	gap: 0 24px;
+}
+
+.birdfeeder-grid .birdfeeder-section {
+	grid-column: 1 / -1;
+	margin: 14px 0 6px;
+	font-size: 13px;
+	font-weight: 600;
+	color: #6a6a6a;
 }
 
 @media (max-width: 560px) {

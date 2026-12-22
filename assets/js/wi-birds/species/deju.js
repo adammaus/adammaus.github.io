@@ -22,7 +22,7 @@
 	var SPOTS = Y.SPOTS;
 	var rand = Y.rand, chance = Y.chance, pick = Y.pick;
 
-	var FEED_X = [Y.OX + 40, Y.OX + 175]; // ground under and around the feeder
+	var FEED_X; // ground the bird being decided for feeds on; set at the top of decide
 
 	function bits(api, n, color) {
 		return api.call(function (c) {
@@ -295,6 +295,7 @@
 	var CROWNED = { front: 1, blink: 1, look_l: 1, look_r: 1 };
 
 	function decide(c, api) {
+		FEED_X = Y.feedRange(c);
 		if (c.battle) {
 			battle(c, api);
 			return;

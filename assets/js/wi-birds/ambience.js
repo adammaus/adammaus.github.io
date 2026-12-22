@@ -118,7 +118,7 @@
 	// ---------------------------------------- the pond: leaves, ripples, mist
 
 	// the water's middle and half-widths (the ellipse drawn in yard.js)
-	var POND = { x: W + 120, y: 139.5, rx: 66, ry: 6 };
+	var POND = { x: W + (Y.POND.x0 + Y.POND.x1) / 2, y: 139.5, rx: 66, ry: 6 };
 	var leaves = [], ripples = [];
 
 	function onPond(x, y) {
@@ -133,7 +133,7 @@
 				var a = rand(0, 6.28), r = Math.sqrt(Math.random()) * 0.8;
 				leaves.push({
 					// from the lower limb's leaves to somewhere on the water
-					x: W + rand(55, 132), y: rand(52, 64), floor: POND.y + Math.sin(a) * r * POND.ry,
+					x: W + rand(42, 116), y: rand(52, 64), floor: POND.y + Math.sin(a) * r * POND.ry,
 					t: rand(0, 6), vy: rand(8, 12), drift: rand(1, 4), life: 30, color: pick(Y.FOLIAGE[Y.foliage()].colors)
 				});
 			}
@@ -185,7 +185,7 @@
 	// Long flat wisps sliding back and forth over the water.
 	var WISPS = [];
 	for (var i = 0; i < 9; i++) {
-		WISPS.push({ x: W + 40 + (i * 53) % 160, y: 119 + i * 2.5, w: 44 + (i * 29) % 40, t: i * 1.7, pace: 0.1 + (i % 4) * 0.035 });
+		WISPS.push({ x: W + 24 + (i * 53) % 160, y: 119 + i * 2.5, w: 44 + (i * 29) % 40, t: i * 1.7, pace: 0.1 + (i % 4) * 0.035 });
 	}
 	var mistClock = 0;
 	WIB.addAmbience({

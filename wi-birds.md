@@ -42,7 +42,7 @@ permalink: /wi-birds/
 		<button type="button" class="birdfeeder-now">Now</button>
 	</div>
 	<section id="birdfeeder-who" class="birdfeeder-who" hidden>
-		<h2 class="birdfeeder-who-title">Who comes around</h2>
+		<h2 class="birdfeeder-who-title">Who’s around</h2>
 		<div class="birdfeeder-grid"></div>
 		<p class="birdfeeder-away"></p>
 	</section>
@@ -52,7 +52,7 @@ permalink: /wi-birds/
 <script src="{{ "/assets/js/wi-birds/yard.js" | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
 <script src="{{ "/assets/js/wi-birds/engine.js" | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
 <script src="{{ "/assets/js/wi-birds/ambience.js" | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
-<!-- species are listed under the yard in the order they load here -->
+<script src="{{ "/assets/js/wi-birds/things.js" | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
 <script src="{{ "/assets/js/wi-birds/species/bcch.js" | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
 <script src="{{ "/assets/js/wi-birds/species/deju.js" | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
 <script src="{{ "/assets/js/wi-birds/species/wtsp.js" | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>

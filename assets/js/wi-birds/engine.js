@@ -404,6 +404,12 @@
 		return critters.filter(function (c) { return c.def === def && !c.gone; }).length;
 	}
 
+	// how likely it is to be the next one in, at this time of day
+	function arrivalWeight(def) {
+		var b = def.when.byTime, t = Y.timeOfDay();
+		return b && b[t] != null ? b[t] : def.when.weight || 1;
+	}
+
 	// Pick who shows up next, weighted, among critters that belong in this
 	// season and time of day and aren't already here in full force.
 	function pickArrival() {
@@ -411,15 +417,10 @@
 			return loaded(def) && inSeason(def) && countOf(def) < maxOf(def);
 		});
 		if (!options.length || critters.length >= MAX_CRITTERS) return null;
-		var t = Y.timeOfDay();
-		function weight(d) {
-			var b = d.when.byTime;
-			return b && b[t] != null ? b[t] : d.when.weight || 1;
-		}
-		var total = options.reduce(function (s, d) { return s + weight(d); }, 0);
+		var total = options.reduce(function (s, d) { return s + arrivalWeight(d); }, 0);
 		var r = Math.random() * total;
 		for (var i = 0; i < options.length; i++) {
-			r -= weight(options[i]);
+			r -= arrivalWeight(options[i]);
 			if (r <= 0) return options[i];
 		}
 		return options[options.length - 1];
@@ -536,6 +537,14 @@
 		if (def.drawExtra) def.drawExtra(ctx, c, box, api);
 	}
 
+	// a piece of the scenery again, over whatever is behind it
+	function drawLayer(layer, cam) {
+		if (layer) ctx.drawImage(layer, cam, 0, W, H, cam, -OY, W, H);
+	}
+
+	// walking on the lawn where the garden bed's plants stand in front
+	function behindBed(c) { return c.y === GROUND && !c.spot && c.x > W + Y.BED_X - 6; }
+
 	var showSpots = false;
 
 	function draw() {
@@ -544,8 +553,14 @@
 		ctx.drawImage(scenery, cam, 0, W, H, 0, 0, W, H);
 		ctx.save();
 		ctx.translate(-cam, OY);
+		// far-off things (crows on their way somewhere) pass behind the oak
+		var far = activeEvents.filter(function (a) { return a.def.draw && a.def.behindOak; });
+		if (far.length) {
+			far.forEach(function (a) { a.def.draw(ctx, a.state, api); });
+			drawLayer(Y.layers.oak, cam);
+		}
 		ambience.forEach(function (a) { if (a.under) a.under(ctx); });
-		activeEvents.forEach(function (a) { if (a.def.draw) a.def.draw(ctx, a.state, api); });
+		activeEvents.forEach(function (a) { if (a.def.draw && !a.def.behindOak) a.def.draw(ctx, a.state, api); });
 		for (var i = 0; i < particles.length; i++) {
 			var p = particles[i];
 			ctx.globalAlpha = p.steam ? Math.max(0, Math.min(1, p.life / 1.5)) * 0.8 :
@@ -555,8 +570,10 @@
 			ctx.globalAlpha = 1;
 		}
 		// lower on screen = closer = drawn last
-		critters.slice().sort(function (a, b) { return (a.def.layer || 0) - (b.def.layer || 0) || a.y - b.y; })
-			.forEach(drawCritter);
+		var order = critters.slice().sort(function (a, b) { return (a.def.layer || 0) - (b.def.layer || 0) || a.y - b.y; });
+		order.filter(behindBed).forEach(drawCritter);
+		drawLayer(Y.layers.bed, cam);
+		order.filter(function (c) { return !behindBed(c); }).forEach(drawCritter);
 		ambience.forEach(function (a) { if (a.over) a.over(ctx); });
 		if (showSpots) {
 			Object.keys(SPOTS).forEach(function (k) {
@@ -772,6 +789,23 @@
 	canvas.addEventListener('pointerdown', function (e) { lastPointer = e.pointerType; });
 	canvas.addEventListener('pointermove', function (e) { if (e.pointerType === 'mouse') lastPointer = 'mouse'; });
 
+	// Swipe sideways on a touch screen to go to the other scene (up and down
+	// still scrolls the page: see touch-action in the stylesheet).
+	var swipeFrom = null, swiped = false;
+	canvas.addEventListener('pointerdown', function (e) {
+		swiped = false;
+		swipeFrom = e.pointerType === 'mouse' || !e.isPrimary ? null : { x: e.clientX, y: e.clientY };
+	});
+	canvas.addEventListener('pointerup', function (e) {
+		if (!swipeFrom || !e.isPrimary) return;
+		var dx = e.clientX - swipeFrom.x, dy = e.clientY - swipeFrom.y;
+		swipeFrom = null;
+		if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+		swiped = true; // not a tap on a critter
+		setScene(Y.view.scene + (dx < 0 ? 1 : -1));
+	});
+	canvas.addEventListener('pointercancel', function () { swipeFrom = null; });
+
 	canvas.addEventListener('mousemove', function (e) {
 		if (lastPointer === 'touch' || lastPointer === 'pen') return; // taps are handled on click
 		var c = critterAt(e.clientX, e.clientY);
@@ -798,6 +832,7 @@
 	// On touch screens there is no hover, so the first tap names the critter
 	// and a second tap on the same one opens iNaturalist.
 	canvas.addEventListener('click', function (e) {
+		if (swiped) { swiped = false; return; }
 		var c = critterAt(e.clientX, e.clientY);
 		if (lastPointer !== 'touch' && lastPointer !== 'pen') {
 			if (c) window.open(c.def.url, '_blank', 'noopener');
@@ -984,9 +1019,9 @@
 		});
 	}
 
-	// ---------------------------------------------------- who comes around
+	// --------------------------------------------------------- who's around
 	// A list under the yard of every critter that visits in the season and
-	// time of day being shown: sprite, banding code, name (links to
+	// time of day being shown, by how often it comes and then by name: sprite, banding code, name (links to
 	// iNaturalist), when it comes, a + button to call in another (up to its
 	// max), and buttons for the scenes it stars in. Critters that aren't
 	// around right now are listed at the bottom; clicking one goes to a
@@ -1001,6 +1036,8 @@
 
 	var SEASONS = ['spring', 'summer', 'fall', 'winter'];
 	var TIMES = ['dawn', 'day', 'dusk', 'night'];
+	// sections of the list, by how readily a critter turns up (its weight right now)
+	var HOW_OFTEN = [{ name: 'Regulars', from: 0.9 }, { name: 'Now and then', from: 0.5 }, { name: 'Rare treats', from: 0 }];
 
 	function cap(word) { return word.charAt(0).toUpperCase() + word.slice(1); }
 
@@ -1082,18 +1119,29 @@
 		if (!who) return;
 		var s = Y.season(), t = Y.timeOfDay();
 		var defs = Object.keys(species).map(function (k) { return species[k]; }).filter(loaded);
-		var key = s + t + defs.length;
+		defs.sort(function (a, b) { return a.name.localeCompare(b.name); });
+		var key = sceneryKey() + defs.length;
 		if (key === whoKey) return;
 		whoKey = key;
 		who.hidden = false;
 
-		whoTitle.textContent = 'Who comes around: ' + cap(s) + ' ' + (t === 'day' ? 'daytime' : t);
+		whoTitle.textContent = 'Who\u2019s around ' + (t === 'day' || t === 'night' ? 'during the ' : 'at ') + t + ' in ' + s;
 		whoGrid.textContent = '';
 		whoAway.textContent = '';
 		whoRows = [];
-		var away = [];
-		defs.forEach(function (def) {
-			if (!inSeason(def)) { away.push(def); return; }
+		var away = defs.filter(function (def) { return !inSeason(def); });
+		var here = defs.filter(inSeason);
+		HOW_OFTEN.forEach(function (group, i) {
+			var some = here.filter(function (def) {
+				var w = arrivalWeight(def);
+				return w >= group.from && (!i || w < HOW_OFTEN[i - 1].from);
+			});
+			if (!some.length) return;
+			whoGrid.appendChild(el('h3', 'birdfeeder-section', group.name));
+			some.forEach(critterRow);
+		});
+
+		function critterRow(def) {
 			var row = el('div', 'birdfeeder-critter');
 			var pic = el('div', 'birdfeeder-thumb');
 			pic.appendChild(el('div', 'birdfeeder-pic')).appendChild(thumb(def));
@@ -1124,7 +1172,7 @@
 			row.appendChild(plus);
 			whoGrid.appendChild(row);
 			whoRows.push({ def: def, plus: plus });
-		});
+		}
 
 		// scenes that don't belong to one critter (or whose critter isn't on the page)
 		var loose = events.filter(function (ev) {
@@ -1141,6 +1189,8 @@
 			whoGrid.appendChild(yardRow);
 		}
 
+		renderThings();
+
 		if (away.length) {
 			whoAway.appendChild(document.createTextNode('Not around right now: '));
 			away.forEach(function (def, i) {
@@ -1150,6 +1200,29 @@
 			});
 		}
 		refreshWho();
+	}
+
+	// The yard's own features (things.js): the oak, its galls, the plants.
+	function renderThings() {
+		var things = WIB.yardThings ? WIB.yardThings() : [];
+		if (!things.length) return;
+		whoGrid.appendChild(el('h3', 'birdfeeder-section', 'Part of the yard'));
+		things.forEach(function (th) {
+			var row = el('div', 'birdfeeder-critter birdfeeder-thing');
+			var pic = el('div', 'birdfeeder-thumb');
+			th.canvas.setAttribute('aria-hidden', 'true');
+			pic.appendChild(el('div', 'birdfeeder-pic')).appendChild(th.canvas);
+			row.appendChild(pic);
+			var about = el('div', 'birdfeeder-about');
+			var link = el('a', null, th.name);
+			link.href = th.url;
+			link.target = '_blank';
+			link.rel = 'noopener';
+			about.appendChild(link);
+			about.appendChild(el('span', 'birdfeeder-when', th.note));
+			row.appendChild(about);
+			whoGrid.appendChild(row);
+		});
 	}
 
 	function refreshWho() {

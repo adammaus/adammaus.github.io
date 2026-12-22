@@ -156,6 +156,8 @@
 		if (!this.task) return;
 		this.t += dt;
 		if (this.task.run(this, this.t, dt)) this.task = null;
+		// all the way out of the brush pile (or off some other way)
+		if (this.doorX && !this.leaving && (this.face < 0 || frameBox(this).x >= this.doorX)) this.doorX = null;
 	};
 
 	// ---------------------------------------------------------------- tasks
@@ -310,6 +312,39 @@
 		};
 	}
 
+	// The same, but a whole step at a time, so a planted foot stays put:
+	// stride px with each new frame.
+	function pace(dx, stride, frames, frameTime) {
+		var sx, n;
+		return {
+			start: function (c) {
+				sx = c.x;
+				n = Math.max(1, Math.round(Math.abs(dx) / stride));
+				if (dx) c.face = dx > 0 ? 1 : -1;
+			},
+			run: function (c, t) {
+				var i = Math.min(n, Math.floor(t / frameTime));
+				c.x = sx + dx * i / n;
+				c.frame = frames[i % frames.length];
+				return i >= n;
+			}
+		};
+	}
+
+	// Out through the doorway of the brush pile, for a critter on foot just
+	// arriving in the garden: it starts inside and walks out to the right.
+	// Or home into it, from the right.
+	function fromBrush(c) {
+		c.x = Y.BRUSH_DOOR - c.def.w / 2;
+		c.face = 1;
+		c.doorX = Y.BRUSH_DOOR;
+	}
+	function intoBrush(c) {
+		c.leaving = true;
+		c.doorX = Y.BRUSH_DOOR;
+		return Y.BRUSH_DOOR - c.def.w / 2; // where it's out of sight
+	}
+
 	// Hitch up (dy < 0) or down the trunk in little jerks. Kit for climbers.
 	function climb(dy, frames, hitch) {
 		var sy, n, done;
@@ -454,7 +489,7 @@
 	// What species and event files get to use.
 	var api = {
 		yard: Y, SPOTS: SPOTS, rand: rand, chance: chance, pick: pick,
-		pose: pose, faceTo: faceTo, call: call, wait: wait, fly: fly, sally: sally, hop: hop, walk: walk, climb: climb,
+		pose: pose, faceTo: faceTo, call: call, wait: wait, fly: fly, sally: sally, hop: hop, walk: walk, step: pace, climb: climb, fromBrush: fromBrush, intoBrush: intoBrush,
 		leave: leave, gone: gone, claim: claim, freeSpots: freeSpots, groupBusy: groupBusy,
 		isTaken: function (name) { return !!taken[name]; },
 		flush: flush, scare: scare, spawn: spawn,
@@ -596,6 +631,11 @@
 		}
 		if (def.drawUnder) def.drawUnder(ctx, c, box, api);
 		ctx.save();
+		if (c.doorX) { // only what has come out of the doorway shows
+			ctx.beginPath();
+			ctx.rect(c.doorX, -Y.OY, W, H);
+			ctx.clip();
+		}
 		if (c.upright) {
 			var a = def.anchor[c.frame];
 			ctx.translate(Math.round(c.x), Math.round(c.y));
@@ -652,6 +692,10 @@
 		var order = critters.slice().sort(function (a, b) { return (a.def.layer || 0) - (b.def.layer || 0) || a.y - b.y; });
 		order.filter(behind).forEach(drawCritter);
 		drawLayer(Y.layers.bed, cam);
+		if (Y.layers.stem) {
+			var st = Y.stem;
+			ctx.drawImage(Y.layers.stem, st.bend * st.w, st.y, st.w, st.h, st.x, st.y - OY, st.w, st.h);
+		}
 		drawLayer(Y.layers.reeds, cam);
 		order.filter(function (c) { return !behind(c); }).forEach(drawCritter);
 		ambience.forEach(function (a) { if (a.over) a.over(ctx); });
@@ -896,7 +940,7 @@
 		var order = critters.slice().sort(function (a, b) { return (b.def.layer || 0) - (a.def.layer || 0) || b.y - a.y; });
 		for (var i = 0; i < order.length; i++) {
 			var c = order[i], w = c.def.w, h = c.def.h;
-			if (!c.def.sprite.alpha || c.hidden) continue;
+			if (!c.def.sprite.alpha || c.hidden || (c.doorX && x < c.doorX)) continue;
 			var box = frameBox(c);
 			var sx = x - box.x;
 			var sy = y - box.y;
@@ -1228,10 +1272,12 @@
 
 	function boot() {
 		rebuildScenery();
-		// the garden's drawn plants go in as soon as their picture is here
-		Y.art.garden = WIB.art('garden.png', function () {
-			rebuildScenery();
-			if (!running) draw();
+		// the garden's drawn parts go in as soon as their pictures are here
+		[['garden', 'garden.png'], ['brush', 'brushpile.png'], ['stem', 'deju-stem.png']].forEach(function (a) {
+			Y.art[a[0]] = WIB.art(a[1], function () {
+				rebuildScenery();
+				if (!running) draw();
+			});
 		});
 		updateSceneControls();
 		draw(); // show the yard right away; birds join once their sprites load

@@ -1,11 +1,13 @@
 /*
- * WI Birds species: Mourning Dove (MODO), adult male.
+ * WI Birds species: Mourning Dove (MODO).
  *
  * Year-round in Madison, often in pairs. Doves feed on the ground under
  * the feeder: a slow walk with the head bobbing (head forward, then the
  * body catches up), pecking at spilled seed. They drink at the bath with
  * the bill down the whole time (no tipping the head back like other
  * birds), sit on the branch to coo, and puff up into a ball on cold days.
+ * On a perch or resting on the lawn they preen, and now and then a loose
+ * feather drifts down. Females are browner and leave the cooing to the males.
  * They take off in a burst with the tail fanned and the wings whistling.
  */
 (function () {
@@ -35,7 +37,32 @@
 		});
 	}
 
+	var feather = WIB.art ? WIB.art('modo-feather.png') : null;
+
+	// Fluffs up its breast, nibbles along the feathers, then does the tail.
+	function preen(c, api) {
+		var n = Math.floor(rand(2, 4)), loose = chance(0.3) ? Math.floor(rand(0, n)) : -1;
+		c.push(api.pose('perch', rand(0.3, 0.6)));
+		for (var i = 0; i < n; i++) {
+			var tail = i && chance(0.5), k = Math.floor(rand(2, 5));
+			for (var j = 0; j < k; j++) {
+				if (tail) c.push(api.pose('preen_tail', rand(0.4, 0.8)), api.pose('preen', 0.15));
+				else c.push(api.pose('preen', rand(0.2, 0.4)), api.pose('preen_b', rand(0.2, 0.4)));
+			}
+			if (i === loose) c.push(api.pose(tail ? 'preen_tail' : 'preen_b', 0.3), api.call(shed));
+			c.push(api.pose('perch', rand(0.4, 1)));
+		}
+	}
+	function shed(c) {
+		var at = c.frame === 'preen_tail' ? [23, 9] : [21, 21];
+		WIB.drop({
+			art: feather, w: 9, h: 7, x: c.x + c.face * (at[0] - 25), y: c.y + at[1] - 37,
+			falling: [0, 1, 2, 3], every: 0.35, atRest: 0, floats: true, life: 25
+		});
+	}
+
 	function idle(c, api) {
+		if (chance(0.25)) { preen(c, api); return; }
 		var cold = Y.isWinter();
 		var still = cold && chance(0.6) ? 'puff' : 'front';
 		c.push(api.pose(still, rand(0.8, 2)), api.pose('blink', 0.14), api.pose(still, rand(0.6, 1.6)));
@@ -45,6 +72,7 @@
 
 	// Males coo from a perch or the ground, mostly in spring and summer.
 	function coo(c, api) {
+		if (c.sex === 'f') { idle(c, api); return; }
 		var n = Math.floor(rand(2, 4));
 		c.push(api.pose('perch', rand(0.2, 0.4)));
 		for (var i = 0; i < n; i++) c.push(api.pose('coo', rand(0.5, 0.8)), api.pose('perch', rand(0.15, 0.3)));
@@ -116,6 +144,7 @@
 	function bringMate(c, api) {
 		if (api.countOf(c.def) >= api.maxOf(c.def) || api.full() || !chance(0.5)) return;
 		var m = api.spawn(c.def);
+		api.setSex(m, c.sex === 'm' ? 'f' : 'm');
 		m.groundX = c.groundX + pick([-1, 1]) * rand(18, 34);
 		m.x = c.x - rand(10, 30);
 		m.y = c.y + rand(-8, 8);
@@ -173,17 +202,20 @@
 		name: 'Mourning Dove',
 		url: 'https://www.inaturalist.org/taxa/3454-Zenaida-macroura',
 		sheet: 'modo.png',
+		sexes: ['m', 'f'],
 		w: 44, h: 38, // wide frames for the long tail
 		frames: ['front', 'blink', 'puff', 'perch', 'walk_a', 'walk_b', 'peck', 'drink', 'coo',
 			'up', 'down', 'glide', 'burst',
-			'tuck'],
+			'tuck',
+			'preen', 'preen_b', 'preen_tail'],
 		// standing frames are anchored between the feet; peck and drink tip forward over planted feet
 		anchor: {
 			front: [22, 38], blink: [22, 38], puff: [22, 38],
 			perch: [25, 37], walk_a: [25, 37], walk_b: [25, 37], coo: [25, 37],
 			peck: [21, 37], drink: [21, 37],
 			up: [22, 37], down: [22, 15], glide: [22, 37], burst: [23, 36],
-			tuck: [22, 37]
+			tuck: [22, 37],
+			preen: [25, 37], preen_b: [25, 37], preen_tail: [25, 37]
 		},
 		kit: 'flier',
 		flight: {

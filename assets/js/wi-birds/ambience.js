@@ -7,7 +7,6 @@
  *   - mist over the pond at dawn
  *   - string lights on the birdhouse in late December
  *   - a rare shooting star (an event, with a button under "Plants and yard")
- *   - a cicada buzzing in the oak on late summer days
  *
  * Each one is { update(dt, api), under(ctx), over(ctx), reset() }, all
  * optional: under draws behind the critters and over in front of them, in yard
@@ -278,25 +277,44 @@
 		}
 	});
 
-	// ------------------------------------------------------- cicada buzz
-	// Late summer afternoons: the live ones sing from up in the oak, by the
-	// empty husk one of them left on the bark.
+	// ------------------------------------------------------- dropped things
 
-	var buzz = { t: -4 };
+	// Something small that falls and lies there for a while: an owl's pellet,
+	// a dove's feather. WIB.drop({ art: image of w x h cells, w, h, x, y (its
+	// middle), falling: cells to cycle through, every (seconds a cell),
+	// atRest: cell, floats, life: seconds on the ground })
+	var dropped = [];
+	WIB.drop = function (d) {
+		d.x0 = d.x;
+		d.t = d.vy = d.lying = 0;
+		dropped.push(d);
+	};
+
 	WIB.addAmbience({
-		reset: function () { buzz.t = -rand(3, 8); },
 		update: function (dt) {
-			if (!Y.lateSummer() || Y.timeOfDay() !== 'day' && Y.timeOfDay() !== 'dusk') return;
-			buzz.t += dt;
-			if (buzz.t > 4.5) buzz.t = -rand(15, 40);
+			dropped.forEach(function (d) {
+				var floor = Y.GROUND + 1 - d.h / 2;
+				d.t += dt;
+				if (d.y >= floor) { d.lying += dt; return; }
+				if (d.floats) {
+					d.y += 11 * dt; // side to side on the way down
+					d.x = d.x0 + Math.sin(d.t * 2.2) * 5;
+				} else {
+					d.vy += 160 * dt;
+					d.y += d.vy * dt;
+				}
+				d.y = Math.min(floor, d.y);
+			});
+			dropped = dropped.filter(function (d) { return d.lying < d.life; });
 		},
-		over: function (ctx) {
-			if (buzz.t < 0 || !Y.lateSummer()) return;
-			// it swells, then dies away
-			var n = 2 + Math.floor(Math.min(buzz.t * 2, 3)), shiver = Math.floor(buzz.t * 12) % 2;
-			ctx.globalAlpha = Math.min(1, buzz.t * 2, (4.5 - buzz.t) / 1.2);
-			Y.spell(ctx, 'bzzzz'.slice(0, n), Y.OX + 222, 36 - buzz.t * 2 + shiver, '#4a2c14');
-			ctx.globalAlpha = 1;
+		under: function (ctx) {
+			dropped.forEach(function (d) {
+				if (!d.art || !d.art.naturalWidth) return;
+				var cell = d.lying ? d.atRest : d.falling[Math.floor(d.t / d.every) % d.falling.length];
+				ctx.globalAlpha = Math.min(1, (d.life - d.lying) / 4);
+				ctx.drawImage(d.art, cell * d.w, 0, d.w, d.h, Math.round(d.x - d.w / 2), Math.round(d.y - d.h / 2), d.w, d.h);
+				ctx.globalAlpha = 1;
+			});
 		}
 	});
 })();

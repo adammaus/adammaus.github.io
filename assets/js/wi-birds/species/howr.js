@@ -2,7 +2,7 @@
  * WI Birds species: House Wren (HOWR).
  *
  * A summer bird that moves into the nest box by the pond (garden scene). Sings its long
- * bubbly song from the box roof (or a branch) with the tail cocked, flicking
+ * bubbly song from the box roof (or a branch, or the brush pile) with the tail cocked, flicking
  * the tail between bursts. Hops on the lawn near the bath pecking for bugs,
  * picks up a twig, carries it up to the roof, wiggles it about, then squeezes
  * in through the hole and vanishes for a while before popping back out.
@@ -124,7 +124,7 @@
 			// just arrived (or done on the lawn): to the box roof or a branch to sing
 			if (HAS_BOX && !api.isTaken('boxRoof') && chance(0.7)) c.push(api.fly('boxRoof'), api.faceTo(pick([-1, 1])));
 			else {
-				var spots = api.freeSpots(function (s) { return s.kind === 'branch' && !s.roof; });
+				var spots = api.freeSpots(function (s) { return (s.kind === 'branch' && !s.roof) || s.kind === 'brush'; });
 				if (!spots.length) { forage(c, api); return; }
 				c.push(api.fly(pick(spots)), api.faceTo(-1));
 			}

@@ -24,7 +24,7 @@
 	var rand = Y.rand, chance = Y.chance, pick = Y.pick;
 
 	var LAWN = [Y.OX + 10, Y.W - 50]; // open grass, clear of the bath
-	var STRUT = ['strut_a', 'strut_b'];
+	var STRUT = ['strut_1', 'strut_2', 'strut_3', 'strut_4'];
 	var BILL = 15; // the bill tip reaches this far ahead of the feet when pecking
 	var def; // the species, once registered
 
@@ -33,7 +33,7 @@
 	}
 
 	function strut(c, api, dx) {
-		return api.walk(dx, 14, STRUT, 0.22);
+		return api.step(dx, 3, STRUT, 0.22);
 	}
 
 	function caw(c, api) {
@@ -113,13 +113,15 @@
 		sheet: 'amcr.png',
 		w: 52, h: 36,
 		frames: ['stand', 'blink', 'scoff', 'strut_a', 'strut_b', 'peck', 'tug', 'caw_a', 'caw_b', 'puff',
-			'up', 'mid', 'down', 'glide', 'land', 'far_up', 'far_down', 'mouse'],
+			'up', 'mid', 'down', 'glide', 'land', 'far_up', 'far_down', 'mouse',
+			'strut_1', 'strut_2', 'strut_3', 'strut_4'],
 		// standing frames are anchored between the feet
 		anchor: {
 			stand: [27, 35], blink: [27, 35], scoff: [27, 35], strut_a: [27, 35], strut_b: [27, 35],
 			peck: [25, 35], tug: [26, 35], caw_a: [27, 35], caw_b: [27, 35], puff: [27, 35],
 			up: [26, 20], mid: [26, 20], down: [26, 20], glide: [26, 20], land: [30, 31],
-			far_up: [26, 18], far_down: [26, 18], mouse: [26, 35]
+			far_up: [26, 18], far_down: [26, 18], mouse: [26, 35],
+			strut_1: [27, 35], strut_2: [27, 35], strut_3: [27, 35], strut_4: [27, 35]
 		},
 		kit: 'flier',
 		fearless: true, // a Cooper's Hawk is no threat to a grown crow

@@ -2,7 +2,7 @@
  * WI Birds critter: a deer mouse (Peromyscus).
  *
  * Out all year, but only at night. Peeks from behind the oak or scurries in
- * from the edge, in short dashes with long nervous pauses, and nibbles the
+ * from the edge (or out of the garden's brush pile), in short dashes with long nervous pauses, and nibbles the
  * seed the birds spilled. Now and then it runs up the feeder pole, meets the
  * baffle, and slides back down. If the owl swoops nearby, it bolts, unless
  * it's the one the owl is after (see ghow.js): then it freezes.
@@ -138,6 +138,7 @@
 		init: function (c) {
 			c.frame = 'run_a';
 			c.landed = false;
+			if (Y.view.scene === 1 && chance(0.5)) WIB.api.fromBrush(c);
 			c.visits = Math.floor(rand(3, 7));
 		},
 		onFlush: function (c, api) { // off the pole first, in a hurry

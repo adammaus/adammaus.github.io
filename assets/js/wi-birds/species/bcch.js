@@ -438,22 +438,10 @@
 		}
 	}
 
-	// A tiny gold crown with a red jewel, on the head of the front-facing frame.
-	function drawCrown(ctx, c) {
-		var x = Math.round(c.x) - 2, y = Math.round(c.y) - 20;
-		ctx.fillStyle = '#f0c42e';
-		ctx.fillRect(x, y, 1, 1);
-		ctx.fillRect(x + 2, y, 1, 1);
-		ctx.fillRect(x + 4, y, 1, 1);
-		ctx.fillRect(x, y + 1, 5, 2);
-		ctx.fillStyle = '#c82828';
-		ctx.fillRect(x + 2, y + 1, 1, 1);
-	}
-
 	// Bathing birds sit in the water; a carried seed shows in the bill.
 	function drawExtra(ctx, c, box, api) {
 		if (c.scold && c.mob) drawDees(ctx, c, c.mob.ev.level);
-		if (c.crown && (c.frame === 'front' || c.frame === 'blink')) drawCrown(ctx, c);
+		if (c.crown && (c.frame === 'front' || c.frame === 'blink')) Y.drawCrown(ctx, Math.round(c.x) - 2, Math.round(c.y) - 20);
 		if (c.frame === 'bathe_dip' || c.frame === 'bathe_flick') {
 			var bx = Y.BATH_X, rim = Y.BATH_RIM;
 			ctx.drawImage(api.scenery, bx - 18, Y.OY + rim + 1, 37, 6, bx - 18, rim + 1, 37, 6);

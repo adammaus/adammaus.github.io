@@ -7,6 +7,10 @@
  * Now and then one hops up to the tray or a branch and flicks its tail,
  * or drops onto the bird bath's rim for a few sips.
  * When they flush, the white outer tail feathers flash.
+ * Slate males mix with browner females and young birds.
+ *
+ * In fall and winter one may go for a coneflower at the end of the garden
+ * bed: up to the seed head, grab, ride it down, and eat it on the ground.
  *
  * Two of them sometimes settle a squabble (events/battle.js): a
  * head-forward threat with the tail fanned, then a flutter-up, breast to
@@ -209,7 +213,7 @@
 					feather = true;
 					api.particle({
 						x: s.cx + 2, y: c.y, vx: -2, vy: 9, leaf: true, w: 2, t: 0,
-						color: '#545c67', floor: Y.GROUND - 1, life: 14
+						color: s.loser.sex === 'brown' ? '#7d6a55' : '#545c67', floor: Y.GROUND - 1, life: 14
 					});
 				}
 				if (!p) {
@@ -268,7 +272,7 @@
 		}
 		if (s.phase !== 'fight') { c.push(api.pose('threat', 0.1)); return; }
 		if (b.role === 'loser') {
-			c.leaving = true;
+			c.leaving = b.fighting = true;
 			c.push(fight(s, 'loser', api), api.call(api.gone));
 			return;
 		}
@@ -282,23 +286,86 @@
 			api.call(function (w) { w.crown = false; b.done = true; }));
 	}
 
-	// The winner's crown: the same tiny gold crown as the chickadees', on the front-facing frames.
-	function drawCrown(ctx, c) {
-		var x = Math.round(c.x) - 2, y = Math.round(c.y) - 21;
-		ctx.fillStyle = '#f0c42e';
-		ctx.fillRect(x, y, 1, 1);
-		ctx.fillRect(x + 2, y, 1, 1);
-		ctx.fillRect(x + 4, y, 1, 1);
-		ctx.fillRect(x, y + 1, 5, 2);
-		ctx.fillStyle = '#c82828';
-		ctx.fillRect(x + 2, y + 1, 1, 1);
+	// ------------------------------------------- the ninja (the event below)
+	// Pulls a tall seed head down to the grass: sizes it up, flutters up to it,
+	// grabs the stem, rides it down, then stands on it and eats. c.ninja =
+	// { up: standing by, held: off the ground with it, released }; Y.stem.bend
+	// is how far down the flower is.
+
+	function flutterTo(x, y, secs) {
+		var sx, sy;
+		return {
+			start: function (c) { sx = c.x; sy = c.y; },
+			run: function (c, t) {
+				var p = Math.min(1, t / secs), e = p * (2 - p);
+				c.x = sx + (x - sx) * e;
+				c.y = sy + (y - sy) * e;
+				c.frame = Math.floor(t / 0.07) % 2 ? 'flutter_down' : 'flutter_up';
+				return p >= 1;
+			}
+		};
 	}
+
+	function ninja(c, api) {
+		var n = c.ninja, stem = Y.stem, tips = stem.tips, ready = tips[0].x - 22;
+		function bend(k, x, y) {
+			return api.call(function (b) { stem.bend = k; b.x = x; b.y = y; });
+		}
+		if (n.released) {
+			c.ninja = null;
+			c.visits = Math.max(c.visits, 1);
+			forage(c, api, c.x);
+			return;
+		}
+		if (!n.up) {
+			n.up = true;
+			c.push(api.fly(null, ready, Y.GROUND), api.faceTo(1), api.pose('perch', 0.4));
+			peckAround(c, api);
+			c.push(api.pose('look_up', rand(0.7, 1.1)), api.pose('perch', 0.3), api.pose('look_up', rand(0.5, 0.9)));
+			return;
+		}
+		if (api.isTaken(stem.spot)) { // a goldfinch is on it: wait
+			c.push(api.pose('perch', rand(0.6, 1)), api.pose('look_up', rand(0.6, 1)));
+			return;
+		}
+		api.claim(c, stem.spot);
+		n.held = true;
+		c.push(api.pose('hop_crouch', 0.18), api.call(function (b) { b.y -= 13; }), // the flutter frames hang from the body
+			flutterTo(tips[0].x - 9, tips[0].y - 4, 0.55),
+			bend(1, tips[1].x, tips[1].y), api.pose('cling_stem', 0.45),
+			bend(2, tips[2].x - 7, tips[2].y - 7), flutterTo(tips[2].x - 9, tips[2].y - 4, 0.4),
+			bend(3, tips[3].x - 6, Y.GROUND), api.pose('perch', 0.3));
+		var rounds = Math.floor(rand(4, 7));
+		for (var i = 0; i < rounds; i++) {
+			var pecks = Math.floor(rand(2, 5));
+			for (var k = 0; k < pecks; k++) c.push(api.pose('foot_peck', 0.15), husks(api), api.pose('foot_peck', 0.1), api.pose('perch', rand(0.1, 0.25)));
+			c.push(api.pose('perch', rand(0.4, 1.1)));
+			if (chance(0.4)) c.push(api.pose('perch_blink', 0.12), api.pose('perch', 0.3));
+		}
+		c.push(api.call(function (b) { api.claim(b, null); n.released = true; }), api.hop(-5), api.faceTo(1), api.pose('look_up', 0.8));
+	}
+
+	function husks(api) {
+		return api.call(function (c) {
+			api.particle({
+				x: c.x + rand(7, 10), y: Y.GROUND - 3, vx: rand(-14, 14), vy: rand(-22, -10),
+				color: pick(['#8a6a44', '#3a281e', '#a68a5c']), floor: Y.GROUND - 1, life: rand(0.4, 0.8)
+			});
+		});
+	}
+
+	// The winner's crown: the same as the chickadees', on the front-facing frames.
 	var CROWNED = { front: 1, blink: 1, look_l: 1, look_r: 1 };
 
 	function decide(c, api) {
 		FEED_X = Y.feedRange(c);
 		if (c.battle) {
 			battle(c, api);
+			return;
+		}
+		if (c.ninja) {
+			c.landed = true;
+			ninja(c, api);
 			return;
 		}
 		if (!c.landed) {
@@ -316,7 +383,7 @@
 
 		var kind = c.spot ? SPOTS[c.spot].kind : null;
 
-		if (kind === 'tray' || kind === 'branch') {
+		if (kind === 'tray' || kind === 'branch' || kind === 'brush') {
 			// up off the ground for a moment
 			if (kind === 'tray') peckAround(c, api);
 			else lookAround(c, api);
@@ -348,7 +415,7 @@
 			if (trays.length) { c.push(api.fly(pick(trays))); return; }
 		}
 		if (r < 0.25) {
-			var branches = api.freeSpots(function (s) { return s.kind === 'branch'; });
+			var branches = api.freeSpots(function (s) { return s.kind === 'branch' || s.kind === 'brush'; });
 			if (branches.length) { c.push(api.fly(pick(branches))); return; }
 		}
 		forage(c, api, c.x);
@@ -359,6 +426,7 @@
 		name: 'Dark-eyed Junco',
 		url: 'https://www.inaturalist.org/taxa/10094-Junco-hyemalis',
 		sheet: 'deju.png',
+		sexes: ['slate', 'brown'], // males; females and young birds
 		w: 32, h: 28, // wide frames for the long tail
 		frames: ['front', 'blink', 'look_l', 'look_r', 'puff', 'perch', 'peck', 'hop_crouch', 'hop_air',
 			'scratch', 'tail_flash', 'up', 'down', 'glide', 'flush',
@@ -367,7 +435,9 @@
 			'hover_qfront_up', 'hover_qfront_down', 'hover_qback_up', 'hover_qback_down',
 			// at the water: the peck, tipped further forward
 			'drink',
-			'tuck', 'perch_blink'],
+			'tuck', 'perch_blink',
+			// pulling a seed head down
+			'look_up', 'cling_stem', 'foot_peck'],
 		anchor: {
 			front: [16, 28], blink: [16, 28], look_l: [16, 28], look_r: [16, 28], puff: [16, 28],
 			perch: [16, 28], peck: [16, 28], drink: [20, 28], hop_crouch: [16, 28], hop_air: [16, 25], tail_flash: [16, 28],
@@ -375,7 +445,8 @@
 			threat: [18, 28], flutter_up: [18, 15], flutter_down: [18, 15], // airborne: anchored at the body
 			hover_front_up: [16, 15], hover_front_down: [16, 15], hover_back_up: [16, 15], hover_back_down: [16, 15],
 			hover_qfront_up: [17, 15], hover_qfront_down: [17, 15], hover_qback_up: [17, 15], hover_qback_down: [17, 15],
-			tuck: [16, 26], perch_blink: [16, 28]
+			tuck: [16, 26], perch_blink: [16, 28],
+			look_up: [16, 28], cling_stem: [22, 11], foot_peck: [16, 28]
 		},
 		kit: 'flier',
 		flight: {
@@ -395,13 +466,53 @@
 		},
 		onFlush: function (c, api) { c.push(api.pose('flush', 0.12)); },
 		decide: decide,
-		drawExtra: function (ctx, c) { if (c.crown && CROWNED[c.frame]) drawCrown(ctx, c); },
+		drawExtra: function (ctx, c) { if (c.crown && CROWNED[c.frame]) Y.drawCrown(ctx, Math.round(c.x) - 2, Math.round(c.y) - 21); },
 		still: function (api, make) {
 			var a = make();
+			api.setSex(a, 'slate');
 			a.x = Y.OX + 110; a.y = Y.GROUND; a.frame = 'perch'; a.face = 1;
 			var b = make();
+			api.setSex(b, 'brown');
 			b.x = Y.OX + 140; b.y = Y.GROUND; b.frame = 'front'; b.face = -1;
 			return [a, b];
+		}
+	});
+
+	WIB.addEvent({
+		name: 'Junco pulls down a flower',
+		critter: 'deju',
+		scene: 1,
+		when: { seasons: ['fall', 'winter'], times: ['dawn', 'day', 'dusk'] },
+		every: [900, 2400],
+		start: function (api) {
+			var def = api.species('deju'), s = { t: 0, back: 0 };
+			if (!def) return s;
+			function free(c) { return c.def === def && !c.gone && !c.leaving && !c.battle && !c.ninja; }
+			// one already in the garden, else a new one, else whoever can come
+			var here = api.critters().filter(free);
+			var c = here.filter(function (b) { return Y.sceneOf(b.x) === 1; })[0];
+			if (!c && api.countOf(def) < api.maxOf(def)) c = api.spawn(def);
+			c = c || here[0];
+			if (!c) return s;
+			c.clear();
+			c.ninja = {};
+			s.bird = c;
+			return s;
+		},
+		update: function (s, dt, api) {
+			var c = s.bird, n = c && c.ninja;
+			s.t += dt;
+			if (n && !c.gone && !c.leaving && !n.released) {
+				if (n.held || s.t < 30) return false;
+				c.clear(); // the flower never came free
+				n.released = true;
+			}
+			if (c && c.leaving) c.ninja = null; // something scared it
+			// let go: the stem springs back up and wobbles
+			if (!s.back && !Y.stem.bend) return true;
+			s.back += dt;
+			Y.stem.bend = [2, 1, 0, 0, 1, 0, 0, 1][Math.floor(s.back / 0.08)] || 0;
+			return s.back > 0.7;
 		}
 	});
 })();

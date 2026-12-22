@@ -54,7 +54,8 @@
 	var rand = Y.rand, chance = Y.chance, pick = Y.pick;
 
 	var STORAGE_KEY = 'birdfeeder';
-	var MAX_CRITTERS = 10; // no more arrive on their own past this
+	var MAX_CRITTERS = 5; // no more arrive on their own past this
+	var ARRIVALS = [25, 75]; // seconds between them
 	var MOST_CRITTERS = 15; // the limit with Call one in and scenes, and per scene in the still picture
 	var DEFAULT_MAX = 3; // per species, unless its when.max says otherwise
 
@@ -396,7 +397,7 @@
 	}
 
 	function spawn(def) {
-		if (present() >= MOST_CRITTERS) {
+		if (packed()) {
 			// a scene needs the room: whoever has been here longest flies off
 			var oldest = critters.filter(function (c) {
 				return !c.gone && !c.leaving && !c.mob && !c.battle && !c.def.fearless && c.def !== def;
@@ -412,9 +413,15 @@
 		return def.when.max || DEFAULT_MAX;
 	}
 
+	// true when no more should turn up by themselves (a flock passes how many
+	// places to leave for others)
+	function crowded(spare) {
+		return present() >= MAX_CRITTERS - (spare || 0);
+	}
+
 	// true when the yard has all the critters it can hold
-	function full() {
-		return present() >= MAX_CRITTERS;
+	function packed() {
+		return present() >= MOST_CRITTERS;
 	}
 
 	function countOf(def) {
@@ -428,10 +435,11 @@
 	}
 
 	// Pick who shows up next, weighted, among critters that belong in this
-	// season and time of day and aren't already here in full force.
-	function pickArrival() {
+	// season and time of day and aren't already here in full force. A least
+	// weight leaves out the rarer ones.
+	function pickArrival(least) {
 		var options = Object.keys(species).map(function (k) { return species[k]; }).filter(function (def) {
-			return loaded(def) && inSeason(def) && countOf(def) < maxOf(def);
+			return loaded(def) && inSeason(def) && countOf(def) < maxOf(def) && arrivalWeight(def) >= (least || 0);
 		});
 		if (!options.length || critters.length >= MAX_CRITTERS) return null;
 		var total = options.reduce(function (s, d) { return s + arrivalWeight(d); }, 0);
@@ -452,7 +460,7 @@
 		flush: flush, scare: scare, spawn: spawn,
 		setSex: function (c, sex) { c.row = Math.max(0, c.def.sexes.indexOf(sex)); c.sex = c.def.sexes[c.row]; },
 		// nobody new shows up for a while (events still spawn their own cast)
-		calm: function (secs) { calmFor = Math.max(calmFor, secs); }, full: full, countOf: countOf, maxOf: maxOf,
+		calm: function (secs) { calmFor = Math.max(calmFor, secs); }, full: crowded, packed: packed, countOf: countOf, maxOf: maxOf,
 		particle: function (p) { particles.push(p); },
 		critters: function () { return critters; },
 		species: function (code) { return species[code] && loaded(species[code]) ? species[code] : null; },
@@ -518,11 +526,54 @@
 	var drawnKey = '';
 	function sceneryKey() { return Y.season() + Y.foliage() + Y.timeOfDay() + Y.specialDay() + Y.lateSummer(); }
 	function rebuildScenery() {
+		fade = null;
 		drawnKey = sceneryKey();
 		Y.drawScenery(scenery.getContext('2d'));
 		particles = particles.filter(function (p) { return !p.leaf; });
 		ambience.forEach(function (a) { if (a.reset) a.reset(); });
 		updateViewButtons();
+	}
+
+	// When the clock moves the yard on, the new light comes in over a few
+	// minutes. The season and time buttons switch at once.
+	var FADE = 180; // seconds
+	var fade = null;
+	function startFade() {
+		function copyOf(cv) {
+			var c = document.createElement('canvas');
+			c.width = cv.width;
+			c.height = cv.height;
+			c.getContext('2d').drawImage(cv, 0, 0);
+			return c;
+		}
+		var before = [scenery, Y.layers.oak, Y.layers.bed].map(copyOf);
+		rebuildScenery();
+		// the three canvases in use become the blend
+		fade = { t: 0, drawn: 0, parts: [scenery, Y.layers.oak, Y.layers.bed].map(function (cv, i) {
+			return { on: cv, before: before[i], after: copyOf(cv) };
+		}) };
+		blend(0);
+	}
+	function blend(k) {
+		fade.parts.forEach(function (p) {
+			var c = p.on.getContext('2d');
+			c.save();
+			c.globalCompositeOperation = 'copy';
+			c.globalAlpha = 1 - k;
+			c.drawImage(p.before, 0, 0);
+			c.globalCompositeOperation = 'lighter'; // the two shares add up
+			c.globalAlpha = k;
+			c.drawImage(p.after, 0, 0);
+			c.restore();
+		});
+	}
+	function fadeOn(dt) {
+		if (!fade) return;
+		fade.t += dt;
+		if (fade.t < FADE && fade.t - fade.drawn < 1) return; // once a second will do
+		fade.drawn = fade.t;
+		blend(Math.min(1, fade.t / FADE));
+		if (fade.t >= FADE) fade = null;
 	}
 
 	function frameBox(c) {
@@ -613,22 +664,30 @@
 	var running = false;
 	var last = 0;
 	var nextArrival = 1.5;
-	var sinceClock = 0;
+	var sinceClock = 0, clockAt = Date.now();
 	var speed = 1; // the Speed button can fast-forward
 
 	function update(dt) {
 		sinceClock += dt;
 		if (sinceClock > 30) {
 			sinceClock = 0;
-			if (sceneryKey() !== drawnKey) rebuildScenery();
+			// after a long sleep (a hidden tab, scrolled away) just catch up
+			var slept = Date.now() - clockAt > 90000;
+			clockAt = Date.now();
+			if (sceneryKey() !== drawnKey) {
+				if (slept) rebuildScenery();
+				else startFade();
+			}
 		}
+		fadeOn(dt);
 
 		calmFor = Math.max(0, calmFor - dt);
 		nextArrival -= dt;
+		if (present() < 2) nextArrival = Math.min(nextArrival, 12); // don't leave the yard empty for long
 		if (nextArrival <= 0 && !calmFor) {
 			var def = pickArrival();
 			if (def) spawn(def);
-			nextArrival = rand(10, 40);
+			nextArrival = rand(ARRIVALS[0], ARRIVALS[1]);
 		}
 
 		events.forEach(function (ev) {
@@ -734,10 +793,54 @@
 		}
 		var dt = Math.min(0.1, (now - last) / 1000 || 0);
 		last = now;
+		wander(dt);
 		// big jumps are split up so fast-forward doesn't skip past landings
 		for (var left = dt * speed; left > 0; left -= 0.05) update(Math.min(0.05, left));
 		draw();
 		requestAnimationFrame(step);
+	}
+
+	// Left alone, the yard now and then drifts over to its other scene.
+	var IDLE = 120, WANDER = [240, 360]; // seconds
+	var wanderIn = IDLE, mouseAt = '';
+	['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchmove'].forEach(function (type) {
+		window.addEventListener(type, function (e) {
+			if (type === 'pointermove') { // browsers also send these when the page moves under a resting mouse
+				var at = e.screenX + ',' + e.screenY;
+				if (at === mouseAt) return;
+				mouseAt = at;
+			}
+			wanderIn = IDLE;
+		}, { passive: true });
+	});
+	function wander(dt) {
+		wanderIn -= dt;
+		if (wanderIn > 0 || activeEvents.length || (WIB.list && !full && WIB.list.cardOpen())) return;
+		wanderIn = rand(WANDER[0], WANDER[1]);
+		setScene((Y.view.scene + 1) % Y.SCENES.length, 2000);
+	}
+
+	// The page opens on a yard with a few critters already going about their
+	// day: run the first minute or so before anyone is looking.
+	var livedIn = false;
+	function settleIn() {
+		livedIn = true;
+		var want = Math.round(rand(2, 3)), wait = 0;
+		function settled() {
+			return critters.filter(function (c) { return !c.leaving && !c.hidden && c.x > Y.camera() + 10 && c.x < Y.camera() + W - 10; }).length;
+		}
+		for (var t = 0; t < 120 && !(t > 25 && settled() >= want); t += 0.05) {
+			wait -= 0.05;
+			if (wait <= 0 && present() < want + 1) {
+				var def = pickArrival(0.5);
+				if (def) spawn(def);
+				wait = 8;
+			}
+			critters.forEach(function (c) { c.update(0.05); });
+			critters = critters.filter(function (c) { return !c.gone; });
+		}
+		particles = [];
+		nextArrival = rand(ARRIVALS[0], ARRIVALS[1]);
 	}
 
 	function stillLife() {
@@ -907,6 +1010,7 @@
 		updateHint();
 		updateList();
 		if (reducedMotion.matches) { stop(); stillLife(); return; }
+		if (!livedIn && ready()) settleIn();
 		if (playing()) start(); else { stop(); draw(); }
 	}
 
@@ -942,7 +1046,7 @@
 	function setView(seasonName, timeName) {
 		Y.view.season = seasonName;
 		Y.view.time = timeName;
-		if (!critters.length) nextArrival = Math.min(nextArrival, 1);
+		nextArrival = Math.min(nextArrival, critters.length ? 5 : 1); // someone to see soon
 		rebuildScenery();
 		if (reducedMotion.matches) stillLife();
 		else if (!running) draw();
@@ -965,8 +1069,8 @@
 		}
 		updateViewButtons();
 	}
-	// slide the camera over (about 300 ms, eased), or jump with reduced motion
-	function setScene(n) {
+	// slide the camera over (eased, 300 ms unless told), or jump with reduced motion
+	function setScene(n, ms) {
 		n = Math.max(0, Math.min(Y.SCENES.length - 1, n));
 		Y.view.scene = n;
 		var to = n * W, from = Y.view.camera;
@@ -980,7 +1084,7 @@
 		var t0 = performance.now(), me = slide = {};
 		(function tick(now) {
 			if (slide !== me) return;
-			var k = Math.min(1, (now - t0) / 300);
+			var k = Math.min(1, (now - t0) / (ms || 300));
 			var e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
 			Y.view.camera = Math.round(from + (to - from) * e);
 			if (!running) draw();
@@ -1067,7 +1171,7 @@
 		species: species, events: events, reducedMotion: reducedMotion,
 		loaded: loaded, fits: fits, inSeason: inSeason, weight: arrivalWeight, countOf: countOf, maxOf: maxOf,
 		sceneryKey: sceneryKey, frameBox: frameBox, setScene: setScene, setView: setView,
-		packed: function () { return present() >= MOST_CRITTERS; },
+		packed: packed,
 		hovered: function () { return hovered && hovered.def; },
 		redraw: function () { if (!running) draw(); },
 		callIn: function (def) {
@@ -1077,6 +1181,7 @@
 		play: function (ev) {
 			if (ev.scene != null && ev.scene !== Y.view.scene) setScene(ev.scene);
 			goWhen(ev.when);
+			if (fade) rebuildScenery(); // a shooting star wants its dark sky now
 			if (!activeEvents.some(function (a) { return a.def === ev; })) startEvent(ev);
 		},
 		goWhen: goWhen

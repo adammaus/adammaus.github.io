@@ -124,10 +124,11 @@
 		api.leave(c);
 	}
 
-	// Juncos travel in little flocks: whoever arrives first may bring friends.
+	// Juncos travel in little flocks: whoever arrives first may bring friends,
+	// short of filling the yard.
 	function bringFriends(c, api) {
 		var friends = Math.floor(rand(1, 5));
-		for (var i = 0; i < friends && api.countOf(c.def) < api.maxOf(c.def) && !api.full(); i++) {
+		for (var i = 0; i < friends && api.countOf(c.def) < api.maxOf(c.def) && !api.full(2); i++) {
 			var f = api.spawn(c.def);
 			f.groundX = c.groundX + pick([-1, 1]) * rand(10, 24);
 			f.x = c.x - rand(8, 30);

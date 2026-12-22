@@ -11,7 +11,8 @@
  * in the yard, and pointing at a tile puts an arrow over the critter.
  *
  * engine.js calls WIBirds.list.update() when the season, time or pictures
- * change, and WIBirds.list.show(def) when a critter is clicked.
+ * change, and WIBirds.list.show(def) when a critter is clicked. While a card
+ * is open (WIBirds.list.cardOpen()) the yard doesn't wander off by itself.
  */
 (function () {
 	'use strict';
@@ -320,6 +321,7 @@
 			var key = E.sceneryKey() + still.matches + !!(Y.art && Y.art.garden && Y.art.garden.complete);
 			if (key !== drawnKey) { drawnKey = key; render(); }
 		},
+		cardOpen: function () { return !!open; },
 		show: function (def) {
 			tab = E.inSeason(def) ? 'here' : 'away'; // a night visitor may still be on its way out at dawn
 			open = def.code;

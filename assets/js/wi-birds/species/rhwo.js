@@ -199,7 +199,7 @@
 			speed: 110,
 			landFrame: function (kind) { return kind === 'branch' || kind === 'tray' ? 'perch' : 'cling'; }
 		},
-		when: { times: ['dawn', 'day', 'dusk'], weight: 0.3, max: 1 },
+		when: { times: ['dawn', 'day', 'dusk'], weight: 0.3, max: 3 },
 		init: function (c) {
 			c.frame = 'up';
 			c.busy = false;

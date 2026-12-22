@@ -215,7 +215,7 @@
 		name: 'Fox Sparrow',
 		url: 'https://www.inaturalist.org/taxa/9156-Passerella-iliaca',
 		frames: ['front', 'blink', 'puff', 'perch', 'perch_blink', 'peck', 'kick_a', 'kick_b', 'hop_crouch', 'hop_air', 'up', 'down', 'glide', 'tuck'],
-		when: { seasons: ['spring', 'fall'], times: DAYLIGHT, weight: 0.6, max: 2 },
+		when: { seasons: ['spring', 'fall'], times: DAYLIGHT, weight: 0.6, max: 3 },
 		kicks: true, joins: ['deju', 'wtsp', 'wcsp'], flock: 1, stillX: Y.W + 165
 	});
 

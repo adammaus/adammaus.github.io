@@ -120,7 +120,7 @@
 			speed: 105,
 			landFrame: function (kind) { return kind === 'trunk' ? 'cling' : 'perch'; }
 		},
-		when: { seasons: ['spring', 'summer', 'fall'], times: ['dawn', 'day', 'dusk'], weight: 0.5, max: 2 },
+		when: { seasons: ['spring', 'summer', 'fall'], times: ['dawn', 'day', 'dusk'], weight: 0.5, max: 3 },
 		init: function (c) {
 			c.frame = 'up';
 			c.visits = Math.floor(rand(4, 8));

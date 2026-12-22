@@ -146,7 +146,7 @@
 			speed: 110,
 			landFrame: function (kind) { return kind === 'branch' ? 'perch' : 'cling'; }
 		},
-		when: { seasons: ['spring', 'fall'], times: ['dawn', 'day', 'dusk'], weight: 0.4, max: 1 },
+		when: { seasons: ['spring', 'fall'], times: ['dawn', 'day', 'dusk'], weight: 0.4, max: 3 },
 		init: function (c) {
 			c.frame = 'up';
 			c.landed = false;

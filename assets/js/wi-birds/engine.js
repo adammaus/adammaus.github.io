@@ -16,6 +16,8 @@
  *     // or w and h instead of size for frames wider than tall (long tails)
  *     sexes: ['m', 'f'],   // optional: one atlas row per sex, same frames;
  *                          // each critter gets c.sex and draws from its row
+ *     closeup: 'x.png',    // optional: its picture in the list, when the yard one is tiny
+ *     note: '...',         // optional: added to its name when hovered or tapped
  *     kit: 'flier' | 'walker' | 'climber',      // how it arrives and leaves
  *     bird: false,         // optional: not a bird, so no banding code in the list
  *     when: { seasons: [...], times: [...], weight: 1, max: 3 }, // max at once, default 3
@@ -473,6 +475,13 @@
 	var spriteBase = canvas.getAttribute('data-sprites') || '';
 	// changes with every site build, so browsers fetch fresh sprite sheets
 	var spriteVersion = canvas.getAttribute('data-version') ? '?v=' + canvas.getAttribute('data-version') : '';
+	// a picture from the sprites folder; then() runs once it has loaded
+	WIB.art = function (file, then) {
+		var img = new Image();
+		if (then) img.onload = then;
+		img.src = spriteBase + file + spriteVersion;
+		return img;
+	};
 	var ctx = canvas.getContext('2d');
 	var scenery = document.createElement('canvas');
 	scenery.width = Y.WW; // the whole world; the camera picks the window
@@ -803,6 +812,8 @@
 		return best;
 	}
 
+	function tipText(def) { return def.name + (def.note ? ' \u00b7 ' + def.note : ''); }
+
 	var hovered = null;
 	var lastPointer = 'mouse';
 	var tipTimer = 0;
@@ -830,7 +841,7 @@
 		if (lastPointer === 'touch' || lastPointer === 'pen') return; // taps are handled on click
 		var c = critterAt(e.clientX, e.clientY);
 		if (c) {
-			tip.textContent = c.def.name;
+			tip.textContent = tipText(c.def);
 			tip.style.left = e.clientX + 14 + 'px';
 			tip.style.top = e.clientY - 28 + 'px';
 			tip.hidden = false;
@@ -868,7 +879,7 @@
 		}
 		hovered = c;
 		if (!c) { tip.hidden = true; return; }
-		tip.textContent = c.def.name;
+		tip.textContent = tipText(c.def);
 		tip.style.left = Math.max(4, Math.min(window.innerWidth - 180, e.clientX - 60)) + 'px';
 		tip.style.top = e.clientY - 40 + 'px';
 		tip.hidden = false;
@@ -1137,6 +1148,15 @@
 		return c;
 	}
 
+	function closeup(def) {
+		var img = WIB.art(def.closeup, function () {
+			var k = Math.min(2, 40 / img.naturalHeight, 56 / img.naturalWidth);
+			img.style.width = Math.round(img.naturalWidth * k) + 'px';
+		});
+		img.alt = '';
+		return img;
+	}
+
 	function sceneButton(ev) {
 		return whoButton('birdfeeder-scene', ev.name, null, function () {
 			if (ev.scene != null && ev.scene !== Y.view.scene) setScene(ev.scene);
@@ -1175,7 +1195,7 @@
 		function critterRow(def) {
 			var row = el('div', 'birdfeeder-critter');
 			var pic = el('div', 'birdfeeder-thumb');
-			pic.appendChild(el('div', 'birdfeeder-pic')).appendChild(thumb(def));
+			pic.appendChild(el('div', 'birdfeeder-pic')).appendChild(def.closeup ? closeup(def) : thumb(def));
 			if (def.bird !== false) pic.appendChild(el('span', 'birdfeeder-code', def.code.toUpperCase()));
 			row.appendChild(pic);
 
@@ -1185,7 +1205,7 @@
 			link.target = '_blank';
 			link.rel = 'noopener';
 			about.appendChild(link);
-			about.appendChild(el('span', 'birdfeeder-when', whenText(def.when) + ' \u00b7 up to ' + maxOf(def)));
+			about.appendChild(el('span', 'birdfeeder-when', whenText(def.when) + ' \u00b7 up to ' + maxOf(def) + (def.note ? ' \u00b7 ' + def.note : '')));
 			var scenes = events.filter(function (ev) { return ev.critter === def.code; });
 			if (scenes.length) {
 				var box = el('div', 'birdfeeder-scenes');
@@ -1284,6 +1304,13 @@
 
 	function boot() {
 		rebuildScenery();
+		// the garden's drawn plants go in as soon as their picture is here
+		Y.art.garden = WIB.art('garden.png', function () {
+			whoKey = '';
+			rebuildScenery();
+			renderWho();
+			if (!running) draw();
+		});
 		updateSceneControls();
 		draw(); // show the yard right away; birds join once their sprites load
 		listen(noHover, apply);

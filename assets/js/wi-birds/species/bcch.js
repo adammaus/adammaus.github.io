@@ -208,6 +208,36 @@
 		});
 	}
 
+	// An inchworm (cater.js): snatched off the limb or its silk thread, carried
+	// to a perch, whacked a few times and swallowed.
+	function goWorm(c, api) {
+		var worms = api.critters().filter(function (o) {
+			return o.def.code === 'cater' && !o.gone && !o.prey && !o.leaving && o.exposed;
+		});
+		var perches = api.freeSpots(function (s) { return s.kind === 'branch'; });
+		if (!worms.length || !perches.length || !(c.wantWorm || chance(0.5))) return false;
+		c.wantWorm = false;
+		var w = worms[0], dir = c.x < w.x ? 1 : -1, from = c.x < w.x;
+		var bite = w.dangling ? { x: w.x - dir * 9, y: w.y + 14 } : { x: w.x - dir * 12, y: w.y + 5 };
+		w.prey = true;
+		w.frozen = 12; // stays put; goes about its day if the bird never comes
+		c.push(api.fly(null, bite.x, bite.y, Object.assign({}, c.def.flight, { landFrame: function () { return w.dangling ? 'up' : 'peck'; } })),
+			api.faceTo(from ? 1 : -1), api.call(function (b) {
+				b.gotWorm = !w.gone;
+				if (b.gotWorm) api.gone(w);
+			}), api.call(function (b) {
+				if (!b.gotWorm) { b.push(api.fly(perches[0])); return; }
+				if (!w.dangling) b.push(api.pose('grab', 0.3));
+				b.push(api.fly(pick(perches), 0, 0, {
+					frames: ['carry_fly', 'carry_fly_down'], tucked: 'carry_tuck', undulate: c.def.flight.undulate,
+					landFrame: function () { return 'carry_perch'; }
+				}), api.pose('carry_perch', rand(0.6, 1.2)));
+				for (var i = 0; i < 5; i++) b.push(api.pose('carry_perch_b', 0.14), api.pose('carry_perch', rand(0.15, 0.3)));
+				b.push(api.pose('front_bow', 0.12), api.pose('perch', 0.4), api.pose('perch_blink', 0.12), api.pose('perch', 0.4));
+			}));
+		return true;
+	}
+
 	function goBranch(c, api) {
 		var spots = api.freeSpots(function (s) { return s.kind === 'branch'; });
 		if (!spots.length) return false;
@@ -326,6 +356,7 @@
 
 		if (!kind) {
 			// just arrived from off-screen
+			if (goWorm(c, api)) return;
 			if (goGarden(c, api, 0.12)) return;
 			if (!goFeed(c, api) && !goBranch(c, api)) api.leave(c);
 			return;
@@ -359,6 +390,7 @@
 
 		if (kind === 'branch') {
 			c.face = -1; // face the feeder
+			if (!c.seed && goWorm(c, api)) return;
 			if (!c.seed && c.lookedFrom !== c.spot) {
 				// new perch, nothing to eat: have a look around first
 				c.lookedFrom = c.spot;
@@ -446,15 +478,17 @@
 		name: 'Black-capped Chickadee',
 		url: 'https://www.inaturalist.org/taxa/144815-Poecile-atricapillus',
 		sheet: 'bcch.png',
-		// 24 wide: side views have room for the long tail on the left
-		w: 28, h: 28,
+		// side views have room for the long tail on the left
+		w: 32, h: 28, // and 4 on the right for an inchworm in the bill
 		// frames in the sprite sheet, left to right
 		frames: ['front', 'blink', 'look_l', 'look_r', 'puff', 'perch', 'hop_crouch', 'hop_air',
 			'peck', 'hammer', 'hang', 'cling', 'cling_peck', 'cling_seed', 'glide', 'up', 'down',
 			'hang_peck', 'sip', 'bathe_dip', 'bathe_flick', 'dip',
 			// a seed held in the feet and pecked open (the seed is drawn in)
 			'foot_hold', 'foot_peck', 'front_hold', 'front_bow', 'front_peck',
-			'tuck', 'perch_blink'],
+			'tuck', 'perch_blink',
+			// with an inchworm in the bill
+			'grab', 'carry_perch', 'carry_perch_b', 'carry_fly', 'carry_fly_down', 'carry_tuck'],
 		// where each frame touches its perch, in sprite pixels
 		anchor: {
 			front: [14, 28], blink: [14, 28], look_l: [14, 28], look_r: [14, 28], puff: [14, 28],
@@ -466,7 +500,9 @@
 			cling: [22, 11], cling_peck: [22, 11], cling_seed: [22, 12],
 			foot_hold: [17, 28], foot_peck: [17, 28], // same anchor: only the head bobs
 			front_hold: [14, 28], front_bow: [14, 28], front_peck: [14, 28],
-			tuck: [17, 26], perch_blink: [17, 28]
+			tuck: [17, 26], perch_blink: [17, 28],
+			grab: [15, 28], carry_perch: [17, 28], carry_perch_b: [17, 28],
+			carry_fly: [16, 27], carry_fly_down: [16, 27], carry_tuck: [17, 26]
 		},
 		kit: 'flier',
 		flight: {

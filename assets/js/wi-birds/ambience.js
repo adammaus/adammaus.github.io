@@ -91,7 +91,7 @@
 			prints.forEach(function (p) { p.life -= age; });
 			prints = prints.filter(function (p) { return p.life > 0; });
 			api.critters().forEach(function (c) {
-				if (c.hidden || c.y !== GROUND) { c.printX = null; return; }
+				if (c.def.ownTracks || c.hidden || c.y !== GROUND) { c.printX = null; return; }
 				if (c.hopY) { c.hopped = true; return; }
 				var both = c.hopped || c.printX == null; // landed: two feet side by side
 				if (!both && Math.abs(c.x - c.printX) < 4) return;

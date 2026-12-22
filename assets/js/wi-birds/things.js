@@ -91,6 +91,15 @@
 				Y.draw.plant(R, { x: 14, kind: 'gold', h: 34, lean: 1, gallY: 155 }, s, winter);
 			}));
 		}
+		[['Butterfly Milkweed', '47912-Asclepias-tuberosa', 0, 'Garden, a milkweed for the monarchs'],
+			['Wild Bergamot', '85320-Monarda-fistulosa', 1, dry ? 'Garden, gone to seed for the finches' : 'Garden, also called bee balm'],
+			['Prairie Blazing Star', '48691-Liatris-pycnostachya', 2, dry ? 'Garden, gone to seed for the finches' : 'Garden'],
+			['Cup Plant', '81599-Silphium-perfoliatum', 3, 'Garden, its leaves hold rain water'],
+			['New England Aster', '117443-Symphyotrichum-novae-angliae', 4, s === 'fall' ? 'Garden, the last nectar of the year' : 'Garden, blooms in fall']
+		].forEach(function (p) {
+			// the top of the plant in bloom, the whole of it in spring
+			add(p[0], p[1], p[3], picture(30, 32, 40 / 32, 0, s === 'spring' ? 18 : [16, 9, 6, 0, 11][p[2]], function (R, ctx) { Y.draw.native(ctx, p[2], s, 15, 50); }));
+		});
 		add('Cardinal Flower', '48038-Lobelia-cardinalis', s === 'summer' ? 'Garden, the hummingbird\u2019s favorite' : 'Garden', picture(14, 20, 2, 7, 154, function (R) {
 			Y.draw.cardinal(R, 14, s, winter);
 		}));

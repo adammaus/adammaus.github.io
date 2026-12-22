@@ -133,8 +133,12 @@
 		});
 	}
 
-	// The little gold crown a squabble's winner wears, its corner at x, y.
+	// The little gold crown a squabble's winner wears, its corner at x, y. The
+	// dark outline keeps it from getting lost against yellow leaves or a dawn sky.
 	function drawCrown(ctx, x, y) {
+		ctx.fillStyle = '#4a2c10';
+		ctx.fillRect(x - 1, y, 7, 3);
+		[0, 2, 4].forEach(function (i) { ctx.fillRect(x + i, y - 1, 1, 1); });
 		ctx.fillStyle = '#f0c42e';
 		ctx.fillRect(x, y, 1, 1);
 		ctx.fillRect(x + 2, y, 1, 1);

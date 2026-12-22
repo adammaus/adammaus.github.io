@@ -11,7 +11,7 @@
  * a moment. A third junco stops feeding to watch.
  *
  * American Robins fight over a patch of lawn in the nesting season: they
- * face off, leap at each other feet first, and one ends up on top.
+ * face off and leap at each other feet first until one gives up and flies off.
  *
  * Nobody new drops in while a fight runs; the birds already here carry on.
  * This file only directs the scene. What the birds do in it lives in

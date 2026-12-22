@@ -9,8 +9,8 @@
  * hop, belly down, wings flicking water everywhere.
  *
  * In the nesting season two may fight over the lawn (events/battle.js): face
- * off, leap at each other feet first, and one gets on top of the other. The
- * loser flies off; the winner wears the little crown for a moment.
+ * off, leap at each other feet first, and leap again. The
+ * loser gives up and flies off; the winner wears the little crown for a moment.
  */
 (function () {
 	'use strict';
@@ -107,13 +107,12 @@
 	// The event gives each bird c.battle = { ev, role: 'winner' | 'loser', x, face }
 	// and runs the clock (ev.t). Both follow one script by time since the first leap.
 
-	var LEAP = 0.9, AGAIN = 1.5, PIN = 2.7, FREE = 4.4, OUT = 1.7; // seconds
+	var LEAP = 0.9, AGAIN = 1.5, RISE = 0.6, DROP = 0.7, OUT = 1.7; // seconds
 
 	function ease(p) { p = Math.max(0, Math.min(1, p)); return p * p * (3 - 2 * p); }
 	function lerp(a, b, p) { return a + (b - a) * p; }
 
-	// Where a fighter is T seconds in, or null once its part is over. lift
-	// raises it off the ground it stands on.
+	// Where a fighter is T seconds in, or null once its part is over.
 	function fightPose(s, win, T) {
 		var G = Y.GROUND, cx = s.cx, side = win ? -1 : 1, home = cx + (win ? -19 : 17);
 		var tick = Math.floor(T / 0.1), leap = (tick % 2 === 0) === win ? 'leap_up' : 'leap_down'; // wings out of step
@@ -123,25 +122,22 @@
 			return { x: lerp(home, cx + side * 13, h), y: G - 9 - (win ? 16 : 21) * h, face: -side, frame: leap };
 		}
 		if (T < AGAIN) return { x: home, y: G, face: -side, frame: (tick % 4 < 2) === win ? 'threat' : 'threat_tall' };
-		if (T < PIN) {
-			// again, higher, and the winner comes down on top
-			var p = (T - AGAIN) / (PIN - AGAIN), up = Math.sin(Math.PI * p), end = ease((p - 0.5) * 2);
-			return {
-				x: lerp(lerp(home, cx + side * 13, Math.min(1, up * 1.4)), cx + (win ? -4 : -2), end),
-				y: G - 9 - 28 * up - (win ? 9 * end : 0), face: -side, frame: leap
-			};
+		// again, and higher
+		var top = G - 37, t = T - AGAIN;
+		if (t < RISE) {
+			var up = ease(t / RISE);
+			return { x: lerp(home, cx + side * 13, up), y: lerp(G - 9, top, up), face: -side, frame: leap };
 		}
-		if (T < FREE) {
-			// (the winner's y is a hair lower, so that it's drawn in front)
-			return win ? { x: cx - 4, y: G + 0.4, lift: 9 + (tick % 5 ? 0 : 1), face: 1, frame: 'pin_top' }
-				: { x: cx - 2 + (tick % 7 === 0 ? 1 : 0), y: G, face: 1, frame: 'pin_under' };
+		t -= RISE;
+		if (win) {
+			// the other one gives up: back down to the grass
+			var d = t / DROP;
+			return d < 1 ? { x: lerp(cx - 13, s.landX, d), y: lerp(top, G - 9, d * d), face: 1, frame: leap } : null;
 		}
-		var t = T - FREE;
-		if (win) return t < 0.3 ? { x: cx - 4, y: G - 9, lift: 9 * (1 - t / 0.3), face: 1, frame: 'leap_down' } : null;
-		// wriggles out and away to the right, over the feeder
+		// turns and flies off to the right, over the feeder
 		var r = t / OUT;
 		return r < 1 ? {
-			x: lerp(cx - 2, Y.W + 30, Math.pow(r, 1.4)), y: lerp(G, G - 150, 1 - (1 - r) * (1 - r)),
+			x: lerp(cx + 13, Y.W + 30, Math.pow(r, 1.4)), y: lerp(top + 9, G - 150, 1 - (1 - r) * (1 - r)),
 			face: 1, frame: Math.floor(t / 0.07) % 2 ? 'down' : 'up'
 		} : null;
 	}
@@ -150,14 +146,12 @@
 		return {
 			run: function (c) {
 				var p = fightPose(s, win, s.t - s.fightAt);
-				c.hopY = 0;
 				if (!p) {
 					c.y = Y.GROUND;
 					c.frame = 'stand';
 					return true;
 				}
 				c.x = p.x; c.y = p.y; c.face = p.face; c.frame = p.frame;
-				c.hopY = -(p.lift || 0);
 				return false;
 			}
 		};
@@ -233,7 +227,7 @@
 	}
 
 	function drawExtra(ctx, c, box, api) {
-		if (c.crown && (c.frame === 'front' || c.frame === 'blink')) Y.drawCrown(ctx, Math.round(c.x) - 2, Math.round(c.y) - 27);
+		if (c.crown && (c.frame === 'front' || c.frame === 'blink')) Y.drawCrown(ctx, Math.round(c.x) - 2, Math.round(c.y) - 26);
 		if (c.worm === 'worm_in') drawWorm(ctx, c, 'worm_in', c.x + c.face * 12, Y.GROUND);
 		if (c.worm === 'worm_free' && BILL[c.frame]) {
 			var b = BILL[c.frame];
@@ -262,7 +256,8 @@
 			'worm_in', 'worm_stretch', 'worm_free', // props, drawn by drawExtra
 			'tuck', 'land',
 			'run_1', 'run_2', 'run_3', 'run_4',
-			'threat', 'threat_tall', 'leap_up', 'leap_down', 'pin_top', 'pin_under'],
+			'threat', 'threat_tall', 'leap_up', 'leap_down',
+			'pin_top', 'pin_under'], // drawn but not used
 		// standing frames between the feet; bathing frames at the water line
 		anchor: {
 			front: [18, 31], blink: [18, 31], stand: [18, 31], run_a: [17, 31], run_b: [17, 31],

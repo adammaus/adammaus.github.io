@@ -4,7 +4,8 @@
  * Out all year, but only at night. Peeks from behind the oak or scurries in
  * from the edge, in short dashes with long nervous pauses, and nibbles the
  * seed the birds spilled. Now and then it runs up the feeder pole, meets the
- * baffle, and slides back down. If the owl swoops nearby, it bolts.
+ * baffle, and slides back down. If the owl swoops nearby, it bolts, unless
+ * it's the one the owl is after (see ghow.js): then it freezes.
  * Not a bird, so no banding code.
  */
 (function () {
@@ -13,7 +14,7 @@
 	var WIB = window.WIBirds;
 	if (!WIB || !WIB.addSpecies) return;
 	var Y = WIB.yard;
-	var rand = Y.rand, chance = Y.chance, pick = Y.pick;
+	var rand = Y.rand, chance = Y.chance;
 
 	var RUN = ['run_a', 'run_b', 'run_c'];
 	var SEED_X = [Y.FEEDER_X - 26, Y.FEEDER_X + 28]; // spilled seed under the feeder
@@ -48,13 +49,13 @@
 	}
 
 	// Slide down the pole, paws scrabbling, to the ground.
-	function slide() {
+	function slide(rate) {
 		var sy;
 		return {
 			start: function (c) { sy = c.y; },
 			run: function (c, t) {
 				c.frame = 'slip';
-				c.y = Math.min(FOOT, sy + 26 * t * t * 2);
+				c.y = Math.min(FOOT, sy + (rate || 52) * t * t);
 				return c.y >= FOOT;
 			}
 		};
@@ -91,6 +92,7 @@
 	}
 
 	function decide(c, api) {
+		c.prey = false;
 		if (!c.landed) {
 			c.landed = true;
 			c.garden = !c.wantPole && Y.sceneOf(Y.camera() + Y.W / 2) === 1;
@@ -136,7 +138,10 @@
 			c.landed = false;
 			c.visits = Math.floor(rand(3, 7));
 		},
-		onFlush: function (c) { c.y = Y.GROUND; c.pole = 0; }, // off the pole first
+		onFlush: function (c, api) { // off the pole first, in a hurry
+			if (c.y < Y.GROUND) c.push(slide(400), api.call(function (b) { b.y = Y.GROUND; }));
+			c.pole = 0;
+		},
 		decide: decide,
 		still: function (api, make) {
 			var a = make();
@@ -150,7 +155,7 @@
 		update: function (dt, api) {
 			if (!Y.isNight()) return;
 			api.critters().forEach(function (c) {
-				if (c.def.code === 'mouse' && !c.leaving && owlNear(c, api)) api.scare(c);
+				if (c.def.code === 'mouse' && !c.leaving && !c.prey && owlNear(c, api)) api.scare(c);
 			});
 		}
 	});
@@ -164,9 +169,11 @@
 			var def = api.species('mouse');
 			if (!def) return {};
 			// send one that's already here, or call one in
-			var c = api.critters().filter(function (m) { return m.def === def && !m.leaving && !m.garden && m.landed; })[0];
+			var here = api.critters().filter(function (m) { return m.def === def && !m.leaving && m.landed; });
+			var c = here.filter(function (m) { return !m.garden; })[0];
 			if (!c && api.countOf(def) < api.maxOf(def)) c = api.spawn(def);
-			if (c) c.wantPole = true;
+			if (!c) c = here[0]; // both are in the garden: one makes the trip
+			if (c) { c.wantPole = true; c.garden = false; }
 			return {};
 		},
 		update: function () { return true; }

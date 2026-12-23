@@ -103,7 +103,7 @@
 		if (!c.landed) {
 			if (api.isTaken('trunk')) {
 				// someone else is on the trunk: wait on a branch, once
-				var spots = api.freeSpots(function (s) { return s.kind === 'branch' && !s.roof; });
+				var spots = api.freeSpots(Y.onTree);
 				if (c.waited || !spots.length) { api.leave(c); return; }
 				c.waited = true;
 				c.push(api.fly(spots[0]), api.pose('perch', rand(1.5, 3)), api.pose('perch_blink', 0.12), api.pose('perch', 0.5),

@@ -12,7 +12,6 @@
 	var WIB = window.WIBirds;
 	if (!WIB || !WIB.addSpecies) return;
 	var Y = WIB.yard;
-	var SPOTS = Y.SPOTS;
 	var rand = Y.rand, chance = Y.chance;
 
 	// open lawn: left of the feeder pole and toward the oak, or by the garden path
@@ -90,9 +89,10 @@
 			return;
 		}
 		if (c.visits-- > 0) { forage(c, api); return; }
+		var toTrunk = !c.looked && chance(0.35) && !api.isTaken('trunk') && Y.sceneOf(c.x) === 0;
+		if (toTrunk) api.claim(c, 'trunk'); // before someone else heads there
 		flash(c, api);
-		if (!c.looked && chance(0.35) && !api.isTaken('trunk') && Y.sceneOf(c.x) === 0) { c.push(api.fly('trunk')); return; }
-		c.push(api.call(function (b) { api.leave(b); }));
+		c.push(toTrunk ? api.fly('trunk') : api.call(function (b) { api.leave(b); }));
 	}
 
 	WIB.addSpecies({

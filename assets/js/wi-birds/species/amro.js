@@ -19,7 +19,7 @@
 	if (!WIB || !WIB.addSpecies) return;
 	var Y = WIB.yard;
 	var SPOTS = Y.SPOTS;
-	var rand = Y.rand, chance = Y.chance, pick = Y.pick;
+	var rand = Y.rand, chance = Y.chance, pick = Y.pick, ease = Y.ease, lerp = Y.lerp;
 
 	var LAWN = [Y.BATH_X + 30, Y.W - 30];
 	var W = 36, H = 32;
@@ -28,10 +28,6 @@
 	var BILL = { stand: [28, 13], cock: [28, 22], gulp: [28, 11] };
 
 	function clampX(x) { return Math.max(LAWN[0], Math.min(LAWN[1], x)); }
-
-	function set(key, val) {
-		return { run: function (c) { c[key] = val; return true; } };
-	}
 
 	function splash(api, n) {
 		return api.call(function (c) {
@@ -62,10 +58,10 @@
 			if (!c.ate && misses >= 2 && r < 0.2) {
 				// a worm! it shows at the bill tip, then the tug-of-war
 				c.ate = true;
-				c.push(set('worm', 'worm_in'), api.pose('cock', 0.4), api.pose('lunge', 0.25), set('worm', null),
+				c.push(api.set('worm', 'worm_in'), api.pose('cock', 0.4), api.pose('lunge', 0.25), api.set('worm', null),
 					api.pose('tug_a', 0.35), api.pose('tug_b', 0.45), api.pose('tug_a', 0.25), api.pose('tug_b', 0.6),
-					api.pose('tug_a', 0.2), set('worm', 'worm_free'), api.pose('stand', 0.6),
-					set('worm', null), api.pose('gulp', 0.5), api.pose('stand', 0.3), api.pose('gulp', 0.3),
+					api.pose('tug_a', 0.2), api.set('worm', 'worm_free'), api.pose('stand', 0.6),
+					api.set('worm', null), api.pose('gulp', 0.5), api.pose('stand', 0.3), api.pose('gulp', 0.3),
 					api.pose('stand', rand(0.5, 1)));
 			} else if (r < 0.8) {
 				// lunge... and miss: back up, cock the head at the spot again
@@ -90,13 +86,13 @@
 		var into = { crouch: 'stand', air: 'stand', stand: 'bathe_dip' };
 		var out = { crouch: 'bathe_flick', air: 'stand', stand: 'stand' };
 		c.push(api.fly(rim), api.faceTo(toWater), api.pose('stand', rand(0.4, 0.8)), api.pose('cock', 0.6),
-			api.call(function (b) { api.claim(b, 'bathIn'); }), api.hop(inX - rimX, into));
+			api.take('bathIn'), api.hop(inX - rimX, into));
 		var dunks = Math.floor(rand(5, 10));
 		for (var j = 0; j < dunks; j++) {
 			c.push(api.pose('bathe_dip', rand(0.2, 0.35)), splash(api, 3), api.pose('bathe_flick', 0.18), splash(api, 4));
 			if (chance(0.2)) c.push(api.faceTo(-toWater));
 		}
-		c.push(api.pose('bathe_dip', 0.3), api.call(function (b) { api.claim(b, rim); }), api.faceTo(-toWater),
+		c.push(api.pose('bathe_dip', 0.3), api.take(rim), api.faceTo(-toWater),
 			api.hop(rimX - inX, out), api.faceTo(toWater), splash(api, 3), api.pose('stand', 0.3),
 			api.pose('front', rand(0.6, 1.2)), api.pose('blink', 0.12), api.pose('stand', 0.3));
 		c.bathed = true;
@@ -108,9 +104,6 @@
 	// and runs the clock (ev.t). Both follow one script by time since the first leap.
 
 	var LEAP = 0.9, AGAIN = 1.5, RISE = 0.6, DROP = 0.7, OUT = 1.7; // seconds
-
-	function ease(p) { p = Math.max(0, Math.min(1, p)); return p * p * (3 - 2 * p); }
-	function lerp(a, b, p) { return a + (b - a) * p; }
 
 	// Where a fighter is T seconds in, or null once its part is over.
 	function fightPose(s, win, T) {
@@ -197,7 +190,7 @@
 			return;
 		}
 		var kind = c.spot ? SPOTS[c.spot].kind : null;
-		if (kind === 'rim') {
+		if (kind === 'rim' || kind === 'bath') {
 			// wet from the bath: off to the lawn or away
 			if (c.visits > 0 && chance(0.5)) { c.push(api.fly(null, rand(LAWN[0], LAWN[1]), Y.GROUND)); return; }
 			api.leave(c);
@@ -234,14 +227,7 @@
 			drawWorm(ctx, c, 'worm_free', c.face > 0 ? box.x + b[0] : box.x + W - 1 - b[0], box.y + b[1] + 1);
 		}
 		if (c.frame === 'bathe_dip' || c.frame === 'bathe_flick') {
-			// sitting in the water: the basin front goes back over the belly
-			var bx = Y.BATH_X, rim = Y.BATH_RIM;
-			ctx.drawImage(api.scenery, bx - 18, Y.OY + rim + 1, 37, 6, bx - 18, rim + 1, 37, 6);
-			ctx.fillStyle = '#5fa8d8';
-			ctx.fillRect(bx - 16, rim, 33, 1);
-			ctx.fillRect(Math.round(c.x) - 9, rim - 1, 19, 1);
-			ctx.fillStyle = '#a9dcf5';
-			ctx.fillRect(Math.round(c.x) - 6 + (Math.floor(c.t * 8) % 4), rim - 1, 3, 1);
+			api.drawBathWater(ctx, c, 9, 3);
 		}
 	}
 

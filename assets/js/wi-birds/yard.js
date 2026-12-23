@@ -26,7 +26,8 @@
 	function rand(a, b) { return a + Math.random() * (b - a); }
 	function chance(p) { return Math.random() < p; }
 	function pick(list) { return list[Math.floor(Math.random() * list.length)]; }
-
+	function lerp(a, b, p) { return a + (b - a) * p; }
+	function ease(p) { p = Math.max(0, Math.min(1, p)); return p * p * (3 - 2 * p); } // 0 to 1, slow at both ends
 
 	var GROUND = 128;
 	var TRAY_Y = 58;
@@ -108,6 +109,8 @@
 	SPOTS.pondBack = { x: W + 96, y: 133, kind: 'rim', pond: true, faceRight: true };
 	// the big lily pad, wide enough for a bullfrog (off the pond in winter)
 	SPOTS.lilyPad = { x: W + 66, y: 143, kind: 'lilyPad', faceRight: true };
+	// a limb of the oak, not the feeder's roof. For api.freeSpots.
+	function onTree(s) { return s.kind === 'branch' && !s.roof; }
 	// Rims worth landing on for a drink: the pond freezes over in winter,
 	// while the bath is heated. For api.freeSpots.
 	function canDrink(s) { return s.kind === 'rim' && !(s.pond && isWinter()); }
@@ -341,7 +344,7 @@
 
 	function timeNow() {
 		var m = madison();
-		var sun = sunTimes(m);
+		var sun = m.sun = m.sun || sunTimes(m); // worked out once for each reading of the clock
 		var h = m.hour;
 		if (h >= sun.rise - 0.6 && h < sun.rise + 0.4) return 'dawn';
 		if (h >= sun.set - 0.4 && h < sun.set + 0.6) return 'dusk';
@@ -363,10 +366,8 @@
 		lateFall: { density: 0.3, colors: ['#8a5a2b', '#7a4a26', '#a0703a'] }
 	};
 	function foliage() {
-		if (view.season) return { spring: 'spring', summer: 'summer', fall: 'fall', winter: 'winter' }[view.season];
-		var m = madison().month;
-		return ['winter', 'winter', 'bare', 'buds', 'spring', 'summer', 'summer', 'summer',
-			'earlyFall', 'fall', 'lateFall', 'winter'][m];
+		return view.season || ['winter', 'winter', 'bare', 'buds', 'spring', 'summer', 'summer', 'summer',
+			'earlyFall', 'fall', 'lateFall', 'winter'][madison().month];
 	}
 	// Leaves that drift down in fall, per second.
 	function leafFallRate() {
@@ -395,6 +396,15 @@
 
 	var layers = { oak: null, bed: null, stem: null, reeds: null }; // drawn over critters behind them (see engine.js)
 
+	// a canvas the size of the world with something drawn on it
+	function drawnOn(draw) {
+		var cv = document.createElement('canvas');
+		cv.width = WW;
+		cv.height = H;
+		draw(cv.getContext('2d'));
+		return cv;
+	}
+
 	function drawScenery(c) {
 		var time = timeOfDay();
 		var look = SKY[time];
@@ -422,27 +432,24 @@
 		drawBackdrop(R, look);
 		c.translate(0, -OY);
 
-		// The yard on its own layer, washed with the light of the hour. The oak
-		// and the garden bed get a layer each as well, so that far crows can
-		// pass behind the one and a mouse behind the other.
-		function layer(draw) {
-			var cv = document.createElement('canvas');
-			cv.width = WW;
-			cv.height = H;
+		// The yard is drawn apart from the sky and washed with the light of the
+		// hour. The oak and the garden bed get a layer each as well, so that far
+		// crows can pass behind the one and a mouse behind the other.
+		function wash(cv) {
+			if (!look.tint) return cv;
 			var lc = cv.getContext('2d');
-			draw(lc);
-			if (look.tint) {
-				lc.globalCompositeOperation = 'source-atop';
-				lc.fillStyle = look.tint;
-				lc.fillRect(0, 0, WW, H);
-			}
+			lc.globalCompositeOperation = 'source-atop';
+			lc.fillStyle = look.tint;
+			lc.fillRect(0, 0, WW, H);
 			return cv;
 		}
-		layers.oak = layer(drawOak);
-		layers.bed = layer(function (lc) { drawBed(painter(lc), isWinter(), lc); });
-		layers.stem = layer(drawStem);
-		layers.reeds = layer(function (lc) { drawReeds(painter(lc)); });
-		c.drawImage(layer(drawYard), 0, 0);
+		var oak = drawnOn(drawOak);
+		var yard = drawnOn(function (lc) { drawYard(lc, oak); }); // takes in the oak before it's washed
+		layers.oak = wash(oak);
+		layers.bed = wash(drawnOn(function (lc) { drawBed(painter(lc), isWinter(), lc); }));
+		layers.stem = wash(drawnOn(drawStem));
+		layers.reeds = wash(drawnOn(function (lc) { drawReeds(painter(lc)); }));
+		c.drawImage(wash(yard), 0, 0);
 		c.drawImage(layers.bed, 0, 0);
 		c.drawImage(layers.reeds, 0, 0);
 		drawHouseLights(R, time);
@@ -450,15 +457,8 @@
 	}
 
 	function drawNightSky(R) {
-		// stars, fixed in place
 		// stars sprinkled at random (the same sprinkle every night)
-		var seed = 20261218;
-		var rnd = function () {
-			seed = (seed + 0x6d2b79f5) | 0;
-			var t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-			t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-			return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-		};
+		var rnd = seeded(20261218);
 		for (var i = 0; i < 180; i++) {
 			// the first 90 are scene 1's sky, the next 90 scene 2's
 			var x = Math.floor(rnd() * W) + (i < 90 ? 0 : W);
@@ -1050,18 +1050,18 @@
 		var SNOW = '#fafcff', green = s === 'spring' || s === 'summer';
 		var x = pl.x, kind = pl.kind, ph = pl.h, y;
 		if (s === 'spring') ph = Math.floor(ph / 3) + 3;
-		var stem = green ? '#4e8038' : '#8a6e4c';
+		var stalk = green ? '#4e8038' : '#8a6e4c';
 		if (kind === 'grass') {
 			for (var g = -3; g < 4; g += 2) line(R, x, 172, x + g * 2, 172 - ph + Math.abs(g) * 3, green ? '#a5af5a' : '#c4aa78');
 			return;
 		}
-		line(R, x, 172, x, 172 - ph, stem);
+		line(R, x, 172, x, 172 - ph, stalk);
 		y = 172 - ph;
 		if (kind === 'gold') {
 			drawGoldenrod(R, pl, x, y, s);
 			return;
 		}
-		line(R, x, 165 - Math.floor(ph / 3), x - 3, 162 - Math.floor(ph / 3), stem);
+		line(R, x, 165 - Math.floor(ph / 3), x - 3, 162 - Math.floor(ph / 3), stalk);
 		if (s === 'spring') {
 			R(x - 1, y, x - 1, y, '#6eaa50');
 			R(x + 1, y, x + 1, y, '#6eaa50');
@@ -1146,7 +1146,7 @@
 		drawOakReach(R, isWinter());
 	}
 
-	function drawYard(c) {
+	function drawYard(c, oak) {
 		var R = painter(c);
 		var x, y, i;
 		var winter = isWinter();
@@ -1179,21 +1179,17 @@
 
 		drawBirdBath(R, winter);
 
-		c.translate(OX, 0);
-
-		drawTree(R, winter);
-
 		// spilled seed under the feeder
 		for (i = 0; i < 16; i++) {
-			x = FEEDER_X - OX - 24 + ((i * 37) % 50);
+			x = FEEDER_X - 24 + ((i * 37) % 50);
 			y = GROUND - 1 - (i % 3 === 0 ? 1 : 0);
 			R(x, y, x, y, i % 2 ? '#3a2a1a' : '#e3c27a');
 		}
 
-		c.translate(-OX, -OY);
+		c.translate(0, -OY);
 
 		// these are drawn in canvas coordinates (y counts from the top of the sky)
-		drawOakReach(R, winter);
+		c.drawImage(oak, 0, 0);
 		drawFeeder(R, winter);
 		drawGarden(R, winter, c);
 		if (specialDay() === 'pumpkin') drawPumpkin(R);
@@ -1233,7 +1229,7 @@
 	function drawBirdBath(R, winter) {
 		var cx = BATH_X;
 		var rim = BATH_RIM;
-		var x, y;
+		var y;
 		// basin: wide rim, bowl narrowing underneath
 		R(cx - 18, rim, cx + 18, rim + 1, '#bdbab1');
 		R(cx - 18, rim + 1, cx + 18, rim + 1, '#9d9a92');
@@ -1242,8 +1238,7 @@
 			R(cx - hw, y, cx + hw, y, '#a9a69d');
 			R(cx + hw - 2, y, cx + hw, y, '#8f8c84');
 		}
-		// water
-		// heated, so the water stays open all winter
+		// the water, heated, so it stays open all winter
 		R(cx - 16, rim, cx + 16, rim, '#5fa8d8');
 		R(cx - 9, rim, cx - 6, rim, '#a9dcf5');
 		R(cx + 5, rim, cx + 7, rim, '#a9dcf5');
@@ -1410,8 +1405,8 @@
 			for (var k = 0; k <= steps; k++) {
 				var px = Math.round(seg.x0 + (seg.x1 - seg.x0) * k / steps);
 				var py = Math.round(seg.y0 + (seg.y1 - seg.y0) * k / steps);
-				var th = seg.t0 + (seg.t1 - seg.t0) * k / steps;
-				var r = Math.max(0, Math.round(th / 2 - 0.5));
+				var thick = seg.t0 + (seg.t1 - seg.t0) * k / steps;
+				var r = Math.max(0, Math.round(thick / 2 - 0.5));
 				R(px - r, py - r + 1, px + r, py + r + 1, SHADE); // underside
 				R(px - r, py - r, px + r, py + r - (r > 0 ? 1 : 0), BARK);
 				if (r > 0) R(px - r, py - r, px + r - 1, py - r, (px + py) % 3 ? RIDGE : BARK); // lit top, rough
@@ -1460,13 +1455,7 @@
 	var LIMBS = [];
 	var LIMB_TIPS = [];
 	(function growCrown() {
-		var seed = 1918;
-		function rnd() {
-			seed = (seed + 0x6d2b79f5) | 0;
-			var t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-			t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-			return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-		}
+		var rnd = seeded(1918);
 		function limb(x, y, ang, len, th, depth) {
 			var heading = ang;
 			var left = len;
@@ -1498,7 +1487,8 @@
 	// leaves: a cluster on every limb tip, and smaller ones along thin limbs
 	var CROWN = LIMB_TIPS.concat(LIMBS.filter(function (seg, i) {
 		return seg.t1 <= 2.6 && i % 2 === 0;
-	}).map(function (seg) { return [seg.x1, seg.y1 - 2, 7]; }));	var TWIG_TUFTS = [[154, 27, 6], [161, 25, 5], [170, 30, 5], [218, 30, 6], [222, 29, 4], [243, 54, 4]];
+	}).map(function (seg) { return [seg.x1, seg.y1 - 2, 7]; }));
+	var TWIG_TUFTS = [[154, 27, 6], [161, 25, 5], [170, 30, 5], [218, 30, 6], [222, 29, 4], [243, 54, 4]];
 
 	function drawLeaves(R) {
 		var SHADE = '#4a3c30';
@@ -1534,17 +1524,32 @@
 	}
 
 
+	// What the engine and the species, event and list files get to use.
 	WIB.yard = {
-		// CHIMNEY: where the house's smoke comes out (yard coordinates)
-		W: W, WW: WW, H: H, CHIMNEY: [129, 129 - OY], OX: OX, OY: OY, GROUND: GROUND, TRAY_Y: TRAY_Y, BRANCH_Y: BRANCH_Y, FEEDER_X: FEEDER_X,
-		BATH_X: BATH_X, BATH_RIM: BATH_RIM, BOX_X: BOX_X, POND: POND, PILE_X: PILE_X, BRUSH_DOOR: BRUSH_DOOR, BED_X: BED_X, FEED: FEED, feedRange: feedRange, SKY: SKY, TRUNK_X: OX + 266,
-		branchTop: branchTop, trunkRight: trunkRight, trunkLeft: trunkLeft, SPOTS: SPOTS,
-		view: view, camera: camera, sceneOf: sceneOf, SCENES: SCENES, toWater: toWater, canDrink: canDrink, madison: madison, sunTimes: sunTimes, seedSeason: seedSeason, season: season, isWinter: isWinter, timeOfDay: timeOfDay, isNight: isNight, specialDay: specialDay, lateSummer: lateSummer,
-		foliage: foliage, leafFallRate: leafFallRate, FOLIAGE: FOLIAGE, CROWN: CROWN, TWIG_TUFTS: TWIG_TUFTS,
-		drawScenery: drawScenery, layers: layers, stem: stem, spell: spell, drawCrown: drawCrown, line: line, painter: painter,
+		// the world and its sizes
+		W: W, WW: WW, H: H, OX: OX, OY: OY, GROUND: GROUND,
+		// where things are
+		TRAY_Y: TRAY_Y, FEEDER_X: FEEDER_X, BRANCH_Y: BRANCH_Y, branchTop: branchTop,
+		TRUNK_X: OX + 266, trunkLeft: trunkLeft, trunkRight: trunkRight, CROWN: CROWN, TWIG_TUFTS: TWIG_TUFTS,
+		BATH_X: BATH_X, BATH_RIM: BATH_RIM, BOX_X: BOX_X, POND: POND, PILE_X: PILE_X, BRUSH_DOOR: BRUSH_DOOR, BED_X: BED_X,
+		CHIMNEY: [129, 129 - OY], // where the house's smoke comes out (yard coordinates)
+		BLOOMS: BLOOMS, stem: stem, hillFade: HILL_FADE,
+		// spots for critters
+		SPOTS: SPOTS, FEED: FEED, feedRange: feedRange, onTree: onTree, toWater: toWater, canDrink: canDrink,
+		// the two scenes and the camera
+		view: view, camera: camera, sceneOf: sceneOf, SCENES: SCENES,
+		// the calendar and the clock
+		madison: madison, sunTimes: sunTimes, season: season, isWinter: isWinter, seedSeason: seedSeason, lateSummer: lateSummer,
+		specialDay: specialDay, timeOfDay: timeOfDay, isNight: isNight,
+		foliage: foliage, FOLIAGE: FOLIAGE, leafFallRate: leafFallRate,
+		// drawing
+		drawScenery: drawScenery, layers: layers, art: art, SKY: SKY,
+		painter: painter, line: line, spell: spell, drawCrown: drawCrown,
 		// single pieces of scenery, for the list under the yard (things.js); canvas coordinates
-		art: art, BLOOMS: BLOOMS, hillFade: HILL_FADE,
-		draw: { native: drawNative, oakGall: drawGall, plant: drawPlant, cardinal: drawCardinalFlower, cattail: drawCattail, lilyPad: drawLilyPad, lilyFlower: drawLilyFlower, foodPile: drawFoodPile },
-		rand: rand, chance: chance, pick: pick
+		draw: {
+			native: drawNative, oakGall: drawGall, plant: drawPlant, cardinal: drawCardinalFlower, cattail: drawCattail,
+			lilyPad: drawLilyPad, lilyFlower: drawLilyFlower, foodPile: drawFoodPile
+		},
+		rand: rand, chance: chance, pick: pick, ease: ease, lerp: lerp
 	};
 })();

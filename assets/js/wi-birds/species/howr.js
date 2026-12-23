@@ -16,16 +16,9 @@
 	var SPOTS = Y.SPOTS;
 	var rand = Y.rand, chance = Y.chance, pick = Y.pick;
 
-	// The nest box moves to the garden scene; until it's built the wren
-	// sings from the oak and forages on the lawn.
-	var HAS_BOX = !!SPOTS.boxRoof;
-	var LAWN = HAS_BOX ? Y.FEED[1] : [Y.BATH_X + 16, Y.BATH_X + 100]; // open grass in front of the garden bed
+	var LAWN = Y.FEED[1]; // open grass in front of the garden bed
 	// bill tip in sprite pixels (facing right), where a carried twig goes in flight
 	var BILL = { up: [27, 22], down: [27, 7], glide: [27, 22], tuck: [27, 22] };
-
-	function set(key, val) {
-		return { run: function (c) { c[key] = val; return true; } };
-	}
 
 	function clampX(x) { return Math.max(LAWN[0], Math.min(LAWN[1], x)); }
 
@@ -50,10 +43,10 @@
 	function sing(c, api) {
 		var songs = Math.floor(rand(2, 4));
 		for (var i = 0; i < songs; i++) {
-			c.push(set('song', true));
+			c.push(api.set('song', true));
 			var n = Math.floor(rand(6, 12));
 			for (var k = 0; k < n; k++) c.push(api.pose(k % 2 ? 'sing_b' : 'sing_a', rand(0.08, 0.14)));
-			c.push(set('song', false));
+			c.push(api.set('song', false));
 			tailFlicks(c, api, Math.floor(rand(1, 3)));
 			c.push(api.pose('perch', rand(0.5, 1.4)));
 		}
@@ -72,7 +65,7 @@
 			if (chance(0.2)) c.push(api.pose('perch_tail_down', 0.12), api.pose('perch', 0.2));
 		}
 		if (chance(0.6)) {
-			c.push(api.pose('peck', 0.2), set('stick', true), api.pose('carry_stick', rand(0.4, 0.8)));
+			c.push(api.pose('peck', 0.2), api.set('stick', true), api.pose('carry_stick', rand(0.4, 0.8)));
 		}
 	}
 
@@ -84,8 +77,8 @@
 			c.push(api.pose('carry_stick', rand(0.15, 0.3)), api.hop(0, bob), api.faceTo(i % 2 ? 1 : -1));
 		}
 		c.push(api.pose('carry_stick', 0.3), api.fly('boxHole'), api.pose('enter', 0.5),
-			set('stick', false), set('hidden', true), api.wait(rand(3, 7)),
-			set('hidden', false));
+			api.set('stick', false), api.set('hidden', true), api.wait(rand(3, 7)),
+			api.set('hidden', false));
 		// back out head first: a peek or three from the hole, then out
 		var looks = Math.floor(rand(1, 4));
 		for (var j = 0; j < looks; j++) c.push(api.pose(pick(['exit_peek', 'exit_peek_front', 'exit_peek_left']), rand(0.4, 0.9)));
@@ -102,7 +95,7 @@
 				c.push(api.fly('boxRoof'), api.faceTo(-1));
 				sing(c, api);
 			} else {
-				var bs = api.freeSpots(function (s) { return s.kind === 'branch' && !s.roof; });
+				var bs = api.freeSpots(Y.onTree);
 				if (bs.length) c.push(api.fly(pick(bs)));
 				else api.leave(c);
 			}
@@ -110,8 +103,10 @@
 		}
 
 		if (c.stick) {
-			if (HAS_BOX && !api.isTaken('boxRoof') && !api.isTaken('boxHole')) { nest(c, api); return; }
-			c.push(api.pose('carry_stick', 0.6), set('stick', false), api.pose('perch', 0.3));
+			if (!api.isTaken('boxRoof') && !api.isTaken('boxHole')) { nest(c, api); return; }
+			// someone's home: drop it
+			c.push(api.pose('carry_stick', 0.6), api.set('stick', false), api.pose('perch', 0.3));
+			return;
 		}
 
 		if (!kind) {
@@ -122,9 +117,9 @@
 				if (chance(0.5)) { forage(c, api); return; }
 			}
 			// just arrived (or done on the lawn): to the box roof or a branch to sing
-			if (HAS_BOX && !api.isTaken('boxRoof') && chance(0.7)) c.push(api.fly('boxRoof'), api.faceTo(pick([-1, 1])));
+			if (!api.isTaken('boxRoof') && chance(0.7)) c.push(api.fly('boxRoof'), api.faceTo(pick([-1, 1])));
 			else {
-				var spots = api.freeSpots(function (s) { return (s.kind === 'branch' && !s.roof) || s.kind === 'brush'; });
+				var spots = api.freeSpots(function (s) { return Y.onTree(s) || s.kind === 'brush'; });
 				if (!spots.length) { forage(c, api); return; }
 				c.push(api.fly(pick(spots)), api.faceTo(-1));
 			}
@@ -204,7 +199,7 @@
 		},
 		still: function (api, make) {
 			var a = make();
-			var s = SPOTS.boxRoof || SPOTS.branch2;
+			var s = SPOTS.boxRoof;
 			a.x = s.x; a.y = s.y; a.frame = 'sing_a'; a.face = -1;
 			return [a];
 		}

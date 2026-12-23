@@ -16,10 +16,6 @@
 	var SPOTS = Y.SPOTS;
 	var rand = Y.rand, chance = Y.chance, pick = Y.pick;
 
-	var BARK = ['#6b5a44', '#4f4232', '#8a7458'];
-	var SUET = ['#d9c27a', '#c9ad5c'];
-	var CLIMB_TOP = 30; // highest point on the trunk it climbs to (yard y)
-
 	// ------------------------------------------------------- the acorn stash
 
 	var STASH_MAX = 6;
@@ -42,33 +38,17 @@
 
 	// -------------------------------------------------------------- the bird
 
-	function chips(api, colors) {
-		return api.call(function (c) {
-			api.particle({
-				x: c.x + c.face, y: c.y - 9, vx: -c.face * rand(8, 22), vy: rand(-18, -4),
-				color: pick(colors || BARK), floor: Y.GROUND - 1, life: rand(0.5, 1)
-			});
-		});
-	}
-
 	function taps(c, api, n, colors) {
 		for (var i = 0; i < n; i++) {
-			c.push(api.pose('cling_back', rand(0.12, 0.3)), api.pose('cling_tap', 0.09), chips(api, colors), api.pose('cling', rand(0.1, 0.3)));
+			c.push(api.pose('cling_back', rand(0.12, 0.3)), api.pose('cling_tap', 0.09), api.chips(1, colors, 1, 9), api.pose('cling', rand(0.1, 0.3)));
 		}
 	}
 
 	function onTrunk(c, api) {
-		var y = c.y;
-		var stops = Math.floor(rand(2, 4));
-		for (var i = 0; i < stops; i++) {
-			var dy = Math.min(rand(6, 14), y - CLIMB_TOP);
-			if (dy >= 3) {
-				c.push(api.climb(-dy, ['cling', 'hitch'], 3), api.pose('cling', rand(0.2, 0.5)));
-				y -= dy;
-			}
+		api.upTrunk(c, Math.floor(rand(2, 4)), function () {
 			taps(c, api, Math.floor(rand(2, 5)));
 			if (chance(0.4)) c.push(api.pose('blink', 0.12), api.pose('cling', rand(0.3, 0.8)));
-		}
+		});
 	}
 
 	// Climb to a bare stretch of bark and hammer the acorn in.
@@ -107,8 +87,8 @@
 	}
 
 	function atSuet(c, api) {
-		c.push(api.call(function (b) { b.x = SPOTS[b.spot].x + 2 * b.face; }));
-		taps(c, api, Math.floor(rand(4, 8)), SUET);
+		c.push(api.upToCage());
+		taps(c, api, Math.floor(rand(4, 8)), api.SUET);
 		c.push(api.pose('cling', rand(0.3, 0.6)));
 	}
 

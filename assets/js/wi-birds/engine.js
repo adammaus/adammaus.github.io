@@ -91,11 +91,13 @@
 	function fits(w, s, t) {
 		return (!w || !w.seasons || w.seasons.indexOf(s) >= 0) && (!w || !w.times || w.times.indexOf(t) >= 0);
 	}
-	function inSeason(def) { return fits(def.when, Y.season(), Y.timeOfDay()); }
+	function inSeason(def) { return fits(def.when, Y.season(), Y.timeOfDay()); } // for critters and events alike
 
-	// Free spots that pass the filter, in the scene on screen when it has any
-	// (birds off screen carry on, but newcomers pick where you're looking).
+	// The names of the free spots of a kind ('branch'), or of those that pass
+	// a filter(spot, name). In the scene on screen when it has any (birds off
+	// screen carry on, but newcomers pick where you're looking).
 	function freeSpots(filter) {
+		if (typeof filter === 'string') return freeSpots(function (s) { return s.kind === filter; });
 		var all = Object.keys(SPOTS).filter(function (k) { return !taken[k] && filter(SPOTS[k], k); });
 		var here = all.filter(function (k) { return Y.sceneOf(SPOTS[k].x) === Y.view.scene; });
 		return here.length ? here : all;
@@ -179,15 +181,25 @@
 		return { run: function (c, t) { return t >= secs; } };
 	}
 
-	// Fly to a spot (claiming it) or to a point, in short bounding bursts.
+	// how far along a move is at p of its time (0 to 1): slow at both ends
+	function easeInOut(p) { return p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2; }
+
+	// Fly to a spot (claiming it) or to a point, in short bounding bursts. If
+	// another critter took the spot since this was queued, the rest of the plan
+	// is dropped and the critter thinks again.
 	// opts: { frames: [up, down], glide, speed, landFrame(kind),
 	//         flareToGround (use glide for landings on the lawn too),
 	//         tucked, undulate: { period, flap, amp } for bounding flight,
 	//         y (land this high on the spot instead, e.g. low on the trunk) }
 	function fly(spotName, x, y, opts) {
-		var sx, sy, tx, ty, dur, arc;
+		var sx, sy, tx, ty, dur, arc, tooLate = false;
 		return {
 			start: function (c) {
+				if (taken[spotName] && taken[spotName] !== c) {
+					tooLate = true;
+					c.tasks = [];
+					return;
+				}
 				opts = opts || c.def.flight || {};
 				if (spotName) {
 					claim(c, spotName);
@@ -207,8 +219,9 @@
 				if (tx !== sx) c.face = tx > sx ? 1 : -1;
 			},
 			run: function (c, t) {
+				if (tooLate) return true;
 				var p = Math.min(1, t / dur);
-				var e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+				var e = easeInOut(p);
 				var wings = opts.frames || ['up', 'down'];
 				var flapping = true;
 				var bounce;
@@ -352,9 +365,9 @@
 		return {
 			start: function (c) { sy = c.y; n = Math.max(1, Math.round(Math.abs(dy) / hitch)); done = 0; },
 			run: function (c, t) {
-				var step = Math.floor(t / 0.18);
-				if (step > done) {
-					done = step;
+				var jerks = Math.floor(t / 0.18);
+				if (jerks > done) {
+					done = jerks;
 					c.y = sy + (dy / n) * Math.min(done, n);
 				}
 				c.frame = frames[(t % 0.18) < 0.06 ? 1 % frames.length : 0];
@@ -413,10 +426,14 @@
 		calmFor = Math.max(calmFor, calmSeconds || rand(25, 45));
 	}
 
+	// Nothing moves it: a crow, or a brown creeper trusting its camouflage.
+	function stays(c) {
+		return c.def.fearless || (c.def.holdStill && c.def.holdStill(c, api));
+	}
+
 	// One critter bolts (a jay barging onto the tray, say).
 	function scare(c) {
-		if (c.def.fearless || c.leaving) return;
-		if (c.def.holdStill && c.def.holdStill(c, api)) return; // trusts its camouflage
+		if (c.leaving || stays(c)) return;
 		c.clear();
 		c.frozen = 0;
 		c.leaving = true;
@@ -435,7 +452,7 @@
 		if (packed()) {
 			// a scene needs the room: whoever has been here longest flies off
 			var oldest = critters.filter(function (c) {
-				return !c.gone && !c.leaving && !c.mob && !c.battle && !c.def.fearless && c.def !== def;
+				return !c.gone && !c.leaving && !c.mob && !c.battle && !c.chase && !c.ninja && !stays(c) && c.def !== def;
 			})[0];
 			if (oldest) scare(oldest);
 		}
@@ -469,14 +486,19 @@
 		return b && b[t] != null ? b[t] : def.when.weight || 1;
 	}
 
+	// some don't share: a def names the one it avoids, and that goes both ways
+	function avoided(def) {
+		return critters.some(function (c) { return c.def.avoids === def.code || (def.avoids && def.avoids === c.def.code); });
+	}
+
 	// Pick who shows up next, weighted, among critters that belong in this
 	// season and time of day and aren't already here in full force. A least
 	// weight leaves out the rarer ones.
 	function pickArrival(least) {
 		var options = Object.keys(species).map(function (k) { return species[k]; }).filter(function (def) {
-			return loaded(def) && inSeason(def) && countOf(def) < maxOf(def) && arrivalWeight(def) >= (least || 0);
+			return loaded(def) && inSeason(def) && countOf(def) < maxOf(def) && arrivalWeight(def) >= (least || 0) && !avoided(def);
 		});
-		if (!options.length || critters.length >= MAX_CRITTERS) return null;
+		if (!options.length || crowded()) return null;
 		var total = options.reduce(function (s, d) { return s + arrivalWeight(d); }, 0);
 		var r = Math.random() * total;
 		for (var i = 0; i < options.length; i++) {
@@ -486,20 +508,31 @@
 		return options[options.length - 1];
 	}
 
-	// What species and event files get to use.
+	// What species and event files get to use (moves.js adds a few more).
 	var api = {
 		yard: Y, SPOTS: SPOTS, rand: rand, chance: chance, pick: pick,
-		pose: pose, faceTo: faceTo, call: call, wait: wait, fly: fly, sally: sally, hop: hop, walk: walk, step: pace, climb: climb, fromBrush: fromBrush, intoBrush: intoBrush,
-		leave: leave, gone: gone, claim: claim, freeSpots: freeSpots, groupBusy: groupBusy,
+		scenery: null, // the drawn yard, for critters that tuck behind parts of it
+		// tasks to push
+		pose: pose, faceTo: faceTo, call: call, wait: wait,
+		fly: fly, hop: hop, walk: walk, step: pace, climb: climb,
+		sally: sally, // queues a whole trip by itself
+		// spots
+		claim: claim, freeSpots: freeSpots, groupBusy: groupBusy,
 		isTaken: function (name) { return !!taken[name]; },
-		flush: flush, scare: scare, spawn: spawn,
-		setSex: function (c, sex) { c.row = Math.max(0, c.def.sexes.indexOf(sex)); c.sex = c.def.sexes[c.row]; },
+		// coming and going
+		spawn: spawn, leave: leave, gone: gone, fromBrush: fromBrush, intoBrush: intoBrush, scare: scare, flush: flush,
 		// nobody new shows up for a while (events still spawn their own cast)
-		calm: function (secs) { calmFor = Math.max(calmFor, secs); }, full: crowded, packed: packed, countOf: countOf, maxOf: maxOf,
-		particle: function (p) { particles.push(p); },
+		calm: function (secs) { calmFor = Math.max(calmFor, secs); },
+		// who's here
 		critters: function () { return critters; },
 		species: function (code) { return species[code] && loaded(species[code]) ? species[code] : null; },
-		scenery: null // the drawn yard, for critters that tuck behind parts of it
+		full: crowded, packed: packed, countOf: countOf, maxOf: maxOf,
+		setSex: function (c, sex) {
+			c.row = Math.max(0, c.def.sexes.indexOf(sex));
+			c.sex = c.def.sexes[c.row];
+		},
+		// a speck of something: { x, y, vx, vy, color, floor, life, ... }, see drift()
+		particle: function (p) { particles.push(p); }
 	};
 	WIB.api = api;
 
@@ -621,10 +654,12 @@
 	}
 
 	function drawCritter(c) {
-		var def = c.def, w = def.w, h = def.h;
+		var def = c.def, w = def.w;
 		if (!def.sprite.alpha || c.hidden) return; // hidden: inside a nest box, say
 		var i = def.frames.indexOf(c.frame);
 		var box = frameBox(c);
+		// a wader's feet are under the water
+		var h = def.waterline ? Math.max(1, Math.min(def.h, def.waterline - box.y)) : def.h;
 		if (c.bug) {
 			ctx.fillStyle = '#1a1814';
 			ctx.fillRect(Math.round(c.bug.x), Math.round(c.bug.y + Math.sin(performance.now() / 90) * 1.5), 1, 1);
@@ -717,45 +752,58 @@
 	var speed = 1; // the Speed button can fast-forward
 
 	function update(dt) {
-		sinceClock += dt;
-		if (sinceClock > 30) {
-			sinceClock = 0;
-			// after a long sleep (a hidden tab, scrolled away) just catch up
-			var slept = Date.now() - clockAt > 90000;
-			clockAt = Date.now();
-			if (sceneryKey() !== drawnKey) {
-				if (slept) rebuildScenery();
-				else startFade();
-			}
-		}
+		watchClock(dt);
 		fadeOn(dt);
-
-		calmFor = Math.max(0, calmFor - dt);
-		nextArrival -= dt;
-		if (present() < 2) nextArrival = Math.min(nextArrival, 12); // don't leave the yard empty for long
-		if (nextArrival <= 0 && !calmFor) {
-			var def = pickArrival();
-			if (def) spawn(def);
-			nextArrival = rand(ARRIVALS[0], ARRIVALS[1]);
-		}
-
-		events.forEach(function (ev) {
-			if (ev.when && ev.when.times && ev.when.times.indexOf(Y.timeOfDay()) < 0) return;
-			if (ev.when && ev.when.seasons && ev.when.seasons.indexOf(Y.season()) < 0) return;
-			if (activeEvents.some(function (a) { return a.def === ev; })) return;
-			ev.wait -= dt;
-			if (ev.wait <= 0) {
-				ev.wait = rand(ev.every[0], ev.every[1]);
-				startEvent(ev);
-			}
-		});
-		activeEvents.forEach(function (a) { a.done = a.def.update(a.state, dt, api); });
-		activeEvents = activeEvents.filter(function (a) { return !a.done; });
-
+		newcomers(dt);
+		runEvents(dt);
 		critters.forEach(function (c) { c.update(dt); });
 		critters = critters.filter(function (c) { return !c.gone; });
 		ambience.forEach(function (a) { if (a.update) a.update(dt, api); });
+		shed(dt);
+		particles.forEach(function (p) { drift(p, dt); });
+		particles = particles.filter(function (p) { return p.life > 0; });
+	}
 
+	// The yard follows Madison's clock: twice a minute, see if the light or the
+	// season has changed.
+	function watchClock(dt) {
+		sinceClock += dt;
+		if (sinceClock <= 30) return;
+		sinceClock = 0;
+		// after a long sleep (a hidden tab, scrolled away) just catch up
+		var slept = Date.now() - clockAt > 90000;
+		clockAt = Date.now();
+		if (sceneryKey() === drawnKey) return;
+		if (slept) rebuildScenery();
+		else startFade();
+	}
+
+	// critters that turn up by themselves
+	function newcomers(dt) {
+		calmFor = Math.max(0, calmFor - dt);
+		nextArrival -= dt;
+		if (present() < 2) nextArrival = Math.min(nextArrival, 12); // don't leave the yard empty for long
+		if (nextArrival > 0 || calmFor) return;
+		var def = pickArrival();
+		if (def) spawn(def);
+		nextArrival = rand(ARRIVALS[0], ARRIVALS[1]);
+	}
+
+	function runEvents(dt) {
+		events.forEach(function (ev) {
+			if (!inSeason(ev) || isOn(ev)) return;
+			ev.wait -= dt;
+			if (ev.wait > 0) return;
+			ev.wait = rand(ev.every[0], ev.every[1]);
+			startEvent(ev);
+		});
+		activeEvents.forEach(function (a) { a.done = a.def.update(a.state, dt, api); });
+		activeEvents = activeEvents.filter(function (a) { return !a.done; });
+	}
+
+	// Leaves off the oak in fall; in winter, steam off the heated bath and wood
+	// smoke from the house's chimney, drifting off on the breeze.
+	function shed(dt) {
 		if (Math.random() < Y.leafFallRate() * dt) {
 			var cl = pick(Y.CROWN.concat(Y.TWIG_TUFTS));
 			particles.push({
@@ -764,63 +812,56 @@
 				color: pick(Y.FOLIAGE[Y.foliage()].colors), floor: GROUND - 1 - Math.floor(rand(0, 3)), life: 40
 			});
 		}
-
-		if (Y.isWinter() && Math.random() < 2 * dt) {
-			// steam off the heated bath
+		if (!Y.isWinter()) return;
+		if (Math.random() < 2 * dt) {
 			particles.push({
 				x: Y.BATH_X + rand(-14, 14), y: Y.BATH_RIM - 1, vx: rand(-2, 2), vy: -rand(3, 6), steam: true,
-				t: rand(0, 6), color: '#ffffff', floor: GROUND, life: rand(2, 3.2)
+				t: rand(0, 6), color: '#ffffff', life: rand(2, 3.2)
 			});
 		}
-
-		if (Y.isWinter() && Math.random() < 3 * dt) {
-			// wood smoke from the house's chimney, drifting off on the breeze
+		if (Math.random() < 3 * dt) {
 			var span = rand(3.5, 5.5);
 			particles.push({
 				x: Y.CHIMNEY[0] + rand(-1, 1), y: Y.CHIMNEY[1], vx: rand(2, 4), vy: -rand(2.5, 4), smoke: true,
 				t: rand(0, 6), color: { night: '#56607a', dusk: '#d4c6cf', dawn: '#e2d4d8' }[Y.timeOfDay()] || '#e9ecf1',
-				life: span, span: span, w: 1, h: 1, floor: GROUND
+				life: span, span: span, w: 1, h: 1
 			});
 		}
+	}
 
-		particles.forEach(function (p) {
-			if (p.smoke) {
-				// rises, spreads into a wider puff and fades away
+	// One particle's next bit of its way: smoke, steam and leaves have ways of
+	// their own, anything else just falls.
+	function drift(p, dt) {
+		p.life -= dt;
+		if (p.smoke) {
+			// rises, spreads into a wider puff and fades away
+			p.t += dt;
+			p.x += (p.vx + Math.sin(p.t * 1.3) * 1.5) * dt;
+			p.y += p.vy * dt;
+			p.vy *= 1 - 0.15 * dt;
+			var age = 1 - p.life / p.span;
+			p.w = age < 0.25 ? 2 : age < 0.6 ? 3 : 4;
+			p.h = age < 0.25 ? 1 : 2;
+		} else if (p.steam) {
+			p.t += dt;
+			p.x += (p.vx + Math.sin(p.t * 1.7) * 3) * dt;
+			p.y += p.vy * dt;
+		} else if (p.leaf) {
+			// flutter side to side on the way down, then rest on the grass
+			if (p.y < p.floor) {
 				p.t += dt;
-				p.x += (p.vx + Math.sin(p.t * 1.3) * 1.5) * dt;
-				p.y += p.vy * dt;
-				p.vy *= 1 - 0.15 * dt;
-				p.life -= dt;
-				var age = 1 - p.life / p.span;
-				p.w = age < 0.25 ? 2 : age < 0.6 ? 3 : 4;
-				p.h = age < 0.25 ? 1 : 2;
-				return;
+				p.x += (p.vx + Math.sin(p.t * 2.2) * 10) * dt;
+				p.w = Math.sin(p.t * 2.2) > 0.6 ? 1 : 2;
 			}
-			if (p.steam) {
-				p.t += dt;
-				p.x += (p.vx + Math.sin(p.t * 1.7) * 3) * dt;
-				p.y += p.vy * dt;
-				p.life -= dt;
-				return;
-			}
-			if (p.leaf) {
-				// flutter side to side on the way down, then rest on the grass
-				if (p.y < p.floor) {
-					p.t += dt;
-					p.x += (p.vx + Math.sin(p.t * 2.2) * 10) * dt;
-					p.w = Math.sin(p.t * 2.2) > 0.6 ? 1 : 2;
-				}
-				p.y = Math.min(p.floor, p.y + p.vy * dt);
-				p.life -= dt;
-				return;
-			}
+			p.y = Math.min(p.floor, p.y + p.vy * dt);
+		} else {
 			p.vy += 60 * dt;
 			p.x += p.vx * dt;
 			p.y = Math.min(p.floor, p.y + p.vy * dt);
-			p.life -= dt;
-		});
-		particles = particles.filter(function (p) { return p.life > 0; });
+		}
 	}
+
+	function isOn(ev) { return activeEvents.some(function (a) { return a.def === ev; }); }
 
 	function startEvent(ev) {
 		activeEvents.push({ def: ev, state: ev.start(api) || {}, done: false });
@@ -830,14 +871,14 @@
 	// nobody can see (hidden tabs already stop animation frames).
 	var onScreen = true;
 	if (window.IntersectionObserver) {
-		new IntersectionObserver(function (entries) { onScreen = entries[0].isIntersecting; }).observe(canvas);
+		new IntersectionObserver(function (entries) { onScreen = entries[entries.length - 1].isIntersecting; }).observe(canvas);
 	}
 
-	function step(now) {
-		if (!running) return;
+	var nextFrame = 0;
+	function loop(now) {
 		if (!onScreen) {
 			last = now;
-			requestAnimationFrame(step);
+			nextFrame = requestAnimationFrame(loop);
 			return;
 		}
 		var dt = Math.min(0.1, (now - last) / 1000 || 0);
@@ -846,7 +887,8 @@
 		// big jumps are split up so fast-forward doesn't skip past landings
 		for (var left = dt * speed; left > 0; left -= 0.05) update(Math.min(0.05, left));
 		draw();
-		requestAnimationFrame(step);
+		checkTip();
+		nextFrame = requestAnimationFrame(loop);
 	}
 
 	// Left alone, the yard now and then drifts over to its other scene.
@@ -874,16 +916,16 @@
 	var livedIn = false;
 	function settleIn() {
 		livedIn = true;
-		var want = Math.round(rand(2, 3)), wait = 0;
+		var want = Math.round(rand(2, 3)), next = 0;
 		function settled() {
 			return critters.filter(function (c) { return !c.leaving && !c.hidden && c.x > Y.camera() + 10 && c.x < Y.camera() + W - 10; }).length;
 		}
 		for (var t = 0; t < 120 && !(t > 25 && settled() >= want); t += 0.05) {
-			wait -= 0.05;
-			if (wait <= 0 && present() < want + 1) {
+			next -= 0.05;
+			if (next <= 0 && present() < want + 1) {
 				var def = pickArrival(0.5);
 				if (def) spawn(def);
-				wait = 8;
+				next = 8;
 			}
 			critters.forEach(function (c) { c.update(0.05); });
 			critters = critters.filter(function (c) { return !c.gone; });
@@ -894,9 +936,13 @@
 
 	function stillLife() {
 		// For reduced motion: a still picture with whoever belongs here now.
+		if (fade) rebuildScenery(); // not one halfway to its new light
 		critters = [];
 		particles = [];
 		taken = {};
+		activeEvents = []; // a scene cut short: its cast just went
+		calmFor = 0;
+		Y.stem.bend = 0;
 		Object.keys(species).forEach(function (k) {
 			var def = species[k];
 			if (def.still && loaded(def) && inSeason(def)) critters = critters.concat(def.still(api, function () { return new Critter(def); }));
@@ -919,11 +965,12 @@
 		if (running || !ready()) return;
 		running = true;
 		last = performance.now();
-		requestAnimationFrame(step);
+		nextFrame = requestAnimationFrame(loop);
 	}
 
 	function stop() {
 		running = false;
+		cancelAnimationFrame(nextFrame); // or a quick Pause and Play would run two loops
 	}
 
 	// ----------------------------------------------------- hover and click
@@ -940,32 +987,69 @@
 		var order = critters.slice().sort(function (a, b) { return (b.def.layer || 0) - (a.def.layer || 0) || b.y - a.y; });
 		for (var i = 0; i < order.length; i++) {
 			var c = order[i], w = c.def.w, h = c.def.h;
-			if (!c.def.sprite.alpha || c.hidden || (c.doorX && x < c.doorX)) continue;
-			var box = frameBox(c);
-			var sx = x - box.x;
-			var sy = y - box.y;
-			if (sx < 0 || sy < 0 || sx >= w || sy >= h) continue;
-			if (c.face < 0) sx = w - 1 - sx;
+			if (!loaded(c.def) || c.hidden || (c.doorX && x < c.doorX)) continue;
+			var s = inFrame(c, x, y);
+			if (s.x < 0 || s.y < 0 || s.x >= w || s.y >= h) continue;
 			var fi = c.def.frames.indexOf(c.frame);
-			if (c.def.sprite.alpha[((c.row * h + sy) * w * c.def.frames.length + fi * w + sx) * 4 + 3] > 0) return c;
+			if (c.def.sprite.alpha[((c.row * h + s.y) * w * c.def.frames.length + fi * w + s.x) * 4 + 3] > 0) return c;
 		}
 		return null;
 	}
 
+	// which pixel of a critter's frame is at x, y in the yard (see drawCritter)
+	function inFrame(c, x, y) {
+		if (c.upright) {
+			var a = c.def.anchor[c.frame], up = Math.round(c.y) - y; // how far up it
+			return { x: a[0] + (c.face > 0 ? up - 1 : -up), y: a[1] + x - Math.round(c.x) };
+		}
+		var box = frameBox(c), dx = x - box.x;
+		return { x: c.face > 0 ? dx : c.def.w - 1 - dx, y: y - box.y };
+	}
+
+	// how far the middle of a critter's frame is from p (in the yard)
+	function distance(c, p) {
+		var w = c.def.w, h = c.def.h, box = frameBox(c), x = box.x + w / 2, y = box.y + h / 2;
+		if (c.upright) {
+			var a = c.def.anchor[c.frame];
+			x = c.x + h / 2 - a[1];
+			y = c.y - c.face * (w / 2 - a[0]);
+		}
+		return Math.sqrt((x - p.x) * (x - p.x) + (y - p.y) * (y - p.y));
+	}
+
 	function critterNear(clientX, clientY, reach) {
 		var p = toYard(clientX, clientY);
-		var best = null, bestD = reach * reach;
+		var best = null, bestD = reach;
 		critters.forEach(function (c) {
-			var box = frameBox(c);
-			var dx = box.x + c.def.w / 2 - p.x, dy = box.y + c.def.h / 2 - p.y;
-			if (dx * dx + dy * dy < bestD) { best = c; bestD = dx * dx + dy * dy; }
+			var d = c.hidden || !loaded(c.def) ? Infinity : distance(c, p);
+			if (d < bestD) { best = c; bestD = d; }
 		});
 		return best;
 	}
 
-	function tipText(def) { return def.name + (def.note ? ' \u00b7 ' + def.note : ''); }
-
+	// The name tag of the critter under the pointer, or tapped.
 	var hovered = null;
+	var pointedAt = null; // where the pointer was, on the page
+	function showTip(c, e, left, top) {
+		hovered = c;
+		pointedAt = { x: e.clientX, y: e.clientY };
+		tip.textContent = c.def.name + (c.def.note ? ' \u00b7 ' + c.def.note : '');
+		tip.style.left = left + 'px';
+		tip.style.top = top + 'px';
+		tip.hidden = false;
+	}
+	function hideTip() {
+		hovered = null;
+		tip.hidden = true;
+		canvas.style.cursor = '';
+	}
+	// The tag goes when its critter does, even if the pointer rests.
+	function checkTip() {
+		if (!hovered) return;
+		var far = distance(hovered, toYard(pointedAt.x, pointedAt.y)) > Math.max(hovered.def.w, hovered.def.h);
+		if (hovered.gone || hovered.hidden || far) hideTip();
+	}
+
 	var lastPointer = 'mouse';
 	var tipTimer = 0;
 	canvas.addEventListener('pointerdown', function (e) { lastPointer = e.pointerType; });
@@ -992,23 +1076,14 @@
 		if (lastPointer === 'touch' || lastPointer === 'pen') return; // taps are handled on click
 		var c = critterAt(e.clientX, e.clientY);
 		if (c) {
-			tip.textContent = tipText(c.def);
-			tip.style.left = e.clientX + 14 + 'px';
-			tip.style.top = e.clientY - 28 + 'px';
-			tip.hidden = false;
+			showTip(c, e, e.clientX + 14, e.clientY - 28);
 			canvas.style.cursor = 'pointer';
-		} else if (hovered) {
-			tip.hidden = true;
-			canvas.style.cursor = '';
-		}
-		hovered = c;
+		} else if (hovered) hideTip();
 	});
 
 	canvas.addEventListener('mouseleave', function () {
 		if (lastPointer === 'touch' || lastPointer === 'pen') return;
-		tip.hidden = true;
-		canvas.style.cursor = '';
-		hovered = null;
+		hideTip();
 	});
 
 	// Clicking a critter opens its card in the list. Full screen hides the
@@ -1029,19 +1104,14 @@
 		}
 		clearTimeout(tipTimer);
 		if (!c) c = critterNear(e.clientX, e.clientY, 14); // fingers are bigger than chickadees
-		if (c && c === hovered && !tip.hidden) {
-			tip.hidden = true;
-			hovered = null;
+		if (c && c === hovered) {
+			hideTip();
 			visit(c.def);
 			return;
 		}
-		hovered = c;
-		if (!c) { tip.hidden = true; return; }
-		tip.textContent = tipText(c.def);
-		tip.style.left = Math.max(4, Math.min(window.innerWidth - 180, e.clientX - 60)) + 'px';
-		tip.style.top = e.clientY - 40 + 'px';
-		tip.hidden = false;
-		tipTimer = setTimeout(function () { tip.hidden = true; hovered = null; }, 3000);
+		if (!c) { hideTip(); return; }
+		showTip(c, e, Math.max(4, Math.min(window.innerWidth - 180, e.clientX - 60)), e.clientY - 40);
+		tipTimer = setTimeout(hideTip, 3000);
 	});
 
 	// ------------------------------------------------------------ on and off
@@ -1134,8 +1204,7 @@
 		(function tick(now) {
 			if (slide !== me) return;
 			var k = Math.min(1, (now - t0) / (ms || 300));
-			var e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
-			Y.view.camera = Math.round(from + (to - from) * e);
+			Y.view.camera = Math.round(from + (to - from) * easeInOut(k));
 			if (!running) draw();
 			if (k < 1) requestAnimationFrame(tick);
 		})(t0);
@@ -1231,7 +1300,7 @@
 			if (ev.scene != null && ev.scene !== Y.view.scene) setScene(ev.scene);
 			goWhen(ev.when);
 			if (fade) rebuildScenery(); // a shooting star wants its dark sky now
-			if (!activeEvents.some(function (a) { return a.def === ev; })) startEvent(ev);
+			if (!isOn(ev)) startEvent(ev);
 		},
 		goWhen: goWhen
 	};
@@ -1272,17 +1341,28 @@
 
 	function boot() {
 		rebuildScenery();
-		// the garden's drawn parts go in as soon as their pictures are here
-		[['garden', 'garden.png'], ['brush', 'brushpile.png'], ['stem', 'deju-stem.png']].forEach(function (a) {
-			Y.art[a[0]] = WIB.art(a[1], function () {
-				rebuildScenery();
-				if (!running) draw();
-			});
+		// the garden's drawn parts go in once all their pictures are here (or
+		// have failed), so the yard is only drawn over once
+		var pictures = { garden: 'garden.png', brush: 'brushpile.png', stem: 'deju-stem.png' };
+		var waiting = Object.keys(pictures).length;
+		function arrived() {
+			if (--waiting) return;
+			rebuildScenery();
+			if (!running) draw();
+		}
+		Object.keys(pictures).forEach(function (k) {
+			Y.art[k] = WIB.art(pictures[k], arrived);
+			Y.art[k].onerror = arrived;
 		});
 		updateSceneControls();
 		draw(); // show the yard right away; birds join once their sprites load
 		listen(noHover, apply);
 		listen(reducedMotion, apply);
+		setInterval(function () { // the still picture keeps up with the clock too
+			if (!reducedMotion.matches || sceneryKey() === drawnKey) return;
+			rebuildScenery();
+			stillLife();
+		}, 60000);
 		if (/[?&]debug\b/.test(location.search)) debugPanel();
 		var codes = Object.keys(species);
 		codes.forEach(function (k) {
@@ -1291,7 +1371,7 @@
 				var c = document.createElement('canvas');
 				c.width = def.sprite.image.width;
 				c.height = def.sprite.image.height;
-				var cc = c.getContext('2d');
+				var cc = c.getContext('2d', { willReadFrequently: true }); // only ever read back
 				cc.drawImage(def.sprite.image, 0, 0);
 				def.sprite.alpha = cc.getImageData(0, 0, c.width, c.height).data;
 				if (ready()) apply();

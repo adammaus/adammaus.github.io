@@ -122,7 +122,7 @@
 	}
 
 	function goBranch(c, api) {
-		var spots = api.freeSpots(function (s) { return s.kind === 'branch'; });
+		var spots = api.freeSpots('branch');
 		if (!spots.length) return false;
 		c.push(api.fly(pick(spots)));
 		return true;

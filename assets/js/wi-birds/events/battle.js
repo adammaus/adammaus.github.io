@@ -28,7 +28,7 @@
 	function alive(c) { return c && !c.gone; }
 
 	function free(c, def) {
-		return c.def === def && !c.gone && !c.leaving && !c.battle;
+		return c.def === def && !c.gone && !c.leaving && !c.battle && !c.chase && !c.ninja;
 	}
 
 	// Let a bird go back to its day (or just forget the battle if it's leaving).

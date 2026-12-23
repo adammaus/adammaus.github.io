@@ -5,6 +5,7 @@
  * under the ice. Surfaces, swims over, and hops up on the big lily pad (or
  * the bank, if that's taken). Sits, blinks, calls with its yellow throat
  * puffed out, most of all at dusk and after dark, and snaps up a passing bug.
+ * The heron (gbhe.js) would like a word with it.
  * Not a bird, so no banding code.
  */
 (function () {
@@ -82,6 +83,16 @@
 		}), splash(api, 12), api.pose('float_low', 0.4));
 	}
 
+	// the heron struck: a flying leap into the cattails, and it stays down
+	function dodge(c, api) {
+		c.dodge = c.seated = false;
+		c.lick = 0;
+		c.bug = null;
+		api.claim(c, null);
+		c.push(leap(W + 52, 143), splash(api, 12), api.pose('float_low', rand(2.5, 4)));
+		api.leave(c);
+	}
+
 	function sit(c, api) {
 		c.push(api.pose('sit', rand(1.2, 3.5)), api.pose('blink', 0.16), api.pose('sit', rand(0.6, 2)));
 		if (chance(0.3)) c.push(api.pose('front', rand(1, 2.5)));
@@ -112,6 +123,7 @@
 	}
 
 	function decide(c, api) {
+		if (c.dodge) { dodge(c, api); return; }
 		if (!c.seated) {
 			if (c.sat) { // been up already: a swim, and that's it
 				c.push(swim(rand(WATER.x0, WATER.x1), 142));

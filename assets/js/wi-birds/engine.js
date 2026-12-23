@@ -452,7 +452,7 @@
 		if (packed()) {
 			// a scene needs the room: whoever has been here longest flies off
 			var oldest = critters.filter(function (c) {
-				return !c.gone && !c.leaving && !c.mob && !c.battle && !stays(c) && c.def !== def;
+				return !c.gone && !c.leaving && !c.mob && !c.battle && !c.chase && !c.ninja && !stays(c) && c.def !== def;
 			})[0];
 			if (oldest) scare(oldest);
 		}
@@ -486,12 +486,17 @@
 		return b && b[t] != null ? b[t] : def.when.weight || 1;
 	}
 
+	// some don't share: a def names the one it avoids, and that goes both ways
+	function avoided(def) {
+		return critters.some(function (c) { return c.def.avoids === def.code || (def.avoids && def.avoids === c.def.code); });
+	}
+
 	// Pick who shows up next, weighted, among critters that belong in this
 	// season and time of day and aren't already here in full force. A least
 	// weight leaves out the rarer ones.
 	function pickArrival(least) {
 		var options = Object.keys(species).map(function (k) { return species[k]; }).filter(function (def) {
-			return loaded(def) && inSeason(def) && countOf(def) < maxOf(def) && arrivalWeight(def) >= (least || 0);
+			return loaded(def) && inSeason(def) && countOf(def) < maxOf(def) && arrivalWeight(def) >= (least || 0) && !avoided(def);
 		});
 		if (!options.length || crowded()) return null;
 		var total = options.reduce(function (s, d) { return s + arrivalWeight(d); }, 0);
@@ -649,10 +654,12 @@
 	}
 
 	function drawCritter(c) {
-		var def = c.def, w = def.w, h = def.h;
+		var def = c.def, w = def.w;
 		if (!def.sprite.alpha || c.hidden) return; // hidden: inside a nest box, say
 		var i = def.frames.indexOf(c.frame);
 		var box = frameBox(c);
+		// a wader's feet are under the water
+		var h = def.waterline ? Math.max(1, Math.min(def.h, def.waterline - box.y)) : def.h;
 		if (c.bug) {
 			ctx.fillStyle = '#1a1814';
 			ctx.fillRect(Math.round(c.bug.x), Math.round(c.bug.y + Math.sin(performance.now() / 90) * 1.5), 1, 1);

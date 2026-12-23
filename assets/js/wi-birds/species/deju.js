@@ -15,7 +15,8 @@
  * Two of them sometimes settle a squabble (events/battle.js): a
  * head-forward threat with the tail fanned, then a flutter-up, breast to
  * breast, twirling round each other as they climb. The loser flies off;
- * the winner lands and wears the little crown for a moment.
+ * the winner lands and wears the little crown for a moment. More often one
+ * just chases another round the feeder (events/chase.js).
  */
 (function () {
 	'use strict';
@@ -360,6 +361,10 @@
 			battle(c, api);
 			return;
 		}
+		if (c.chase) {
+			WIB.chase(c, api);
+			return;
+		}
 		if (c.ninja) {
 			c.landed = true;
 			ninja(c, api);
@@ -434,7 +439,9 @@
 			'drink',
 			'tuck', 'perch_blink',
 			// pulling a seed head down
-			'look_up', 'cling_stem', 'foot_peck'],
+			'look_up', 'cling_stem', 'foot_peck',
+			// the chase (events/chase.js): bill open and tail fanned for the chaser; climbs and dives
+			'chase_up', 'chase_down', 'climb_up', 'climb_down', 'dive', 'chase_dive'],
 		anchor: {
 			front: [16, 28], blink: [16, 28], look_l: [16, 28], look_r: [16, 28], puff: [16, 28],
 			perch: [16, 28], peck: [16, 28], drink: [20, 28], hop_crouch: [16, 28], hop_air: [16, 25], tail_flash: [16, 28],
@@ -443,7 +450,8 @@
 			hover_front_up: [16, 15], hover_front_down: [16, 15], hover_back_up: [16, 15], hover_back_down: [16, 15],
 			hover_qfront_up: [17, 15], hover_qfront_down: [17, 15], hover_qback_up: [17, 15], hover_qback_down: [17, 15],
 			tuck: [16, 26], perch_blink: [16, 28],
-			look_up: [16, 28], cling_stem: [22, 11], foot_peck: [16, 28]
+			look_up: [16, 28], cling_stem: [22, 11], foot_peck: [16, 28],
+			chase_up: [16, 26], chase_down: [16, 14], climb_up: [16, 23], climb_down: [16, 19], dive: [16, 23], chase_dive: [16, 23]
 		},
 		kit: 'flier',
 		flight: {
@@ -484,7 +492,7 @@
 		start: function (api) {
 			var def = api.species('deju'), s = { t: 0, back: 0 };
 			if (!def) return s;
-			function free(c) { return c.def === def && !c.gone && !c.leaving && !c.battle && !c.ninja; }
+			function free(c) { return c.def === def && !c.gone && !c.leaving && !c.battle && !c.chase && !c.ninja; }
 			// one already in the garden, else a new one, else whoever can come
 			var here = api.critters().filter(free);
 			var c = here.filter(function (b) { return Y.sceneOf(b.x) === 1; })[0];

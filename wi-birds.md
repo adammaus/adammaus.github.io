@@ -10,9 +10,9 @@ yard_scripts: >-
   species/amro species/modo species/nuthatches species/brcr species/migrants species/dowo species/rbwo
   species/rhwo species/ybsa species/nofl species/howr species/rthu species/amcr species/coha
   species/ghow species/small-owls species/cogd species/mona species/mouse species/egsq species/chip
-  species/cago species/bufr species/cows species/rpbb species/moths species/ecot species/amto
+  species/cago species/bufr species/gbhe species/cows species/rpbb species/moths species/ecot species/amto
   species/bat species/firefly species/cater
-  events/hawk events/mob events/battle
+  events/hawk events/mob events/battle events/chase
 ---
 
 <p class="wi-birds-intro">Welcome to Madison, Wisconsin. Pick a season or time to see who shows up.</p>

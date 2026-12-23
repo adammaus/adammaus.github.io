@@ -29,7 +29,7 @@
 		c.push(api.pose('crest_up', 0.4), api.call(function (b) {
 			b.calling = true;
 			api.critters().forEach(function (o) {
-				if (o.def === b.def || o.def.fearless || o.leaving || o.mob || o.battle) return;
+				if (o.def === b.def || o.def.fearless || o.leaving || o.mob || o.battle || o.chase) return;
 				// only birds that are perched or on the ground, not ones in the air
 				var at = o.spot && SPOTS[o.spot];
 				if (at ? Math.abs(o.x - at.x) < 8 && Math.abs(o.y - at.y) < 2 : o.y === Y.GROUND) o.frozen = rand(1.6, 2.6);

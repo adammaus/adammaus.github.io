@@ -11,6 +11,9 @@ _site/
 .bundle/
 vendor/
 
+# Ignore what the bird yard check installs
+node_modules/
+
 # Ignore other files
 .DS_Store
 *.code-workspace

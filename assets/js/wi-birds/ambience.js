@@ -117,7 +117,7 @@
 
 	// ---------------------------------------- the pond: leaves, ripples, mist
 
-	// the water's middle and half-widths (the ellipse drawn in yard.js)
+	// the water's middle and half-widths (the ellipse drawn in scenery.js)
 	var POND = { x: W + (Y.POND.x0 + Y.POND.x1) / 2, y: 139.5, rx: 66, ry: 6 };
 	var leaves = [], ripples = [];
 

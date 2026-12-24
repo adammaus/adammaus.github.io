@@ -2,7 +2,7 @@
  * WI Birds: the parts of the yard that get a line in "Who's around": the bur
  * oak and what grows or gets drilled on it, the garden's plants, the pond's.
  *
- * Each picture is drawn with the same code as the scenery (yard.js), so it
+ * Each picture is drawn with the same code as the scenery (scenery.js), so it
  * matches the season on screen. WIBirds.yardThings() returns the ones to be
  * seen right now: [{ name, url, note, canvas }].
  */

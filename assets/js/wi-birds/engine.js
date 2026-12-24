@@ -1,5 +1,5 @@
 /*
- * WI Birds, part 2 of 3: the engine.
+ * WI Birds: the engine.
  *
  * Runs the critters that species files register with WIBirds.addSpecies()
  * and the yard events they register with WIBirds.addEvent(). Handles the

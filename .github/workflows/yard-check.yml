@@ -1,0 +1,29 @@
+# Runs _test/yard.js, a quick check of the bird yard, on pull requests that
+# touch it.
+name: Bird yard check
+
+on:
+  pull_request:
+    paths:
+      - 'assets/js/wi-birds/**'
+      - 'assets/birds/**'
+      - 'wi-birds.md'
+      - '_config.yml'
+      - '_includes/**'
+      - '_test/**'
+      - '.github/workflows/yard-check.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  yard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/jekyll-build-pages@v1
+      - run: npm install --no-save playwright@1
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: node _test/yard.js

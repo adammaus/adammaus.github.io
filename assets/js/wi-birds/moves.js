@@ -44,6 +44,15 @@
 		return api.call(function (c) { c.x = Y.SPOTS[c.spot].x + 2 * c.face; });
 	};
 
+	// Queues so many pecks at the suet, clinging to the cage; strike is the
+	// frame with the bill in it.
+	api.peckSuet = function (c, pecks, strike) {
+		c.push(api.upToCage());
+		for (var i = 0; i < pecks; i++) {
+			c.push(api.pose('cling', rand(0.2, 0.5)), api.pose('cling_back', 0.1), api.pose(strike, 0.1), api.chips(1, api.SUET));
+		}
+	};
+
 	// Queues a climb up the oak in so many stretches; atStop() queues what it
 	// does after each one.
 	api.upTrunk = function (c, stretches, atStop) {

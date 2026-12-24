@@ -49,7 +49,7 @@
 		return cv;
 	}
 
-	// The oak in plain daylight. It takes half the drawing time, so it's kept
+	// The oak in plain daylight. It's a third of the drawing time, so it's kept
 	// until its leaves or bark change.
 	var oakKept = null, oakKey = '';
 	function unlitOak() {

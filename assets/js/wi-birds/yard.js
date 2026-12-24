@@ -1192,7 +1192,48 @@
 		c.drawImage(oak, 0, 0);
 		drawFeeder(R, winter);
 		drawGarden(R, winter, c);
+		drawTufts(R, winter);
 		if (specialDay() === 'pumpkin') drawPumpkin(R);
+	}
+
+	// Tufts of longer grass on the lawn: [x, y of the foot, size 1 to 3, has seed
+	// heads]. Canvas coordinates, back to front; they keep clear of the pond,
+	// the stepping stones, the seed pile and the burrows.
+	var TUFTS = [
+		[52, 175, 1], [160, 175, 1], [262, 175, 1], [W + 24, 176, 1], [90, 177, 1], [345, 177, 1], [W + 218, 177, 1],
+		[W + 184, 178, 2, true], [139, 178, 1], [206, 178, 2, true], [W + 254, 178, 1], [14, 180, 2], [W + 10, 182, 2], [228, 182, 2],
+		[76, 183, 2], [118, 184, 3, true], [322, 184, 2], [33, 186, 1], [182, 186, 2], [286, 186, 3, true], [W + 250, 186, 1],
+		[246, 187, 1], [W + 230, 187, 1]
+	];
+	var TUFT_COLORS = { // shade, middle, light
+		spring: ['#478a34', '#78b85a', '#94cf70'], summer: ['#3f7a2e', '#6aa84f', '#86c063'],
+		fall: ['#6f7a34', '#a89a4c', '#c9b468'], winter: ['#8a8060', '#b3a67c', '#cfc49c']
+	};
+
+	function drawTufts(R, winter) {
+		var rnd = seeded(5), colors = TUFT_COLORS[season()];
+		function dot(x, y, color) { R(x, y, x, y, color); }
+		TUFTS.forEach(function (tuft) {
+			var x = tuft[0], y = tuft[1], size = tuft[2];
+			var half = size, tall = size * 2 + (winter ? 1 : 2), i, k;
+			if (winter) R(x - half - 1, y + 1, x + half + 1, y + 1, '#d3dde8');
+			for (i = -half; i <= half; i++) {
+				// tallest in the middle, the outer blades bending outward
+				var h = Math.max(2, tall - Math.abs(i) + Math.floor(rnd() * 3) - 1), out = i > 0 ? 1 : i < 0 ? -1 : 0;
+				if (winter && size > 1 && (i + half) % 2) h = Math.max(1, h - 3); // pressed down by the snow
+				var color = colors[(i + half + Math.floor(rnd() * 2)) % 3];
+				for (k = 0; k < h; k++) dot(x + i + (k > h * 0.55 ? out : 0), y - k, color);
+			}
+			if (tuft[3] && season() !== 'spring') {
+				[-1, 1].forEach(function (side) {
+					var top = tall + (side < 0 ? 4 : 2);
+					for (k = 0; k < top; k++) dot(x + side * (k > 5 ? 2 : 1), y - k, colors[1]);
+					R(x + side * 2, y - top - 2, x + side * 2, y - top, season() === 'summer' ? '#b9b06a' : colors[2]);
+				});
+			}
+			// snow around the foot
+			if (winter) for (i = -half; i <= half; i++) if (rnd() < 0.7) dot(x + i, y, '#ffffff');
+		});
 	}
 
 	// October's jack-o'-lantern in the grass beside the oak. Canvas coordinates.

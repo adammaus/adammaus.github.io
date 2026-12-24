@@ -27,7 +27,15 @@
 	var SEASONS = ['spring', 'summer', 'fall', 'winter'];
 	var TIMES = ['dawn', 'day', 'dusk', 'night'];
 	// how readily a critter turns up, by its weight right now
-	var HOW_OFTEN = [{ name: 'Regular', from: 0.9 }, { name: 'Now and then', from: 0.5 }, { name: 'Rare treat', from: 0 }];
+	// from here up, with its symbol
+	var HOW_OFTEN = [
+		{ name: 'Regular', from: 0.9, color: '#4f9a4a',
+			shape: ['..###..', '.#####.', '#######', '#######', '#######', '.#####.', '..###..'] },
+		{ name: 'Now and then', from: 0.5, color: '#2f7fc4',
+			shape: ['...#...', '..###..', '.#####.', '#######', '.#####.', '..###..', '...#...'] },
+		{ name: 'Rare treat', from: 0, color: '#9a4fc4',
+			shape: ['....#....', '....#....', '...###...', '#########', '.#######.', '..#####..', '.#######.', '.###.###.', '##.....##'] }
+	];
 
 	var tab = 'here';    // here, yard (plants and such) or away
 	var open = null;     // key of the item whose card is open
@@ -74,6 +82,21 @@
 		var w = E.weight(def), i = 0;
 		while (w < HOW_OFTEN[i].from) i++;
 		return i;
+	}
+
+	// its little pixel symbol
+	function mark(often) {
+		var c = el('canvas', 'shelf-mark'), g = c.getContext('2d');
+		c.width = often.shape[0].length;
+		c.height = often.shape.length;
+		c.style.width = c.width * 2 + 'px';
+		c.style.height = c.height * 2 + 'px';
+		c.setAttribute('aria-hidden', 'true');
+		g.fillStyle = often.color;
+		often.shape.forEach(function (row, y) {
+			for (var x = 0; x < row.length; x++) if (row[x] === '#') g.fillRect(x, y, 1, 1);
+		});
+		return c;
 	}
 
 	function whenText(w) {
@@ -188,6 +211,14 @@
 			hint.appendChild(el('i'));
 			hint.appendChild(document.createTextNode('In the yard right now'));
 		}
+		if (tab !== 'yard') {
+			var key = shelf.querySelector('.shelf-hint') || shelf.appendChild(el('p', 'shelf-hint'));
+			HOW_OFTEN.forEach(function (often) {
+				var one = key.appendChild(el('span'));
+				one.appendChild(mark(often));
+				one.appendChild(document.createTextNode(often.name));
+			});
+		}
 		// scenes that don't belong to one critter (or whose critter isn't on the page)
 		if (tab === 'yard') {
 			shelf.appendChild(sceneButtons(E.events.filter(function (ev) {
@@ -205,6 +236,11 @@
 		b.setAttribute('aria-expanded', 'false');
 		b.appendChild(el('span', 'shelf-pic')).appendChild(picture(it, 60, 40, 2));
 		b.appendChild(el('span', null, it.name));
+		if (it.def) {
+			var often = HOW_OFTEN[howOften(it.def)];
+			b.appendChild(mark(often));
+			b.title = often.name;
+		}
 		if (it.def && !it.away) {
 			var many = b.appendChild(el('span', 'shelf-many'));
 			tileSync.push(function () {
@@ -266,7 +302,10 @@
 				return true;
 			}));
 		} else if (def) {
-			var where = text.appendChild(el('p'));
+			var line = text.appendChild(el('p')), often = HOW_OFTEN[howOften(def)];
+			line.appendChild(mark(often));
+			line.appendChild(el('b', null, often.name)).style.color = often.color;
+			var where = line.appendChild(el('span'));
 			var call = button('main', 'shelf-main', 'Call one in', function () { E.callIn(def); sync(); return true; });
 			if (!still.matches) acts.appendChild(call);
 			var look = acts.appendChild(button('look', null, 'Look in the other scene', function () {
@@ -276,7 +315,7 @@
 			}));
 			cardSync.push(function () {
 				var them = WIB.api.critters().filter(function (c) { return c.def === def && !c.gone; }), n = them.length;
-				where.textContent = HOW_OFTEN[howOften(def)].name + ' \u00b7 ' + (n ? n + ' in the yard now' : 'not here this minute');
+				where.textContent = ' \u00b7 ' + (n ? n + ' in the yard now' : 'not here this minute');
 				look.hidden = !n || them.some(function (c) { return Y.sceneOf(c.x) === Y.view.scene; });
 				call.disabled = n >= E.maxOf(def) || E.packed();
 			});

@@ -403,16 +403,36 @@
 	color: #7a5c00;
 }
 
+/* how often it comes by: circle, diamond or star */
+.birdfeeder-who .shelf-mark {
+	display: inline-block;
+	margin-right: 5px;
+	vertical-align: -2px;
+	image-rendering: pixelated;
+}
+
+.birdfeeder-who .shelf-tile .shelf-mark {
+	position: absolute;
+	top: 7px;
+	left: 7px;
+	margin: 0;
+}
+
+.shelf-hint span {
+	display: inline-block;
+	margin-left: 16px;
+}
+
 /* critters of other seasons and times are silhouettes until pointed at */
-.shelf-tile.away canvas,
-.shelf-tile.away img {
+.shelf-tile.away .shelf-pic canvas,
+.shelf-tile.away .shelf-pic img {
 	filter: brightness(0) opacity(0.28);
 }
 
-.shelf-tile.away:hover canvas,
-.shelf-tile.away:hover img,
-.shelf-tile.away[aria-expanded="true"] canvas,
-.shelf-tile.away[aria-expanded="true"] img {
+.shelf-tile.away:hover .shelf-pic canvas,
+.shelf-tile.away:hover .shelf-pic img,
+.shelf-tile.away[aria-expanded="true"] .shelf-pic canvas,
+.shelf-tile.away[aria-expanded="true"] .shelf-pic img {
 	filter: none;
 }
 

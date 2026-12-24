@@ -342,6 +342,46 @@
 		c.push(scolding(false), api.pose(chance(0.3) ? (m.face > 0 ? 'look_r' : 'look_l') : 'perch', rand(0.2, 0.6)));
 	}
 
+	// Tuck the seed into the bark of the trunk for later.
+	function cacheSeed(c, api) {
+		c.push(api.fly('trunk'), api.climb(-rand(3, 9), ['cling', 'cling_peck']), api.pose('cling', 0.3),
+			api.pose('cling_peck', 0.15), api.pose('cling_seed', 0.6),
+			api.pose('cling_peck', 0.15), api.pose('cling', 0.2), api.pose('cling_peck', 0.15),
+			api.call(function (b) { b.seed = false; }), api.pose('cling', 0.4));
+	}
+
+	// On a branch: eat the seed it carried here, else look around for what's next.
+	function onBranch(c, api) {
+		c.face = -1; // face the feeder
+		if (!c.seed && goWorm(c, api)) return;
+		if (!c.seed && c.lookedFrom !== c.spot) {
+			// new perch, nothing to eat: have a look around first
+			c.lookedFrom = c.spot;
+			c.push.apply(c, lookAround(api));
+			return;
+		}
+		if (c.seed) {
+			// pin the seed under its toes and peck it open, side on or facing us
+			if (chance(0.5)) footPecks(c, api, Math.floor(rand(1, 3)));
+			else frontPecks(c, api);
+			c.push(api.call(function (b) { b.seed = false; b.lookedFrom = b.spot; }), api.pose('perch', 0.3));
+			c.push.apply(c, lookAround(api));
+			return;
+		}
+		if (!c.bathed && chance(0.2) && goBath(c, api)) {
+			c.bathed = true;
+			return;
+		}
+		if (c.visits > 0 && chance(0.12) && goGround(c, api)) return;
+		if (c.visits > 0 && goGarden(c, api, 0.15)) return;
+		if (c.visits > 0 && chance(0.75)) {
+			if (goFeed(c, api)) return;
+			c.push.apply(c, lookAround(api));
+			return;
+		}
+		api.leave(c);
+	}
+
 	function decide(c, api) {
 		if (c.mob) {
 			mob(c, api);
@@ -379,10 +419,7 @@
 		if (kind === 'tray' || kind === 'cling' || kind === 'hang' || kind === 'top') {
 			// done at the feeder: off to a branch (or straight to the trunk to cache)
 			if (c.seed && chance(0.2) && !api.isTaken('trunk')) {
-				c.push(api.fly('trunk'), api.climb(-rand(3, 9), ['cling', 'cling_peck']), api.pose('cling', 0.3),
-					api.pose('cling_peck', 0.15), api.pose('cling_seed', 0.6),
-					api.pose('cling_peck', 0.15), api.pose('cling', 0.2), api.pose('cling_peck', 0.15),
-					api.call(function (b) { b.seed = false; }), api.pose('cling', 0.4));
+				cacheSeed(c, api);
 				return;
 			}
 			if (!goBranch(c, api)) api.leave(c);
@@ -390,34 +427,7 @@
 		}
 
 		if (kind === 'branch') {
-			c.face = -1; // face the feeder
-			if (!c.seed && goWorm(c, api)) return;
-			if (!c.seed && c.lookedFrom !== c.spot) {
-				// new perch, nothing to eat: have a look around first
-				c.lookedFrom = c.spot;
-				c.push.apply(c, lookAround(api));
-				return;
-			}
-			if (c.seed) {
-				// pin the seed under its toes and peck it open, side on or facing us
-				if (chance(0.5)) footPecks(c, api, Math.floor(rand(1, 3)));
-				else frontPecks(c, api);
-				c.push(api.call(function (b) { b.seed = false; b.lookedFrom = b.spot; }), api.pose('perch', 0.3));
-				c.push.apply(c, lookAround(api));
-				return;
-			}
-			if (!c.bathed && chance(0.2) && goBath(c, api)) {
-				c.bathed = true;
-				return;
-			}
-			if (c.visits > 0 && chance(0.12) && goGround(c, api)) return;
-			if (c.visits > 0 && goGarden(c, api, 0.15)) return;
-			if (c.visits > 0 && chance(0.75)) {
-				if (goFeed(c, api)) return;
-				c.push.apply(c, lookAround(api));
-				return;
-			}
-			api.leave(c);
+			onBranch(c, api);
 			return;
 		}
 

@@ -3,9 +3,9 @@ layout: page
 title: WI Birds
 permalink: /wi-birds/
 # The yard's scripts (assets/js/wi-birds), in the order they load: the yard,
-# the engine and what plugs into it, then a file for each critter and scene.
+# its drawing, the engine and what plugs into it, then a file for each critter and scene.
 yard_scripts: >-
-  yard engine moves ambience things list
+  yard scenery engine moves ambience things list
   species/bcch species/deju species/wtsp species/sparrows species/amgo species/noca species/blja
   species/amro species/modo species/nuthatches species/brcr species/migrants species/dowo species/rbwo
   species/rhwo species/ybsa species/nofl species/howr species/rthu species/amcr species/coha

@@ -42,12 +42,7 @@
 	}
 
 	function atSuet(c, api) {
-		c.push(api.upToCage());
-		var n = Math.floor(rand(4, 9));
-		for (var i = 0; i < n; i++) {
-			c.push(api.pose('cling', rand(0.2, 0.5)), api.pose('cling_back', 0.1), api.pose('cling_tap', 0.1),
-				api.chips(1, api.SUET));
-		}
+		api.peckSuet(c, Math.floor(rand(4, 9)), 'cling_tap');
 		if (chance(0.3)) c.push(api.pose('blink', 0.12));
 		c.push(api.pose('cling', rand(0.3, 0.6)));
 	}

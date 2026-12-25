@@ -46,7 +46,7 @@
 			var r = Math.random();
 			if (r < 0.35) {
 				// probe a crack in the bark
-				c.push(api.pose('trunk_probe', rand(0.25, 0.4)), api.chips(1, api.BARK, -6, -5),
+				c.push(api.pose('trunk_probe', rand(0.25, 0.4)), api.chips(1, api.BARK, 1, -c.def.billOff),
 					api.pose('trunk', rand(0.3, 0.6)));
 				if (chance(0.5)) c.push(api.pose('trunk_probe', rand(0.25, 0.4)), api.pose('trunk', rand(0.3, 0.6)));
 			} else if (r < 0.6) {
@@ -61,11 +61,11 @@
 	function wedgeSeed(c, api) {
 		c.push(api.pose('cling_seed', rand(0.4, 0.7)), api.pose('cling_hammer', 0.25), api.call(function (b) {
 			b.seed = false;
-			b.wedged = { x: b.x + b.def.wedge[0] * b.face, y: b.y + b.def.wedge[1] };
+			b.wedged = { x: b.x + b.face, y: b.y - b.def.billOff };
 		}), api.pose('cling', rand(0.3, 0.5)));
 		var n = Math.floor(rand(5, 10));
 		for (var i = 0; i < n; i++) {
-			c.push(api.pose('cling_back', rand(0.12, 0.22)), api.pose('cling_hammer', 0.09), api.chips(1, SEED_CHIPS, 4, 9));
+			c.push(api.pose('cling_back', rand(0.12, 0.22)), api.pose('cling_hammer', 0.09), api.chips(1, SEED_CHIPS, 1, c.def.billOff));
 		}
 		c.push(api.pose('cling', 0.3), api.call(function (b) { b.wedged = null; }), // eaten
 			api.pose('cling', rand(0.4, 0.8)));
@@ -81,7 +81,7 @@
 	}
 
 	function atSuet(c, api) {
-		api.peckSuet(c, Math.floor(rand(4, 8)), 'cling_hammer');
+		api.peckSuet(c, Math.floor(rand(4, 8)), 'cling_hammer', c.def.billOff);
 		c.push(api.pose('cling', rand(0.3, 0.6)));
 	}
 
@@ -157,8 +157,9 @@
 
 	var DAYLIGHT = ['dawn', 'day', 'dusk'];
 
-	// What both have in common; o fills in the rest. o.wedge is where the seed
-	// sits in the bark, from the feet; o.bill the bill tip in flight frames.
+	// What both have in common; o fills in the rest. o.billOff is how far from
+	// the feet the bill hits the bark (up the trunk, or down it when head
+	// down); o.bill the bill tip in flight frames.
 	function add(o) {
 		var def = {
 			sheet: o.code + '.png',
@@ -222,7 +223,7 @@
 			up: [14, 21], down: [14, 6], glide: [14, 21],
 			tuck: [14, 21], front: [14, 28], front_blink: [14, 28]
 		},
-		tucked: 'tuck', wedge: [0, -11], bill: [27, 20, 5], stillDown: 22,
+		tucked: 'tuck', billOff: 4, bill: [27, 20, 5], stillDown: 22,
 		when: { times: DAYLIGHT, weight: 0.6, max: 3 }
 	});
 
@@ -242,7 +243,7 @@
 			front: [14, 28], blink: [14, 28], perch: [14, 28], perch_blink: [14, 28], peck: [14, 28], perch_seed: [14, 28], hank: [14, 28],
 			up: [14, 21], down: [14, 8], glide: [14, 21], tuck: [14, 21]
 		},
-		tucked: 'tuck', wedge: [0, -11], bill: [27, 20, 7], stillDown: -30, calls: true,
+		tucked: 'tuck', billOff: 5, bill: [27, 20, 7], stillDown: -30, calls: true,
 		when: { seasons: ['winter'], times: DAYLIGHT, weight: 0.4, max: 3 }
 	});
 })();

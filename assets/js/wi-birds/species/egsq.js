@@ -3,7 +3,8 @@
  *
  * Here all year. Bounds in from the edge, cleans up spilled seed, and in fall
  * buries acorns in the lawn (in winter it digs them up again). It tries the
- * feeder pole and is stopped by the baffle every time. It goes up the oak
+ * feeder pole and is stopped by the baffle every time. It also leaps for the
+ * tray, from the lawn or off the oak's low limb, and misses. It goes up the oak
  * and out along the low limb, where the birds make way for it, and comes
  * back down head first. Two of them chase each other along the limb.
  * Not a bird, so no banding code.
@@ -202,6 +203,77 @@
 		};
 	}
 
+	// ----------------------------------------------- the leap for the feeder
+
+	// Two ways to miss the tray: where it jumps from, which way, and the feet's
+	// x and y as it swipes at the tray and x where it comes down.
+	var LEAPS = {
+		lawn: { x: Y.FEEDER_X - 87, dir: 1, miss: { x: Y.FEEDER_X - 51, y: 84 }, land: Y.FEEDER_X - 53, up: 0 },
+		limb: { x: SPOTS.branch0.x, dir: -1, miss: { x: Y.FEEDER_X + 50, y: 80 }, land: Y.FEEDER_X + 46, up: 6 }
+	};
+	var PULL = 380; // px/s2, what goes up...
+
+	// Through the air, up to l.miss and down to the grass. l.up is how much
+	// higher than both its start and the tray it goes.
+	function flight(l, api) {
+		var sx, sy, vy, atMiss, down, swiped = false;
+		function timeTo(y) { return (vy + Math.sqrt(Math.max(0, vy * vy + 2 * PULL * (y - sy)))) / PULL; }
+		return {
+			start: function (c) {
+				sx = c.x + 10 * l.dir; // it pushed off from its hind feet
+				sy = c.y;
+				vy = Math.sqrt(2 * PULL * (sy - Math.min(sy, l.miss.y) + l.up));
+				atMiss = timeTo(l.miss.y);
+				down = timeTo(GROUND);
+			},
+			run: function (c, t) {
+				var q = Math.min(1, t / atMiss), r = Math.max(0, Math.min(1, (t - atMiss) / (down - atMiss)));
+				c.x = sx + (l.miss.x - sx) * q + (l.land - l.miss.x) * r;
+				c.y = Math.min(GROUND, sy - vy * t + PULL * t * t / 2);
+				if (t < atMiss - 0.08) c.frame = PULL * t - vy > 40 ? 'soar_down' : 'soar';
+				else if (t < atMiss + 0.14) c.frame = 'miss';
+				else c.frame = Math.floor(t / 0.08) % 2 ? 'fall_b' : 'fall_a';
+				if (!swiped && t >= atMiss) {
+					swiped = true;
+					clearOut(l, api);
+				}
+				return t >= down;
+			}
+		};
+	}
+
+	// Whoever was eating at that side of the feeder leaves.
+	function clearOut(l, api) {
+		api.critters().forEach(function (o) {
+			var kind = o.spot && SPOTS[o.spot].kind;
+			if (/^(tray|trayCling|cling|top|hang)$/.test(kind) && Math.abs(o.x - l.miss.x) < 34 && !o.leaving && !o.gone) api.scare(o);
+		});
+	}
+
+	// It's where it jumps from already. All goes well until the tray.
+	function goLeap(c, api, l) {
+		c.push(api.faceTo(l.dir), api.pose('alert', rand(0.5, 0.9)), api.pose('crouch', rand(0.5, 0.8)), api.pose('stand', 0.25), api.pose('crouch', rand(0.4, 0.7)),
+			api.call(function (b) {
+				api.claim(b, null);
+				b.limb = false;
+				b.pole = -l.dir; // busy at this side of the feeder
+			}), api.pose('launch', 0.12), flight(l, api), api.call(function (b) {
+				for (var i = 0; i < 6; i++) {
+					api.particle({
+						x: b.x + rand(-14, 14), y: GROUND - 1, vx: rand(-20, 20), vy: -rand(8, 22),
+						color: Y.isWinter() ? '#e8eef6' : '#8a9a6a', floor: GROUND, life: rand(0.3, 0.6)
+					});
+				}
+			}), api.pose('land', 0.16), api.pose('flop', rand(1.2, 2)), api.pose('land', 0.2), api.call(function (b) { b.pole = 0; }),
+			api.pose('stand', rand(0.4, 0.7)), api.pose('front', rand(0.9, 1.5))); // nobody saw that
+		flick(c, api);
+	}
+
+	function leapFromLawn(c, api) {
+		boundTo(c, api, c.x, LEAPS.lawn.x);
+		goLeap(c, api, LEAPS.lawn);
+	}
+
 	// ------------------------------------------------------------ in the oak
 
 	function hunter(api) {
@@ -226,6 +298,12 @@
 	}
 
 	function onLimb(c, api) {
+		if (c.wantLeap || chance(0.25)) {
+			c.wantLeap = null;
+			c.push(run(LEAPS.limb.x, 55, limbTop));
+			goLeap(c, api, LEAPS.limb);
+			return;
+		}
 		eat(c, api);
 		lookAround(c, api);
 		if (chance(0.5)) eat(c, api);
@@ -288,9 +366,15 @@
 			goPole(c, api);
 			return;
 		}
+		if (c.wantLeap) {
+			if (c.wantLeap === 'limb' && goLimb(c, api)) return;
+			c.wantLeap = null;
+			leapFromLawn(c, api);
+			return;
+		}
 		if (--c.visits < 0) { api.leave(c); return; }
 		var r = Math.random(), s = Y.season();
-		if (!scene && r < 0.2) { goPole(c, api); return; }
+		if (!scene && r < 0.2) { (chance(0.6) ? goPole : leapFromLawn)(c, api); return; }
 		if (!scene && r < 0.45 && goLimb(c, api)) return;
 		if (r > (s === 'fall' ? 0.65 : 0.85) && (s === 'fall' || s === 'winter')) { acorn(c, api, LAWN_X[scene]); return; }
 		boundTo(c, api, c.x, rand(SEED_X[scene][0], SEED_X[scene][1]));
@@ -306,12 +390,17 @@
 		sheet: 'egsq.png', // second row: the black form
 		w: 44, h: 36,
 		frames: ['stand', 'blink', 'tail_up', 'eat_a', 'eat_b', 'alert', 'front', 'run_a', 'run_b', 'dig_a', 'dig_b',
-			'climb_a', 'climb_b', 'hang', 'slip'],
-		// between the feet on the ground; where the feet touch the bark when climbing
+			'climb_a', 'climb_b', 'hang', 'slip',
+			// leaping for the feeder
+			'crouch', 'launch', 'soar', 'soar_down', 'miss', 'fall_a', 'fall_b', 'land', 'flop'],
+		// between the feet on the ground, and below the body in the air; the hind
+		// feet when it pushes off; where the feet touch the bark when climbing
 		anchor: {
 			stand: [23, 36], blink: [23, 36], tail_up: [23, 36], eat_a: [23, 36], eat_b: [23, 36], alert: [23, 36],
 			front: [22, 36], run_a: [23, 36], run_b: [23, 36], dig_a: [23, 36], dig_b: [23, 36],
-			climb_a: [26, 18], climb_b: [26, 18], hang: [26, 18], slip: [26, 18]
+			climb_a: [26, 18], climb_b: [26, 18], hang: [26, 18], slip: [26, 18],
+			crouch: [23, 36], launch: [13, 36], soar: [23, 36], soar_down: [23, 36], miss: [23, 36],
+			fall_a: [23, 36], fall_b: [23, 36], land: [23, 36], flop: [23, 36]
 		},
 		kit: 'walker',
 		when: { times: ['dawn', 'day', 'dusk'], weight: 1.2, max: 2 },
@@ -348,6 +437,24 @@
 		}
 	});
 
+	// A squirrel for one of the two feeder scenes: one that's on the lawn, or a
+	// new one.
+	function volunteer(api) {
+		var def = api.species('egsq');
+		if (!def) return null;
+		var here = api.critters().filter(function (c) { return c.def === def && !c.gone && !c.leaving && !c.pole; });
+		var c = here.filter(function (o) { return !o.limb && o.x < W; })[0];
+		if (!c && api.countOf(def) < api.maxOf(def)) {
+			c = api.spawn(def);
+			if (c.x > W) { c.x = W + 20; c.face = -1; } // called in from the garden's side
+		}
+		if (!c && here.length) { // or one from up in the oak or over in the garden
+			c = here[0];
+			if (!c.limb) { c.clear(); c.push(run(W + 20, 130)); }
+		}
+		return c || null;
+	}
+
 	WIB.addEvent({
 		name: 'Squirrel vs. baffle',
 		critter: 'egsq',
@@ -355,20 +462,22 @@
 		when: { times: ['dawn', 'day', 'dusk'] },
 		every: [240, 600],
 		start: function (api) {
-			var def = api.species('egsq');
-			if (!def) return {};
-			// one that's on the lawn by the feeder, or a new one
-			var here = api.critters().filter(function (c) { return c.def === def && !c.gone && !c.leaving && !c.pole; });
-			var c = here.filter(function (o) { return !o.limb && o.x < W; })[0];
-			if (!c && api.countOf(def) < api.maxOf(def)) {
-				c = api.spawn(def);
-				if (c.x > W) { c.x = W + 20; c.face = -1; } // called in from the garden's side
-			}
-			if (!c && here.length) { // or one from up in the oak or over in the garden
-				c = here[0];
-				if (!c.limb) { c.clear(); c.push(run(W + 20, 130)); }
-			}
+			var c = volunteer(api);
 			if (c) c.wantPole = true;
+			return {};
+		},
+		update: function () { return true; }
+	});
+
+	WIB.addEvent({
+		name: 'Squirrel\u2019s big leap',
+		critter: 'egsq',
+		scene: 0,
+		when: { times: ['dawn', 'day', 'dusk'] },
+		every: [300, 800],
+		start: function (api) {
+			var c = volunteer(api);
+			if (c) c.wantLeap = pick(['lawn', 'limb']);
 			return {};
 		},
 		update: function () { return true; }

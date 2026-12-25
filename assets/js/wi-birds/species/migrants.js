@@ -26,7 +26,6 @@
 	var rand = Y.rand, chance = Y.chance, pick = Y.pick;
 
 	var DAYLIGHT = ['dawn', 'day', 'dusk'];
-	var SUET = ['#d9c27a', '#c9ad5c'];
 
 	// ---------------------------------------------------- things they all do
 
@@ -92,8 +91,17 @@
 			var dy = up ? -Math.min(rand(8, 20), y - TRUNK_TOP) : Math.min(rand(8, 20), TRUNK_LOW - y);
 			c.push(api.climb(dy, up ? ['cling', 'cling_step'] : ['trunk', 'trunk_step'], 3), api.pose(up ? 'cling' : 'trunk', rand(0.2, 0.5)));
 			y += dy;
-			// (no pecking here: it needs a drawing with the bill on the bark)
+			if (chance(0.6)) probe(c, api, up ? 'cling' : 'trunk');
 		}
+	}
+
+	// A peck or two at the bark, head up (cling) or head down (trunk).
+	function probe(c, api, way) {
+		var n = Math.floor(rand(1, 4));
+		for (var i = 0; i < n; i++) {
+			c.push(api.pose(way + '_back', 0.12), api.pose(way + '_peck', 0.12), api.chips(chance(0.4) ? 1 : 0, api.BARK, 1, way === 'cling' ? 5 : -5));
+		}
+		c.push(api.pose(way, rand(0.3, 0.6)));
 	}
 
 	// Along the top of the big low branch, following its bends.
@@ -152,13 +160,7 @@
 	// ------------------------------------------------------- the yellow-rump
 
 	function atSuet(c, api) {
-		c.push(api.call(function (b) { b.x = SPOTS[b.spot].x + 2 * b.face; }));
-		var n = Math.floor(rand(4, 8));
-		for (var i = 0; i < n; i++) {
-			c.push(api.pose('cling', rand(0.2, 0.5)), api.pose('cling_peck', 0.12), api.call(function (b) {
-				api.particle({ x: b.x, y: b.y - 9, vx: -b.face * rand(6, 18), vy: rand(-14, -4), color: pick(SUET), floor: Y.GROUND - 1, life: rand(0.5, 1) });
-			}));
-		}
+		api.peckSuet(c, Math.floor(rand(4, 8)), 'cling_peck', 6);
 		c.push(api.pose('cling', rand(0.3, 0.6)));
 	}
 
@@ -350,9 +352,12 @@
 		h: 28,
 		sexes: ['male', 'female'],
 		frames: ['front', 'blink', 'look', 'perch', 'perch_blink', 'glean', 'sing', 'cling', 'cling_step', 'cling_peck', 'trunk', 'trunk_step',
-			'up', 'down', 'glide', 'tuck'],
+			'up', 'down', 'glide', 'tuck', 'cling_back', 'trunk_back', 'trunk_peck'],
 		// where the feet grip the bark
-		grip: { cling: [22, 10], cling_step: [22, 10], cling_peck: [22, 10], trunk: [22, 17], trunk_step: [22, 17] },
+		grip: {
+			cling: [22, 10], cling_step: [22, 10], cling_back: [22, 10], cling_peck: [22, 10],
+			trunk: [22, 17], trunk_step: [22, 17], trunk_back: [22, 17], trunk_peck: [22, 17]
+		},
 		when: { seasons: ['spring', 'fall'], times: DAYLIGHT, weight: 0.4, max: 3 },
 		places: { branch: 0.5, trunk: 1 },
 		song: 6,
@@ -380,8 +385,8 @@
 		h: 28,
 		sexes: ['spring male', 'female or fall'],
 		dress: function () { return Y.season() === 'spring' && chance(0.6) ? 0 : 1; },
-		frames: ['front', 'blink', 'look', 'perch', 'perch_blink', 'glean', 'cling', 'cling_peck', 'up', 'down', 'glide', 'tuck', 'snap'],
-		grip: { cling: [23, 11], cling_peck: [23, 11] },
+		frames: ['front', 'blink', 'look', 'perch', 'perch_blink', 'glean', 'cling', 'cling_peck', 'up', 'down', 'glide', 'tuck', 'snap', 'cling_back'],
+		grip: { cling: [23, 11], cling_back: [23, 11], cling_peck: [23, 11] },
 		when: { seasons: ['spring', 'fall'], times: DAYLIGHT, weight: 0.7, max: 3 },
 		places: { branch: 1, cling: 0.35 },
 		acts: [[3, flycatch], [2, glean], [1, look]]

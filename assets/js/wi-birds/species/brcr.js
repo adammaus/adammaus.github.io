@@ -74,13 +74,6 @@
 		c.push(api.pose('cling', rand(0.4, 0.8)));
 	}
 
-	function toBase() {
-		var f = {};
-		Object.keys(DEF.flight).forEach(function (k) { f[k] = DEF.flight[k]; });
-		f.y = BASE;
-		return f;
-	}
-
 	// A hawk! Slip onto the bark in front, clear of the hollow, and flatten.
 	function holdStill(c, api) {
 		if (c.spot !== 'trunk' || c.def.flight.frames.indexOf(c.frame) >= 0 || c.frame === 'glide' || c.frame === 'tuck') return false;
@@ -100,11 +93,11 @@
 			if (!c.up) { c.up = true; climb(c, api); return; }
 			c.up = false;
 			// down to the bottom of the tree to do it all again
-			if (--c.climbs > 0) c.push(api.fly('trunk', 0, 0, toBase()));
+			if (--c.climbs > 0) c.push(api.fly('trunk', null, BASE));
 			else api.leave(c);
 			return;
 		}
-		if (!api.isTaken('trunk')) { c.push(api.fly('trunk', 0, 0, toBase())); return; }
+		if (!api.isTaken('trunk')) { c.push(api.fly('trunk', null, BASE)); return; }
 		// somebody's on the oak: wait on a branch for a turn
 		if (c.spot && c.waits-- > 0) {
 			c.push(api.pose('perch', rand(1.5, 3)), api.pose('perch_blink', 0.12), api.pose('perch', rand(0.5, 1)));
@@ -115,7 +108,7 @@
 		else api.leave(c);
 	}
 
-	var DEF = {
+	WIB.addSpecies({
 		code: 'brcr',
 		name: 'Brown Creeper',
 		url: 'https://www.inaturalist.org/taxa/7458-Certhia-americana',
@@ -154,6 +147,5 @@
 			a.x = LEFT + 17; a.y = 108; a.frame = 'back'; a.face = 1;
 			return [a];
 		}
-	};
-	WIB.addSpecies(DEF);
+	});
 })();

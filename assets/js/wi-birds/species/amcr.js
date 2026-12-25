@@ -150,22 +150,6 @@
 	};
 	WIB.addSpecies(def);
 
-	// draw one frame straight from the crow atlas (for props and far birds)
-	function drawFrame(ctx, frame, x, y, face, alpha) {
-		var img = def.sprite.image, w = def.w, h = def.h;
-		var i = def.frames.indexOf(frame), a = def.anchor[frame];
-		ctx.save();
-		ctx.globalAlpha = alpha || 1;
-		if (face < 0) {
-			ctx.translate(Math.round(x - (w - a[0])) + w, Math.round(y - a[1]));
-			ctx.scale(-1, 1);
-			ctx.drawImage(img, i * w, 0, w, h, 0, 0, w, h);
-		} else {
-			ctx.drawImage(img, i * w, 0, w, h, Math.round(x - a[0]), Math.round(y - a[1]), w, h);
-		}
-		ctx.restore();
-	}
-
 	// ------------------------------------------------------ crow flyover
 
 	var FLOCK_EDGE = 60; // room on either side of the scene to fly in from
@@ -197,7 +181,7 @@
 			});
 			return s.birds.every(function (b) { return s.dir > 0 ? b.x > s.left + Y.W + 30 : b.x < s.left - 30; });
 		},
-		draw: function (ctx, s) {
+		draw: function (ctx, s, api) {
 			if (s.over) return;
 			// The haze goes over the flock as a whole: crows seen through each
 			// other would be darker where they overlap.
@@ -205,7 +189,7 @@
 			c.clearRect(0, 0, flock.width, flock.height);
 			c.save();
 			c.translate(FLOCK_EDGE - s.left, Y.OY);
-			s.birds.forEach(function (b) { drawFrame(c, Math.floor(b.t / 0.2) % 2 ? 'far_down' : 'far_up', b.x, b.y, s.dir); });
+			s.birds.forEach(function (b) { api.drawFrame(c, def, Math.floor(b.t / 0.2) % 2 ? 'far_down' : 'far_up', b.x, b.y, s.dir); });
 			c.restore();
 			ctx.save();
 			ctx.globalAlpha = 0.6;
@@ -283,9 +267,9 @@
 			if (s.mouse) s.left += dt; // both were chased off before one could take it
 			return !s.mouse || s.left > UNCLAIMED;
 		},
-		draw: function (ctx, s) {
+		draw: function (ctx, s, api) {
 			if (s.over || !s.mouse) return;
-			drawFrame(ctx, 'mouse', s.x, Y.GROUND, 1, Math.max(0.05, Math.min(1, UNCLAIMED - s.left)));
+			api.drawFrame(ctx, def, 'mouse', s.x, Y.GROUND, 1, Math.max(0.05, Math.min(1, UNCLAIMED - s.left)));
 		}
 	});
 })();

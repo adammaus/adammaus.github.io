@@ -232,21 +232,11 @@
 		return list;
 	}
 
-	// single file, each keeping up with the one in front
-	function followOn(c, dt) {
-		var x = c.x, gap = 25;
-		c.brood.forEach(function (g) {
-			var dx = x - g.x, far = Math.abs(dx) - gap;
-			g.moving = far > 0.5;
-			if (g.moving) {
-				g.x += (dx > 0 ? 1 : -1) * Math.min(far, 22 * dt);
-				g.face = dx > 0 ? 1 : -1;
-				g.t += dt;
-			}
+	function followOn(c, dt, api) {
+		api.followOn(c, c.brood, [25, 11], 22, dt);
+		c.brood.forEach(function (g) { // in and out of the water
 			var line = onWater(g.x) ? LANES[c.lane] + 2 : GROUND;
 			g.y += Math.max(-24 * dt, Math.min(24 * dt, line - g.y));
-			x = g.x;
-			gap = 11;
 		});
 	}
 
@@ -291,9 +281,9 @@
 		},
 		decide: decide,
 		leave: leave,
-		drawExtra: function (ctx, c) {
+		drawExtra: function (ctx, c, box, api) {
 			(c.brood || []).forEach(function (g) {
-				drawFrame(ctx, onWater(g.x) ? 'gosling_swim' : g.moving && Math.floor(g.t / 0.14) % 2 ? 'gosling_walk_b' : 'gosling_walk_a', g.x, g.y, g.face);
+				api.drawFrame(ctx, def, onWater(g.x) ? 'gosling_swim' : g.moving && Math.floor(g.t / 0.14) % 2 ? 'gosling_walk_b' : 'gosling_walk_a', g.x, g.y, g.face);
 			});
 		},
 		still: function (api, make) {
@@ -307,20 +297,9 @@
 
 	WIB.addAmbience({
 		update: function (dt, api) {
-			api.critters().forEach(function (c) { if (c.def === def && c.brood) followOn(c, dt); });
+			api.critters().forEach(function (c) { if (c.def === def && c.brood) followOn(c, dt, api); });
 		}
 	});
-
-	// one frame straight from the atlas (goslings and far birds)
-	function drawFrame(ctx, frame, x, y, face, alpha) {
-		var w = def.w, h = def.h, i = def.frames.indexOf(frame), a = def.anchor[frame];
-		ctx.save();
-		ctx.globalAlpha = alpha || 1;
-		ctx.translate(Math.round(x), Math.round(y));
-		ctx.scale(face, 1);
-		ctx.drawImage(def.sprite.image, i * w, 0, w, h, -a[0], -a[1], w, h);
-		ctx.restore();
-	}
 
 	// ------------------------------------------------------- geese in a V
 
@@ -348,11 +327,11 @@
 			s.x += s.dir * 30 * dt;
 			return s.dir > 0 ? s.x > s.left + W + s.tail : s.x < s.left - s.tail;
 		},
-		draw: function (ctx, s) {
+		draw: function (ctx, s, api) {
 			if (s.over) return;
 			s.birds.forEach(function (b) {
 				var k = Math.floor((s.t + b.t) / 0.13) % 4;
-				drawFrame(ctx, 'far_' + BEAT[k], s.x + b.dx, s.y + b.dy + Math.sin(s.t * 0.8 + b.sway) * 1.2, s.dir, 0.85);
+				api.drawFrame(ctx, def, 'far_' + BEAT[k], s.x + b.dx, s.y + b.dy + Math.sin(s.t * 0.8 + b.sway) * 1.2, s.dir, 0.85);
 			});
 		}
 	});

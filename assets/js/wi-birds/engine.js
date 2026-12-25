@@ -29,6 +29,7 @@
  *     scene: 1,            // optional: the only scene it lives in; Call one in goes there
  *     haunts: 0,           // optional: where it spends nearly all its time (woodpeckers
  *                          // and their oak), so no company for the other scene
+ *     broad: 40,           // optional: how close to its spot (px) nobody else fits
  *     residents() -> [...], // optional: always there while in season (the cows on
  *                          // the hill); its file moves and draws them itself
  *     still(api) -> critters
@@ -105,9 +106,17 @@
 	// screen carry on, but newcomers pick where you're looking).
 	function freeSpots(filter) {
 		if (typeof filter === 'string') return freeSpots(function (s) { return s.kind === filter; });
-		var all = Object.keys(SPOTS).filter(function (k) { return !taken[k] && filter(SPOTS[k], k); });
+		var all = Object.keys(SPOTS).filter(function (k) { return !taken[k] && !squeezed(SPOTS[k]) && filter(SPOTS[k], k); });
 		var here = all.filter(function (k) { return Y.sceneOf(SPOTS[k].x) === Y.view.scene; });
 		return here.length ? here : all;
+	}
+
+	// no room next to somebody broad (a turkey on its limb)
+	function squeezed(s) {
+		return critters.some(function (c) {
+			var at = c.def.broad && SPOTS[c.spot];
+			return at && Math.abs(at.x - s.x) < c.def.broad && Math.abs(at.y - s.y) < 12;
+		});
 	}
 
 	function groupBusy(group, me) {
@@ -191,13 +200,13 @@
 	// how far along a move is at p of its time (0 to 1): slow at both ends
 	function easeInOut(p) { return p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2; }
 
-	// Fly to a spot (claiming it) or to a point, in short bounding bursts. If
+	// Fly to a spot (claiming it) or to a point, in short bounding bursts. With
+	// both, it takes the spot but lands at that x or y (low on the trunk, say). If
 	// another critter took the spot since this was queued, the rest of the plan
 	// is dropped and the critter thinks again.
 	// opts: { frames: [up, down], glide, speed, landFrame(kind),
 	//         flareToGround (use glide for landings on the lawn too),
-	//         tucked, undulate: { period, flap, amp } for bounding flight,
-	//         y (land this high on the spot instead, e.g. low on the trunk) }
+	//         tucked, undulate: { period, flap, amp } for bounding flight }
 	function fly(spotName, x, y, opts) {
 		var sx, sy, tx, ty, dur, arc, tooLate = false;
 		return {
@@ -210,8 +219,8 @@
 				opts = opts || c.def.flight || {};
 				if (spotName) {
 					claim(c, spotName);
-					tx = SPOTS[spotName].x;
-					ty = opts.y != null ? opts.y : SPOTS[spotName].y;
+					tx = x != null ? x : SPOTS[spotName].x;
+					ty = y != null ? y : SPOTS[spotName].y;
 				} else {
 					claim(c, null);
 					tx = x;
@@ -265,7 +274,7 @@
 	// Queues the whole thing. opts: { out, drop (px), frames: [up, down],
 	// catchFrame (as it snaps the bug up), glide, speed }. The engine draws c.bug.
 	function sally(c, opts) {
-		var home = { x: SPOTS[c.spot].x, y: SPOTS[c.spot].y };
+		var home = { x: c.x, y: c.y };
 		var dir = c.face, out = opts.out, drop = opts.drop, dur = out / (opts.speed || 30);
 		var got = chance(0.8);
 		c.push(pose('perch', rand(0.6, 1.4)), call(function (b) {
@@ -287,7 +296,9 @@
 				b.frame = 'perch';
 				return true;
 			}
-		}, pose('perch', rand(0.4, 0.9)), pose('perch_blink', 0.12), pose('perch', 0.4), faceTo(dir));
+		}, pose('perch', rand(0.4, 0.9)));
+		if (c.def.frames.indexOf('perch_blink') >= 0) c.push(pose('perch_blink', 0.12), pose('perch', 0.4));
+		c.push(faceTo(dir));
 	}
 
 	// A single hop of dx pixels (crouch, air, crouch).
@@ -722,8 +733,13 @@
 		if (layer) ctx.drawImage(layer, cam, 0, W, H, cam, -OY, W, H);
 	}
 
+	// a prop that changes while you watch: the cell with the look it has now
+	function drawProp(p, look) {
+		if (Y.layers.props) ctx.drawImage(Y.layers.props, look * p.w, p.y, p.w, p.h, p.x, p.y - OY, p.w, p.h);
+	}
+
 	// walking on the lawn where the garden bed's plants stand in front
-	function behindBed(c) { return c.y === GROUND && !c.spot && c.x > W + Y.BED_X - 6; }
+	function behindBed(c) { return c.y === GROUND && !c.spot && Math.max(c.x, c.tail || 0) > W + Y.BED_X - Math.max(6, c.def.w / 2 - 6); }
 	// on the lawn, or just off it in a bound, back of the pond's cattails
 	function behindReeds(c) { return c.y > GROUND - 12 && c.y < GROUND + 14 && c.x > W && c.x < W + 70; }
 	function behind(c) { return behindBed(c) || behindReeds(c); }
@@ -743,6 +759,8 @@
 			drawLayer(Y.layers.oak, cam);
 		}
 		if (Y.SNOWMAN.nose) drawLayer(Y.layers.nose, cam);
+		drawProp(Y.nest, Y.nest.look);
+		drawProp(Y.orange, Y.orange.look);
 		ambience.forEach(function (a) { if (a.under) a.under(ctx); });
 		activeEvents.forEach(function (a) { if (a.def.draw && !a.def.behindOak) a.def.draw(ctx, a.state, api); });
 		for (var i = 0; i < particles.length; i++) {
@@ -757,10 +775,7 @@
 		var order = critters.slice().sort(function (a, b) { return (a.def.layer || 0) - (b.def.layer || 0) || a.y - b.y; });
 		order.filter(behind).forEach(drawCritter);
 		drawLayer(Y.layers.bed, cam);
-		if (Y.layers.stem) {
-			var st = Y.stem;
-			ctx.drawImage(Y.layers.stem, st.bend * st.w, st.y, st.w, st.h, st.x, st.y - OY, st.w, st.h);
-		}
+		drawProp(Y.stem, Y.stem.bend);
 		drawLayer(Y.layers.reeds, cam);
 		order.filter(function (c) { return !behind(c); }).forEach(drawCritter);
 		ambience.forEach(function (a) { if (a.over) a.over(ctx); });
@@ -850,7 +865,7 @@
 	// those sitting in the oak flies over.
 	function comeOver(here) {
 		function away(name) { return name && Y.onTree(SPOTS[name]) && Y.sceneOf(SPOTS[name].x) !== here; }
-		var c = critters.filter(function (o) { return o.def.bird !== false && !o.gone && !o.leaving && !o.mob && !o.quarry && !o.answer && away(o.spot); })[0];
+		var c = critters.filter(function (o) { return o.def.bird !== false && !o.gone && !o.leaving && !o.def.broad && !o.mob && !o.quarry && !o.answer && away(o.spot); })[0];
 		var seats = freeSpots(function (p, name) { return Y.onTree(p) && !away(name); });
 		if (!c || !seats.length) return;
 		c.clear();
@@ -1031,7 +1046,8 @@
 		taken = {};
 		activeEvents = []; // a scene cut short: its cast just went
 		calmFor = 0;
-		Y.stem.bend = 0;
+		Y.stem.bend = Y.orange.look = 0;
+		Y.nest.look = 2;
 		Object.keys(species).forEach(function (k) {
 			var def = species[k];
 			if (def.still && loaded(def) && inSeason(def)) critters = critters.concat(def.still(api, function () { return new Critter(def); }));
@@ -1456,9 +1472,12 @@
 
 	function boot() {
 		rebuildScenery();
-		// the garden's drawn parts go in once all their pictures are here (or
+		// the parts drawn from pictures go in once all of those are here (or
 		// have failed), so the yard is only drawn over once
-		var pictures = { garden: 'garden.png', brush: 'brushpile.png', stem: 'deju-stem.png' };
+		var pictures = {
+			garden: 'garden.png', brush: 'brushpile.png', stem: 'deju-stem.png',
+			nest: 'baor-nest.png', treats: 'baor-treats.png', crabapple: 'cedw-crabapple.png'
+		};
 		var waiting = Object.keys(pictures).length;
 		function arrived() {
 			if (--waiting) return;

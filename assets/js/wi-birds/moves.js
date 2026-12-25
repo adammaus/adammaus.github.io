@@ -24,6 +24,33 @@
 		return { run: function (c) { c[key] = val; return true; } };
 	};
 
+	// Queues one of a critter's acts, the likelier the higher its weight:
+	// [[weight, fn(c, api)], ...].
+	api.doOne = function (c, acts) {
+		var r = Math.random() * acts.reduce(function (sum, a) { return sum + a[0]; }, 0);
+		for (var i = 0; i < acts.length; i++) {
+			r -= acts[i][0];
+			if (r <= 0) { acts[i][1](c, api); return; }
+		}
+	};
+
+	// Somebody to play a part in a scene: one of the kind that is here already
+	// and passes the test, or a new one if there's room for it.
+	api.cast = function (def, test) {
+		if (!def) return null;
+		var here = api.critters().filter(function (c) { return c.def === def && !c.gone && !c.leaving && (!test || test(c)); });
+		if (here.length) return here[0];
+		return api.countOf(def) < api.maxOf(def) ? api.spawn(def) : null;
+	};
+
+	// Queues a while upside down under the limb it sits on (a spot with an
+	// under), back up on top after.
+	api.hangUnder = function (c, secs) {
+		var top = Y.SPOTS[c.spot].y, under = Y.SPOTS[c.spot].under;
+		c.push(api.pose('hop_crouch', 0.12), api.set('y', under), api.pose('hang', secs),
+			api.set('y', top), api.pose('hop_crouch', 0.12), api.pose('perch', rand(0.3, 0.7)));
+	};
+
 	// Task: n flecks (of bark, unless told) fly off the bill of a bird clinging
 	// to something upright. dx, dy: where its bill is, from its feet.
 	api.chips = function (n, colors, dx, dy) {
@@ -89,6 +116,36 @@
 			}), api.pose('perch', rand(0.2, 0.7)));
 		}
 		return true;
+	};
+
+	// Little ones in single file behind c, each keeping up with the one in
+	// front: to be called with every update. gaps: how far the first and the
+	// others stay behind (px); speed: px a second.
+	api.followOn = function (c, young, gaps, speed, dt) {
+		var x = c.x;
+		young.forEach(function (g, i) {
+			var dx = x - g.x, far = Math.abs(dx) - gaps[i ? 1 : 0];
+			g.moving = far > 0.5;
+			if (g.moving) {
+				g.x += (dx > 0 ? 1 : -1) * Math.min(far, speed * dt);
+				g.face = dx > 0 ? 1 : -1;
+				g.t += dt;
+			}
+			x = g.x;
+		});
+		c.tail = x; // the end of the line, see behindBed in engine.js
+	};
+
+	// One frame straight from a species' atlas, for whatever isn't a critter of
+	// its own: goslings, poults, birds far off.
+	api.drawFrame = function (ctx, def, frame, x, y, face, alpha) {
+		var w = def.w, h = def.h, i = def.frames.indexOf(frame), a = def.anchor[frame];
+		ctx.save();
+		ctx.globalAlpha = alpha || 1;
+		ctx.translate(Math.round(x), Math.round(y));
+		ctx.scale(face, 1);
+		ctx.drawImage(def.sprite.image, i * w, 0, w, h, -a[0], -a[1], w, h);
+		ctx.restore();
 	};
 
 	// Task: take a spot just before hopping over to it: the bath's water from

@@ -78,6 +78,15 @@
 		add('Moss', '311249-Bryophyta', 'At the foot of the oak', ofOak(252, 108, 20, 20));
 		if (Y.lateSummer()) add('Dog-day Cicada husk', '751082-Neotibicen', 'On the oak in late summer', ofOak(265, 52, 16, 16));
 
+		add('Oriole nest', '9346-Icterus-galbula', {
+			spring: 'Over the pond, one strand of grass at a time', summer: 'Over the pond, with chicks in it'
+		}[s] || 'Over the pond, empty until spring', picture(20, 28, 0, 0, function (R, ctx) {
+			if (Y.art.nest && Y.art.nest.naturalWidth) ctx.drawImage(Y.art.nest, Y.nest.look * 20, 0, 20, 28, 0, 0, 20, 28);
+		}));
+		add('Crabapple', '54500-Malus', s === 'spring' ? 'Over the bird bath, in blossom' : 'Over the bird bath, the waxwings\u2019 favorite', picture(36, 22, 21, 33, function (R, ctx) {
+			Y.draw.crabapple(R, ctx, winter);
+		}));
+
 		add('Purple Coneflower', '48627-Echinacea-purpurea', dry ? 'Garden, gone to seed for the finches' : 'Garden', plant('cone', 30));
 		add('Black-eyed Susan', '62741-Rudbeckia-hirta', dry ? 'Garden, gone to seed for the finches' : 'Garden', plant('susan', 26));
 		add('Common Milkweed', '47911-Asclepias-syriaca', 'Garden, where monarchs lay their eggs', plant('milk', 36));

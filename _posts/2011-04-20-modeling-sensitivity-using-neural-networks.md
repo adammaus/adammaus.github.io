@@ -4,6 +4,7 @@ title: Modelling Sensitivity using Neural Networks
 date: 2011-04-20T21:41:59-05:00
 excerpt: Artificial neural networks can be applied to the delayed Henon map and shown to replicate the sensitivities of the map surprisingly well.
 permalink: 2011/04/modeling-sensitivity-using-neural-networks/
+topic: Chaos and time series
 tags:
   - Chaos
   - Delayed Henon Map

@@ -4,6 +4,7 @@ title: Cross Correlation in 9 lines of code
 date: 2011-03-28T06:29:32-05:00
 excerpt: One of the easiest ways to perform Cross-Correlation with Python is with the NumPy package.
 permalink: 2011/03/cross-correlation-in-9-lines-of-code/
+topic: Chaos and time series
 tags:
   - Python
 ---

@@ -1,0 +1,22 @@
+# What the bar above a code box says for each language. One that isn't here
+# shows as it's written in the post.
+".net": VB.net
+bash: Terminal
+c: C
+"c#": C#
+console: Terminal
+csharp: C#
+css: CSS
+docker: Dockerfile
+html: HTML
+javascript: JavaScript
+json: JSON
+php: PHP
+python: Python
+ruby: Ruby
+shell: Terminal
+sql: SQL
+typescript: TypeScript
+vb: VB.net
+xml: XML
+yaml: YAML

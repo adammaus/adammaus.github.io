@@ -4,6 +4,8 @@ permalink: "2024/09/run-angular-18-karma-unit-tests-in-docker/"
 title: "Run Angular 18 Karma Unit Tests in Docker"
 date: 2024-09-16T10:49:09-05:00
 excerpt: Set up Karma Unit Tests for Angular v18 in a Docker container.
+card: check
+blurb: One setup for testing on a laptop or in a CI/CD pipeline.
 tags:
   - Angular
   - CI/CD
@@ -23,7 +25,7 @@ You will need to add the following block to enable a ChromeHeadless browser to r
 
 In _karma.conf.js_, add:
 
-{% highlight bash %}
+{% highlight javascript %}
 browsers: ['ChromeHeadlessNoSandbox'],
 customLaunchers: {
   ChromeHeadlessNoSandbox: {
@@ -37,7 +39,7 @@ I personally ran into issues using ChromeHeadless without the "–no-sandbox" fl
 
 In _angular.json_, add the following under "tests" > "options" to give you a barebones output for CI/CD. In my case, I still wanted Code Coverage when I run this locally but codeCoverage could be considered optional.
 
-{% highlight bash %}
+{% highlight json %}
 "progress": false,
 "watch": false,
 "codeCoverage": true

@@ -4,6 +4,7 @@ date: 2012-11-21T20:00:23-06:00
 excerpt: Being able to transport encrypted data is important in some of my projects at work. One-way hashes using MD5 usually suffice for most encryption purposes but Symmetric Encryption algorithms are important for encrypting and then decrypting data. For this, we use the Rijndael and AES algorithm in a few different languages.
 layout: post
 permalink: 2012/11/rijndael-encryption-and-decryption-vb-net-php-python/
+topic: Web, databases and scripts
 tags:
   - AES
   - Encryption

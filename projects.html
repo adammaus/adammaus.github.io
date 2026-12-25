@@ -1,0 +1,26 @@
+---
+layout: default
+title: Projects
+permalink: /projects/
+description: Things Adam Maus has built, published and cooked up.
+scene: projects
+section: projects
+intro: Things I’ve built, published and cooked up. Some are for science, some are for supper.
+buttons:
+  - {name: See my code on GitHub, url: "https://github.com/adammaus"}
+---
+{%- comment -%} The cards come from _data/projects.yml. {%- endcomment -%}
+<div class="wrap section-cards">
+	{%- for project in site.data.projects %}
+	{%- if project.wide %}
+	{% include card.html url=project.url picture=project.picture label=project.label title=project.title text=project.blurb shape="wide" action=project.wide %}
+	{%- endif %}
+	{%- endfor %}
+	<div class="cards">
+		{%- for project in site.data.projects %}
+		{%- unless project.wide %}
+		{% include card.html url=project.url picture=project.picture label=project.label title=project.title text=project.blurb %}
+		{%- endunless %}
+		{%- endfor %}
+	</div>
+</div>

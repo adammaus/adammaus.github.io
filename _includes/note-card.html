@@ -1,0 +1,23 @@
+{%- comment -%}
+The card for a field note. From the note's front matter, all optional:
+  card          a picture from _data/pictures.yml; else one of the birds below
+  blurb         a sentence about it; else the start of the note's excerpt
+  blurb_more    a second sentence, for the wide card on Field Notes
+  short_title   for a title that's long for a card
+The bird goes by how many notes came before it, so it stays the same when new ones come in.
+{%- endcomment -%}
+{%- assign note = include.note -%}
+{%- assign picture = note.card | default: "none" -%}
+{%- unless site.data.pictures[picture] -%}
+	{%- assign birds = "bcch deju noca dowo nswo" | split: " " -%}
+	{%- assign before = site.posts | where_exp: "other", "other.date < note.date" -%}
+	{%- assign bird = before.size | modulo: birds.size -%}
+	{%- assign picture = birds[bird] -%}
+{%- endunless -%}
+{%- assign text = note.blurb -%}
+{%- unless text -%}{%- assign text = note.excerpt | strip_html | strip_newlines | truncatewords: 24 -%}{%- endunless -%}
+{%- if include.shape == "wide" and note.blurb_more -%}{%- assign text = text | append: " " | append: note.blurb_more -%}{%- endif -%}
+{%- assign label = note.date | date: "%B %Y" -%}
+{%- if include.shape == "wide" -%}{%- assign label = "Latest note, " | append: label -%}{%- endif -%}
+{%- assign title = note.short_title | default: note.title -%}
+{% include card.html url=note.url picture=picture label=label title=title text=text shape=include.shape action=include.action level=include.level %}

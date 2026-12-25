@@ -36,6 +36,6 @@ I avoid social media but you can find me online at:
 
 And if you want anything to put you to sleep, check out my full [Resume/C.V.](/assets/pdf/maus-resume.pdf). (Last updated September 2026)
 
-<object data="/assets/pdf/maus-resume.pdf" width="100%" height="600" type="application/pdf">
-   Your browser does not support PDFs. [Download the PDF](/assets/pdf/maus-resume.pdf)
+<object data="/assets/pdf/maus-resume.pdf" width="100%" height="600" type="application/pdf" aria-label="Résumé">
+   Your browser does not support PDFs. <a href="/assets/pdf/maus-resume.pdf">Download the PDF</a>
 </object>

@@ -1,0 +1,6 @@
+# The links at the top of every page. A page with the same `section` gets the
+# yellow underline.
+- {name: My Work, url: /work/, section: work}
+- {name: Field Notes, url: /field-notes/, section: notes}
+- {name: Projects, url: /projects/, section: projects}
+- {name: Contact, url: /contact/, section: contact}

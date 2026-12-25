@@ -1,43 +1,70 @@
-const maxResults = 10;
-let searchData = null;
-let lunrIndex = null;
-let dataLoaded = false;
+/*
+ * The search on /search/. search-index.json has all the field notes, and lunr
+ * finds the ones that match. The words are kept in the address (#search=...),
+ * so a search can be linked to.
+ */
+(function () {
+	'use strict';
 
-function getItemFromIndex(ref) {
-	return searchData[ref];
-}
+	var input = document.getElementById('search-input');
+	var count = document.getElementById('search-count');
+	var list = document.getElementById('search-results');
+	var notes = [];
+	var index = null;
 
-// Load search data and build index
-function loadSearchData() {
-    fetch('/search-index.json')
-        .then(response => response.json())
-        .then(data => {
-            searchData = data;
-            buildSearchIndex();
-        });
-	dataLoaded = true
-}
-
-function buildSearchIndex() {
-    lunrIndex = lunr(function() {
-        this.field('title', { boost: 10 });      // Titles are most important
-        this.field('excerpt', { boost: 7 });     // Excerpts are highly relevant
-        this.field('content', { boost: 3 });     // Content is searchable
-        this.field('tags', { boost: 5 });        // Tags help categorization
-        this.ref('id');
-
-        searchData.forEach(function(doc, index) {
-            doc.id = index;
-            this.add(doc);
-        }, this);
-    });
-}
-
-function searchIndex(query) {
-	if (query.trim() == '') {
-		return null;
+	function build() {
+		index = lunr(function () {
+			this.ref('id');
+			this.field('title', { boost: 10 });
+			this.field('excerpt', { boost: 7 });
+			this.field('tags', { boost: 5 });
+			this.field('content', { boost: 3 });
+			notes.forEach(function (note, i) {
+				note.id = i;
+				this.add(note);
+			}, this);
+		});
 	}
 
-	query = query.toLowerCase();
-	return lunrIndex.search(query);
-}
+	function find(words) {
+		try {
+			return index.search(words.toLowerCase());
+		} catch (err) { // lunr has its own meaning for signs like : and ~
+			return index.search(words.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' '));
+		}
+	}
+
+	function show() {
+		var words = input.value.trim();
+		list.textContent = '';
+		count.textContent = '';
+		if (!words || !index) return;
+
+		var found = find(words);
+		count.textContent = found.length ? found.length + ' result' + (found.length > 1 ? 's' : '') : 'Nothing found';
+		found.forEach(function (result) {
+			var note = notes[result.ref];
+			var item = list.appendChild(document.createElement('li'));
+			var link = item.appendChild(document.createElement('a'));
+			link.href = note.url;
+			link.innerHTML = note.title; // escaped in search-index.json
+			item.appendChild(document.createElement('p')).innerHTML = note.excerpt;
+		});
+	}
+
+	input.addEventListener('input', function () {
+		history.replaceState(null, '', '#search=' + encodeURIComponent(input.value));
+		show();
+	});
+
+	var asked = /^#search=(.*)/.exec(location.hash);
+	if (asked) {
+		try { input.value = decodeURIComponent(asked[1]); } catch (err) { input.value = asked[1]; }
+	}
+
+	fetch(input.dataset.index).then(function (response) { return response.json(); }).then(function (data) {
+		notes = data;
+		build();
+		show();
+	});
+})();

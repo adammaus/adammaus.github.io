@@ -1,0 +1,129 @@
+# Everything on My Work. The jobs' `home` lines are on the home page.
+jobs:
+  - name: School of Medicine and Public Health
+    url: https://iit.med.wisc.edu/
+    when: March 2025 to&nbsp;now
+    role: Software Developer IV, senior programmer
+    summary: Modernizing research systems to Rails / React / Tailwind.
+    parts:
+      - title: Medical imaging system
+        points:
+          - Moving a 15+ year old app, 450+ files and 10,000+ lines, from Rails 5 to Rails 8 with React.
+          - Raised RSpec test coverage from 13% to over 99%.
+          - Led the work that cut security scan (SAST) findings from 60+ to 0.
+          - Moved logins to campus NetID single sign‑on and added an audit trail for incidental findings.
+      - title: Other apps
+        points:
+          - Rewrote a legacy PHP password app in Rails 8, with RSpec tests and Docker containers.
+          - Tested a 3,000+ line REDCap module with PHPUnit in one week, to nearly 100% coverage.
+      - title: DevOps and standards
+        points:
+          - Built 3 GitLab CI monitors with Teams alerts for site outages, SSL certificates and access tokens.
+          - Upgraded Kubernetes microservices with Helm, including Airflow and JupyterHub, and wrote the guide.
+          - Helped choose the technical stack for the school’s 300+ applications and 30+ developers.
+          - Prototyped local AI agents with Ollama and OpenCode for specification-driven development.
+    home:
+      when: 2025 to now
+      text: Senior programmer. Modernizing research systems to Rails / React / Tailwind.
+
+  - name: Wisconsin Geological and Natural History Survey
+    url: https://home.wgnhs.wisc.edu/
+    when: November 2024 to May&nbsp;2025
+    role: Interim web developer, a dual appointment alongside CHESS
+    summary: Kept 150+ years of Wisconsin geological research online while working full time at CHESS, then SMPH.
+    parts:
+      - points:
+          - Took over a CKAN data portal on Docker Swarm with little support, and taught myself both.
+          - Trained my successors and wrote their playbook. A new hire shipped updates within two days.
+          - Published new research and minted its DOIs with CrossRef after updating an outdated process.
+    home:
+      when: 2024 to 2025
+      text: >-
+        Interim web developer, a dual appointment alongside CHESS. Looked after 150 years of
+        publications and data using Docker Swarm.
+
+  - name: Center for Health Enhancement Systems Studies (CHESS)
+    url: https://center.chess.wisc.edu/
+    when: 2007 to&nbsp;now
+    role: Lead software developer, now consultant
+    summary: Intern to lead programmer and mobile app dev, user support, server admin, and DevOps, I’ve done it all.
+    parts:
+      - title: Consultant
+        when: March 2025 to now
+        points:
+          - Support CHESS projects and The Tick App a few hours a month.
+      - title: Lead software developer
+        when: 2015 to March 2025
+        points:
+          - Led 12 developers over the years. At one point, actively developed 11 studies for over 28,000 users.
+          - Built Labcoat, a PHP framework behind 15 projects, and a mobile app library used in 14.
+          - >-
+            Built the first Android and iOS versions of <a href="https://tickapp.us/">The Tick App</a>
+            in five months. Over 36,000 people have used it since.
+          - Launched a COVID-19 support app within six weeks, with the Wisconsin Department of Health Services.
+          - Looked after as many as 21 servers at once, including one running code from 1999.
+          - Nominated in 2023 and 2024 for the Martha Casey Award for Dedication to Excellence.
+      - title: Intern to software developer
+        when: 2007 to 2015
+        points:
+          - Led website work, helped build Android and iOS apps, and worked on a search engine used until 2025.
+    home:
+      when: 2007 to now
+      text: Intern to lead programmer and mobile app dev, server admin, DevOps and user support, I’ve done it all.
+
+cards:
+  - title: Out on the trail
+    picture: noca
+    points:
+      - name: Friends of Military Ridge State Trail
+        text: Secretary and website maintainer. I also tend two of the trail’s kiosks.
+      - name: Wisconsin Master Naturalist
+        text: Certified August 2025, with over 215 volunteer hours since.
+      - name: Southern Wisconsin Bird Alliance
+        text: Tracking window collisions and monitoring a kestrel nest box.
+  - title: Toolbox
+    picture: dowo
+    points:
+      - name: Apps and websites
+        text: Python, PHP, Ruby on Rails, React, Tailwind, TypeScript, Angular, Ionic, Swift, Java, C#
+      - name: Servers and data
+        text: Linux, Docker, Kubernetes, Helm, AWS, Azure, Traefik, PostgreSQL, MySQL, SQL Server
+      - name: Keeping the ecosystem healthy
+        text: Git, GitLab CI/CD, RSpec, PHPUnit, SAST, accessibility, documentation, modernizing legacy code
+  - title: Education
+    picture: nswo
+    points:
+      - name: Bioacoustics for Conservation
+        text: Audited at UW-Madison, fall 2026.
+      - name: MS, Computer Sciences
+        text: UW-Madison, 2012. Focused on machine learning.
+      - name: BS, Computer Sciences
+        text: UW-Madison, 2009.
+
+publications:
+  - year: 2024
+    title: Is that a Tick? Engineering a human-in-the-loop tick identification system
+    url: /2024/05/is-that-a-tick-engineering-a-human-in-the-loop-tick-id-system/
+    where: With S. Nowak. UW-Madison IT Professionals Conference.
+  - year: 2023
+    title: "Service-Action-Objects: A cross-platform method for logging interactions in digital systems"
+    url: /2023/04/service-action-objects-a-cross-platform-method-for-logging-interactions-in-digital-systems/
+    where: Solo paper. ACM Software Engineering Notes.
+  - year: 2022
+    title: Polite or Direct? Conversation Design of a Smart Display for Older Adults Based on Politeness Theory
+    where: With Y. Hu, Y. Qu and B. Mutlu. CHI Conference.
+  - year: 2017
+    title: Using trip diaries to mitigate route risk and risky driving behavior among older drivers
+    where: With R.P. Payyanadan and others. Accident Analysis &amp; Prevention.
+  - year: 2016
+    title: Using the NIATx Model to Implement User-Centered Design of Technology for Older Adults
+    where: With D.H. Gustafson Jr. and others. JMIR Human Factors.
+  - year: 2015
+    title: Surveying Older Adults About a Recommender System for a Digital Library
+    where: With A.K. Atwood. Intelligent User Interfaces.
+  - year: 2013
+    title: Evaluating Lyapunov exponent spectra with neural networks
+    where: With J.C. Sprott. Chaos, Solitons &amp; Fractals.
+  - year: 2011
+    title: Neural network method for determining embedding dimension for time-delayed systems
+    where: With J.C. Sprott. Communications in Nonlinear Science and Numerical Simulation.

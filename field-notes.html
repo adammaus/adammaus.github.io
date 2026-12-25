@@ -1,0 +1,59 @@
+---
+layout: default
+title: Field Notes
+permalink: /field-notes/
+description: Notes on code, birds and chaos theory by Adam Maus.
+scene: notes
+section: notes
+intro: "[count] notes on code, birds and chaos theory, going back to [since]."
+buttons:
+  - {name: Search Field Notes, url: /search/, plain: true}
+# The order of the archive cards. A topic that isn't here gets its card after these.
+topics: [Chaos and time series, "Web, databases and scripts", Social networks, Optimization]
+---
+{%- comment -%}
+Nothing to type here for a new note: README.md says what its front matter can do.
+A note with a `topic` goes in the archive, any other gets a picture card, and the newest of those the wide one.
+{%- endcomment -%}
+{%- assign notes = site.posts | where_exp: "note", "note.hidden != true" -%}
+{%- assign recent = notes | where_exp: "note", "note.topic == nil" -%}
+{%- assign older = notes | where_exp: "note", "note.topic" %}
+<section class="wrap section-cards" aria-label="Newest notes">
+	{%- for note in recent limit: 1 %}
+	{% include note-card.html note=note shape="wide" action="Read the note" %}
+	{%- endfor %}
+	<div class="cards">
+		{%- for note in recent offset: 1 %}
+		{% include note-card.html note=note %}
+		{%- endfor %}
+	</div>
+</section>
+
+{%- if older.size > 0 %}
+{%- assign newest = older | first %}
+{%- assign newest = newest.date | date: "%Y" %}
+{%- assign oldest = older | last %}
+{%- assign oldest = oldest.date | date: "%Y" %}
+<section class="wrap section-archive">
+	<h2>From the archive</h2>
+	<p class="archive-count">{{ older.size }} older note{% if older.size > 1 %}s{% endif %}, from {{ oldest }}{% if newest != oldest %} to {{ newest }}{% endif %}.</p>
+	<div class="cards cards-two">
+		{%- assign groups = older | group_by: "topic" %}
+		{%- assign names = groups | map: "name" %}
+		{%- assign names = page.topics | concat: names | uniq %}
+		{%- for name in names %}
+		{%- assign group = groups | where: "name", name | first %}
+		{%- if group %}
+		<section class="archive">
+			<h3>{{ name | escape }}</h3>
+			<ul>
+				{%- for note in group.items %}
+				<li><a href="{{ note.url | relative_url }}">{{ note.title | escape }}</a> <span>{{ note.date | date: "%Y" }}</span></li>
+				{%- endfor %}
+			</ul>
+		</section>
+		{%- endif %}
+		{%- endfor %}
+	</div>
+</section>
+{%- endif %}

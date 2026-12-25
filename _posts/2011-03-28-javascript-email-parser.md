@@ -4,6 +4,7 @@ title: Javascript Email Parser
 date: 2011-03-28T06:17:45-05:00
 excerpt: 'A form and downloadable script that parses the emails from a list of email addresses and names (or any text actually).'
 permalink: 2011/03/javascript-email-parser/
+topic: Web, databases and scripts
 tags:
   - HTML
   - Javascript

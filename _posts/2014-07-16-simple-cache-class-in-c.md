@@ -4,6 +4,7 @@ title: 'Simple Cache Class in C#'
 date: 2014-07-16T11:18:02-05:00
 excerpt: 'A simple class that gets and sets Hashtables within a Session object in C#.'
 permalink: 2014/07/simple-cache-class-in-c/
+topic: Web, databases and scripts
 tags:
   - .NET
   - C

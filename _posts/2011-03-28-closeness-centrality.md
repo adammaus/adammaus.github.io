@@ -4,6 +4,7 @@ title: Closeness Centrality
 date: 2011-03-28T21:28:08-05:00
 excerpt: 'Closeness Centrality: Nodes with short geodesic (shortest path between two nodes) distances to other nodes tend to have higher closeness'
 permalink: 2011/03/closeness-centrality/
+topic: Social networks
 tags:
   - Centrality
   - Closeness

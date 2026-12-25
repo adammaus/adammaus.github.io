@@ -4,6 +4,7 @@ title: Multidimensional Scaling
 date: 2012-04-29T09:38:20-05:00
 excerpt: Multidimensional Scaling (MDS) is a linear embedding method used when we only know the pairwise distances between data points. For linear systems, MDS works well with as little as 10 points and the system is 2 dimensional.
 permalink: 2012/04/multidimensional-scaling/
+topic: Chaos and time series
 tags:
   - Embedding Method
   - Multidimensional Scaling

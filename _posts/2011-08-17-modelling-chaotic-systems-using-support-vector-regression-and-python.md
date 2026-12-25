@@ -4,6 +4,7 @@ title: Modelling Chaotic Systems using Support Vector Regression and Python
 date: 2011-08-17T15:20:29-05:00
 excerpt: Support Vector Regression is a technique in machine learning that can be used to model chaotic data. A program is shown to work on Delayed Henon Map data.
 permalink: 2011/08/modelling-chaotic-systems-using-support-vector-regression-and-python/
+topic: Chaos and time series
 tags:
   - Chaos
   - Delayed Henon Map

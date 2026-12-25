@@ -4,6 +4,7 @@ title: Inverted Delayed Henon Map
 date: 2011-04-09T08:01:37-05:00
 excerpt: Inverting the delayed Henon map yields a repellor whose sensitivities can be explored.
 permalink: 2011/04/inverted-delayed-henon-map/
+topic: Chaos and time series
 tags:
   - Chaos
   - Delayed Henon Map

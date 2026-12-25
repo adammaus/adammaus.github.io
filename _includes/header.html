@@ -1,0 +1,56 @@
+{%- comment -%}
+The top of every page: the menu and, with a scene, the title over it. From the page's front matter:
+  scene     the picture (_data/scenes.yml); without one the header is a plain bar
+  section   which menu link is underlined
+  heading   the big title, if not `title`
+  intro     a line or two under it, in Markdown; [count] and [since] become the number of
+            field notes and the year of the first
+  buttons   a list of {name, url}; the first is yellow unless it says `plain: true`
+{%- endcomment -%}
+{%- assign scene = include.scene -%}
+{%- assign section = page.section | default: layout.section -%}
+<div class="top{% unless scene %} top-plain{% endunless %}"{% if scene %} style="--scene-ratio: {{ scene.height | times: 1.0 | divided_by: scene.width | round: 4 }}"{% endif %}>
+	{%- if scene %}
+	<img class="scene" src="{{ "/assets/imgs/scenes/" | append: scene.file | relative_url }}" alt="{{ scene.alt | escape }}" width="{{ scene.width }}" height="{{ scene.height }}" fetchpriority="high">
+	{%- endif %}
+	<div class="wrap">
+		<header>
+			<nav class="menu" aria-label="Main">
+				<a class="menu-home" href="{{ "/" | relative_url }}">{{ site.title | escape }}</a>
+				<div class="menu-links">
+					{%- for item in site.data.menu %}
+					<a href="{{ item.url | relative_url }}"{% if item.url == page.url %} aria-current="page"{% elsif item.section == section %} aria-current="true"{% endif %}>{{ item.name }}</a>
+					{%- endfor %}
+				</div>
+			</nav>
+		</header>
+		{%- if scene %}
+		<div class="hero{% if page.collection == "posts" %} hero-note{% endif %}" id="content" tabindex="-1">
+			{%- if page.collection == "posts" %}
+			<p class="hero-date"><time datetime="{{ page.date | date_to_xmlschema }}">{{ page.date | date: "%B %-d, %Y" }}</time></p>
+			{%- endif %}
+			<h1>{{ page.heading | default: page.title | escape }}</h1>
+			{%- if page.intro %}
+			{%- assign notes = site.posts | where_exp: "note", "note.hidden != true" %}
+			{%- assign since = notes | last %}
+			{%- assign since = since.date | date: "%Y" %}
+			<div class="hero-intro">{{ page.intro | replace: "[count]", notes.size | replace: "[since]", since | markdownify }}</div>
+			{%- endif %}
+			{%- if page.buttons %}
+			<p class="buttons">
+				{%- for button in page.buttons %}
+				<a class="button{% if button.plain or forloop.index > 1 %} button-plain{% endif %}" href="{{ button.url | relative_url }}">{{ button.name }}</a>
+				{%- endfor %}
+			</p>
+			{%- endif %}
+			{%- if page.collection == "posts" and page.tags.size > 0 %}
+			<ul class="tags" aria-label="Tags">
+				{%- for tag in page.tags %}
+				<li>{{ tag | escape }}</li>
+				{%- endfor %}
+			</ul>
+			{%- endif %}
+		</div>
+		{%- endif %}
+	</div>
+</div>

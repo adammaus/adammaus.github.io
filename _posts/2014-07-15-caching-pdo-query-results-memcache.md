@@ -4,6 +4,7 @@ title: Caching the results of a PDO Query in Memcache
 date: 2014-07-15T16:06:09-05:00
 excerpt: A quick example of code that will prepare a PDO statement and cache the results in Memcache in a LAMP environment.
 permalink: 2014/07/caching-pdo-query-results-memcache/
+topic: Web, databases and scripts
 tags:
   - Memcache
   - MySQL

@@ -1,9 +1,10 @@
 ---
 layout: post
 permalink: "2014/12/passing-xml-to-sql-server/"
-title: "Passing XML to Sql Server"
+title: "Passing XML to SQL Server"
 date: 2014-12-22T13:45:54-06:00
 excerpt: One may want to pass an array of data to SQL Server. The most recent reason for me was so I could look for a specific record based on multiple criteria. There are several ways to pass XML to SQL Server. One of the simplest ways to pass the data is as a string. However other options are available such as creating an SqlXML object from a list using the following C# function.
+topic: Web, databases and scripts
 tags:
   - .NET
   - MS SQL
@@ -14,7 +15,7 @@ One may want to pass an array of data to SQL Server. The most recent reason for 
 
 There are several ways to pass XML to SQL Server. One of the simplest ways to pass the data is as a string. However other options are available such as creating an SqlXML object from a list using the following C# function.
 
-{% highlight ruby %}
+{% highlight c# %}
 /**
  * Get an SqlXml representation of the list
  *
@@ -57,7 +58,7 @@ xmlDoc.AppendChild(table)
 
 Then pass the xmlDoc as a string. Once you have the parameter set up, you can define a stored procedure to accept an XML parameter such as the following:
 
-{% highlight bash %}
+{% highlight sql %}
 CREATE PROCEDURE [dbo].[StoredProcedure1] ( @Criteria XML = NULL )
 AS
 BEGIN
@@ -67,7 +68,7 @@ END
 
 The last important piece is to parse the XML in SQL Server. If you have the following XML:
 
-{% highlight bash %}
+{% highlight xml %}
 <table>
     <id>1</id>
     <id>2</id>
@@ -77,7 +78,7 @@ The last important piece is to parse the XML in SQL Server. If you have the foll
 
 You can access the "id" nodes by using the following:
 
-{% highlight bash %}
+{% highlight sql %}
 SELECT r.id.value('.', 'varchar(50)') AS ID
 FROM @Criteria.nodes('/table/id') AS r(id)
 {% endhighlight %}

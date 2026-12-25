@@ -1,0 +1,65 @@
+---
+layout: default
+class: home
+scene: home
+section: home
+heading: I build software for science, then go outside.
+intro: |
+  I’m a Software Developer at <span class="nowrap">UW-Madison</span> by day, Wisconsin-based naturalist the rest of the time.
+
+  I’m open to new opportunities.
+buttons:
+  - {name: Get in touch, url: /contact/}
+  - {name: Full Résumé (PDF), url: /assets/pdf/maus-resume.pdf}
+---
+<section class="wrap section section-split">
+	<div class="split-side">
+		<h2>The day job</h2>
+		<p class="lead">I’ve always had a passion for helping others through my work. Most of that has been software for health and environmental research at <span class="nowrap">UW-Madison</span>.</p>
+		<p class="more"><a href="{{ "/work/" | relative_url }}">Full work history and publications</a></p>
+	</div>
+	<ul class="rows">
+		{%- for job in site.data.work.jobs %}
+		{%- if job.home %}
+		<li>
+			<span class="row-when">{{ job.home.when }}</span>
+			<div class="row-words"><h3>{{ job.name }}</h3><p>{{ job.home.text }}</p></div>
+		</li>
+		{%- endif %}
+		{%- endfor %}
+	</ul>
+</section>
+
+{%- comment -%} the three newest notes {%- endcomment -%}
+{%- assign notes = site.posts | where_exp: "note", "note.hidden != true" %}
+<section class="wrap section">
+	<h2>Field Notes</h2>
+	<div class="newest">
+		{%- for note in notes limit: 3 %}
+		{%- if forloop.first %}
+		{% include note-card.html note=note shape="big" level=3 %}
+		<div class="newest-side">
+		{%- else %}
+		{% include note-card.html note=note shape="side" level=3 %}
+		{%- endif %}
+		{%- if forloop.last %}
+		</div>
+		{%- endif %}
+		{%- endfor %}
+	</div>
+	<p class="more"><a href="{{ "/field-notes/" | relative_url }}">Other Field Notes</a></p>
+</section>
+
+<section class="wrap section">
+	<h2>Projects on the branch</h2>
+	<div class="cards cards-four">
+		{%- for project in site.data.projects %}
+		{%- if project.home %}
+		{%- assign picture = project.home.picture | default: project.picture %}
+		{%- assign text = project.home.blurb | default: project.blurb %}
+		{% include card.html url=project.url picture=picture title=project.title text=text level=3 %}
+		{%- endif %}
+		{%- endfor %}
+	</div>
+	<p class="more"><a href="{{ "/projects/" | relative_url }}">Other Projects</a></p>
+</section>

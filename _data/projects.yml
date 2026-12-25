@@ -1,0 +1,50 @@
+# The cards on Projects, in order. The ones with `home` are on the home page
+# too, where `home` can have its own picture and blurb.
+- title: WI Birds
+  url: /wi-birds/
+  label: Pixel art and JavaScript
+  picture: yard
+  blurb: >-
+    A Madison backyard that changes with the season and the hour. More than 30 kinds of birds
+    come and go. The chickadees run the place, and the owls clock in at dusk.
+  wide: Visit the yard # the big card at the top, and what its link says
+  home:
+    picture: bcch
+    blurb: A pixel-art Madison backyard that changes with the season and the hour. The chickadees run the place.
+- title: Is that a Tick?
+  url: /2024/05/is-that-a-tick-engineering-a-human-in-the-loop-tick-id-system/
+  label: Conference talk, 2024
+  picture: howr
+  blurb: An AI system that helps researchers identify ticks in photos. A talk with Samuel Nowak.
+  home:
+    blurb: Building an AI system for researchers to identify ticks. A 2024 conference talk with Samuel Nowak.
+- title: The Tick App
+  url: https://tickapp.us/
+  label: Mobile app, since 2018
+  picture: app
+  blurb: >-
+    Citizen science for tick season. I built the first Android and iOS versions in five months,
+    and over 36,000 people have used it.
+- title: Service-Action-Objects
+  url: /2023/04/service-action-objects-a-cross-platform-method-for-logging-interactions-in-digital-systems/
+  label: Solo paper, 2023
+  picture: ghow
+  blurb: One clear way to log what people do across apps and websites. ACM Software Engineering Notes.
+  home:
+    blurb: My solo paper on one clear way to log what people do across apps and websites. ACM, 2023.
+- title: iNaturalist Image Download
+  url: https://github.com/adammaus/inaturalist-image-download
+  label: Python script, 2024
+  picture: snaps
+  blurb: Downloads iNaturalist photos for any list of species. A place to start when training a model.
+- title: Friends of Military Ridge State Trail
+  url: https://www.friendsofmilitaryridgetrail.org/
+  label: Volunteer website
+  picture: kiosk
+  blurb: Events, online sign-ups and donations for a 40-mile trail, plus decades of meeting minutes.
+- title: Cookin’s by Maus
+  url: https://cooking.adammaus.com
+  label: Recipes
+  picture: deju
+  blurb: My recipes. The junco is mostly here for the crumbs.
+  home: true

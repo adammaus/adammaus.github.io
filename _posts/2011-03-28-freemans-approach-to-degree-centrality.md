@@ -4,6 +4,7 @@ title: "Freeman's Approach to Degree Centrality"
 date: 2011-03-28T21:29:52-05:00
 excerpt: "Freeman's Approach to Degree Centrality: Centrality is based on connections between nodes in the network"
 permalink: 2011/03/freemans-approach-to-degree-centrality/
+topic: Social networks
 tags:
   - "Freeman's Degree Centrality"
   - Social Network Analysis

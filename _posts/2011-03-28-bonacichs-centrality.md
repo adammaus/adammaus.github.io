@@ -4,6 +4,7 @@ title: "Bonacich's Centrality"
 date: 2011-03-28T21:26:26-05:00
 excerpt: "Bonacich's Approach to Centrality (also known as Eigenvector Centrality): You are more central when there are more connections within your local network"
 permalink: 2011/03/bonacichs-centrality/
+topic: Social networks
 tags:
   - Bonacich
   - Centrality

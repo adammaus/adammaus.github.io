@@ -34,12 +34,14 @@ sass:
   sass_dir: _sass
   style: compressed
 
-header_pages:
-  - about.md
-  - contact.md
-  - cooking.md
-  - wi-birds.md
-  - search.md
+# What a field note gets when its front matter doesn't say
+defaults:
+  - scope: {path: "", type: posts}
+    values:
+      layout: post
+      permalink: /:year/:month/:title/
+
+timezone: America/Chicago
 
 google_analytics:
   id: G-BG4SXQN73D

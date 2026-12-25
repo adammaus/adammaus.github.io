@@ -4,6 +4,7 @@ title: Python Probability Distribution Program
 date: 2011-03-21T20:47:52-05:00
 excerpt: A python script that creates a probability distribution for a list of time series files.
 permalink: 2011/03/python-probability-distribution-program/
+topic: Chaos and time series
 tags:
   - Probability
   - Python

@@ -1,0 +1,18 @@
+# Pictures for the cards: assets/imgs/cards/<name>.png unless `file` says
+# otherwise. `tall` is another cut for the narrow cards on the home page.
+# A field note picks one with `card: <name>`.
+app: {alt: "Phone with a map pin and a tick mark, and a mouse beside it"}
+bcch: {alt: Black-capped Chickadee on a snowy branch}
+check: {alt: Field notebook with every box ticked, tall: check-tall.png}
+deju: {alt: Dark-eyed Junco on a snowy branch}
+dowo: {alt: Downy Woodpecker on a snowy trunk}
+ghow: {alt: Great Horned Owl on a snowy branch}
+howr: {alt: House Wren on a snowy branch}
+kiosk: {alt: Northern Cardinal beside a snowy trail kiosk}
+nestbox: {alt: Two Black-capped Chickadees at a snowy nest box}
+noca: {alt: Northern Cardinal on a snowy branch}
+nswo: {alt: Northern Saw-whet Owl on a snowy branch}
+sign: {alt: Snowy trail signpost pointing two ways, tall: sign-tall.png}
+snaps: {alt: Snapshots of a monarch and a cottontail pegged on a line}
+waveform: {file: waveform.svg, alt: ""}
+yard: {alt: "The WI Birds yard in winter: a chickadee at the feeder, a mourning dove and a junco on the snow"}

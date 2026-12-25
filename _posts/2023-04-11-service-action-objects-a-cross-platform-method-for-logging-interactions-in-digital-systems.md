@@ -4,6 +4,9 @@ permalink: "2023/04/service-action-objects-a-cross-platform-method-for-logging-i
 title: "Service-Action-Objects: A cross-platform method for logging interactions in digital systems"
 date: 2023-04-11T15:00:00-05:00
 excerpt: Are you interested in tracking usage across apps and websites? Then this might be the system for you.
+short_title: Service-Action-Objects
+card: ghow
+blurb: My paper on one clear way to log what people do across apps and websites.
 tags:
   - Software Development
 ---

@@ -4,6 +4,8 @@ permalink: "2024/10/basic-traefik-proxy-server-setup/"
 title: "Basic Traefik proxy server setup"
 date: 2024-10-09T08:22:24-05:00
 excerpt: Recently, I came across a tool called Traefik. Traefik is a tool that takes care of routing HTTP requests to different Docker containers running on a server. This lets you focus more on your containers and projects and less on server maintenance.
+card: sign
+blurb: Sending web requests to the right Docker container.
 tags:
   - CI/CD
   - Docker

@@ -451,14 +451,15 @@
 
 	// ---------------------------------------------- Santa hats, December 24-25
 
-	// Facing right, the tip flopping back. The last two rows are the brim.
+	// Facing right, the tip flopping back. The two white rows are the brim.
 	var HAT = [
 		'.....ooo....',
 		'...oorrRoo..',
 		'..orrrrrrRo.',
 		'.oorrrrrrrro',
 		'oWWoWWWWWWWW',
-		'oWWowwwwwwww'
+		'oWWowwwwwwww',
+		'.oo.........'
 	];
 	var HAT_COLORS = { o: '#6e0f18', r: '#c8202c', R: '#e8505a', W: '#ffffff', w: '#cfd8e2' };
 	// Where the brim sits in each frame: its left end and upper row, in sprite
@@ -474,6 +475,9 @@
 		bathe_dip: [17, 17], bathe_flick: [17, 14],
 		hang: [17, 15, true], hang_peck: [17, 10, true]
 	};
+
+	// what it wears today, for the list too; above: rows over the head
+	function hat() { return Y.specialDay() === 'christmas' ? { above: 4, draw: drawHat } : null; }
 
 	function drawHat(ctx, c, box) {
 		var brim = BRIM[c.frame];
@@ -493,7 +497,7 @@
 	function drawExtra(ctx, c, box, api) {
 		if (c.scold && c.mob) drawDees(ctx, c, c.mob.ev.level);
 		if (c.crown && (c.frame === 'front' || c.frame === 'blink')) Y.drawCrown(ctx, Math.round(c.x) - 2, Math.round(c.y) - 20);
-		else if (Y.specialDay() === 'christmas') drawHat(ctx, c, box);
+		else if (hat()) drawHat(ctx, c, box);
 		if (c.frame === 'bathe_dip' || c.frame === 'bathe_flick') {
 			api.drawBathWater(ctx, c, 6, 2);
 		}
@@ -538,6 +542,7 @@
 			grab: [15, 28], carry_perch: [17, 28], carry_perch_b: [17, 28],
 			carry_fly: [16, 27], carry_fly_down: [16, 27], carry_tuck: [17, 26]
 		},
+		hat: hat,
 		kit: 'flier',
 		flight: {
 			frames: ['up', 'down'],

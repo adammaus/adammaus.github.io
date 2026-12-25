@@ -56,8 +56,12 @@
 		}
 		return BRANCH_Y + b[b.length - 1][1];
 	}
+	// and how thick it is there, from its tip (tree x 152) to the trunk
+	function branchThick(x) { return 3 + Math.round((x - 152) / 105 * 4); }
 	var BATH_X = 44, BATH_RIM = 100;
 	var SNOWMAN = { x: 276, top: 82, nose: true }; // winter only; top: of its hat; nose: whether it still has one
+	var POST_X = 284; // the oriole's post, spring and summer: a cup of jelly and half an orange
+	var CRAB = { x: 12, y: 36 }; // the crabapple twig that reaches in over the left edge: where its fruit starts
 	var BOX_X = W + 318; // the birdhouse pole, behind the garden bed
 	// The garden scene from left to right (scene x): the pond, open grass with
 	// a pile of food on it, and the raised bed running off the right edge.
@@ -68,7 +72,8 @@
 	var FEED = [[OX + 40, OX + 175], [W + 188, W + 254]];
 
 	// Places a critter can be. kind says what sort of place it is; group
-	// lets a species keep, say, the whole feeder to one bird at a time.
+	// lets a species keep, say, the whole feeder to one bird at a time; under
+	// is where a limb's underside is, for whoever hangs from it.
 	var SPOTS = {
 		tray0: { x: FEEDER_X - 21, y: TRAY_Y, kind: 'tray', group: 'feeder' },
 		tray1: { x: FEEDER_X + 23, y: TRAY_Y, kind: 'tray', group: 'feeder' },
@@ -99,14 +104,22 @@
 
 		// scene 2 (garden & pond), world x W and up
 		// along the top of the oak's big lower limb, out over the pond
-		limb0: { x: W + 32, y: 58, kind: 'branch' },
-		limb1: { x: W + 48, y: 55, kind: 'branch' },
-		limb2: { x: W + 80, y: 57, kind: 'branch' },
-		limb3: { x: W + 96, y: 59, kind: 'branch' },
+		limb0: { x: W + 32, y: 58, under: 68, kind: 'branch' },
+		limb1: { x: W + 48, y: 55, under: 63, kind: 'branch' },
+		limb2: { x: W + 80, y: 57, under: 63, kind: 'branch' },
+		limb3: { x: W + 96, y: 59, under: 63, kind: 'branch' },
+		// its tip, next to the oriole's nest
+		nest: { x: W + 129, y: 52, kind: 'nest', faceRight: true },
 		// the wren's nest box by the pond: on its roof, and feet on the rim of the hole
 		boxRoof: { x: BOX_X, y: 55, kind: 'boxRoof' },
 		boxHole: { x: BOX_X + 1, y: 72, kind: 'boxHole', faceRight: true }
 	};
+	['branch0', 'branch1', 'branch2'].forEach(function (k) { SPOTS[k].under = SPOTS[k].y + branchThick(SPOTS[k].x - OX); });
+	// on the oriole's post, by the jelly and by the orange
+	SPOTS.treatL = { x: POST_X - 13, y: 86, kind: 'treat', faceLeft: true };
+	SPOTS.treatR = { x: POST_X + 13, y: 86, kind: 'treat', faceRight: true };
+	// on the crabapple's lower twig, next to the fruit
+	SPOTS.crab = { x: CRAB.x + 8, y: CRAB.y + 12, kind: 'crab', faceRight: true };
 	// The pond's rim, where birds drink (not bathe): both ends and the back edge.
 	SPOTS.pondL = { x: W + POND.x0 - 6, y: 140, kind: 'rim', pond: true, faceRight: true };
 	SPOTS.pondR = { x: W + POND.x1 + 6, y: 140, kind: 'rim', pond: true, faceLeft: true };
@@ -160,6 +173,11 @@
 		bend: 0, spot: 'seedHead0', x: W + GARDEN[0].x - 34, y: 130, w: 40, h: 42,
 		tips: [[34, 8], [25, 9], [14, 17], [12, 32]].map(function (t) { return { x: W + GARDEN[0].x - 34 + t[0], y: 96 + t[1] }; })
 	};
+	// Two more props that change while you watch, drawn the same way: a cell of
+	// the picture for each look. The oriole's nest: a few strands, half done,
+	// done, chicks at the top (species/baor.js). The orange: fresh, picked over.
+	var nest = { look: 2, x: W + 136, y: OY + 33, w: 20, h: 28 };
+	var orange = { look: 0, x: SPOTS.treatR.x + 15, y: OY + SPOTS.treatR.y - 13, w: 15, h: 15 };
 	var SEED_SEASONS = ['fall', 'winter']; // when the heads hold seed and the galls are worth opening
 	GARDEN.forEach(function (pl, i) {
 		var top = 172 - pl.h - OY; // the head, in yard coordinates
@@ -207,6 +225,10 @@
 		SPOTS['cardinal' + i] = { x: W + x, y: 158 - OY, kind: 'nectar', reach: 2, dip: 4, favorite: true };
 	});
 	function seedSeason() { return SEED_SEASONS.indexOf(season()) >= 0; }
+	// the crabapple's fruit is red and ripe from August until it's eaten
+	function fruitSeason() { return seedSeason() || lateSummer(); }
+	// while orioles are about, there's fruit and jelly out for them
+	function orioleSeason() { return season() === 'spring' || season() === 'summer'; }
 
 	// which scene a world x is in (0 = feeder, 1 = garden & pond)
 	function sceneOf(x) { return x < W ? 0 : 1; }
@@ -340,18 +362,20 @@
 		// the world and its sizes
 		W: W, WW: WW, H: H, OX: OX, OY: OY, GROUND: GROUND,
 		// where things are
-		TRAY_Y: TRAY_Y, FEEDER_X: FEEDER_X, BRANCH_Y: BRANCH_Y, BRANCH_BENDS: BRANCH_BENDS, branchTop: branchTop,
+		TRAY_Y: TRAY_Y, FEEDER_X: FEEDER_X, BRANCH_Y: BRANCH_Y, BRANCH_BENDS: BRANCH_BENDS, branchTop: branchTop, branchThick: branchThick,
 		TRUNK_X: OX + 266,
-		BATH_X: BATH_X, BATH_RIM: BATH_RIM, SNOWMAN: SNOWMAN, BOX_X: BOX_X, POND: POND, PILE_X: PILE_X, BRUSH_X: BRUSH_X, BRUSH_DOOR: BRUSH_DOOR, BED_X: BED_X,
+		BATH_X: BATH_X, BATH_RIM: BATH_RIM, SNOWMAN: SNOWMAN, POST_X: POST_X, CRAB: CRAB, BOX_X: BOX_X, POND: POND, PILE_X: PILE_X, BRUSH_X: BRUSH_X, BRUSH_DOOR: BRUSH_DOOR, BED_X: BED_X,
 		CHIMNEY: [129, 129 - OY], // where the house's smoke comes out (yard coordinates)
 		// the garden bed's plants
-		GARDEN: GARDEN, NATIVES: NATIVES, CARDINAL_X: CARDINAL_X, BLOOMS: BLOOMS, stem: stem,
+		GARDEN: GARDEN, NATIVES: NATIVES, CARDINAL_X: CARDINAL_X, BLOOMS: BLOOMS,
+		// props that change while you watch
+		stem: stem, nest: nest, orange: orange,
 		// spots for critters
 		SPOTS: SPOTS, FEED: FEED, feedRange: feedRange, onTree: onTree, toWater: toWater, canDrink: canDrink,
 		// the two scenes and the camera
 		view: view, camera: camera, sceneOf: sceneOf, SCENES: SCENES,
 		// the calendar and the clock
-		madison: madison, sunTimes: sunTimes, season: season, isWinter: isWinter, seedSeason: seedSeason, lateSummer: lateSummer,
+		madison: madison, sunTimes: sunTimes, season: season, isWinter: isWinter, seedSeason: seedSeason, lateSummer: lateSummer, fruitSeason: fruitSeason, orioleSeason: orioleSeason,
 		specialDay: specialDay, timeOfDay: timeOfDay, isNight: isNight,
 		foliage: foliage, FOLIAGE: FOLIAGE, leafFallRate: leafFallRate,
 		rand: rand, chance: chance, pick: pick, ease: ease, lerp: lerp, seeded: seeded

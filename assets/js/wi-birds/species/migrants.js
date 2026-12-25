@@ -244,7 +244,7 @@
 			else if (kind === 'cling') atSuet(c, api);
 			else {
 				var n = Math.floor(rand(2, 4));
-				for (var i = 0; i < n; i++) act(c, api);
+				for (var i = 0; i < n; i++) api.doOne(c, c.def.acts);
 			}
 			return;
 		}
@@ -254,15 +254,6 @@
 			if (to) { c.push(api.fly(to)); return; }
 		}
 		api.leave(c);
-	}
-
-	// One of the bird's own acts, by weight: [[weight, fn], ...].
-	function act(c, api) {
-		var acts = c.def.acts, r = Math.random() * acts.reduce(function (s, a) { return s + a[0]; }, 0);
-		for (var i = 0; i < acts.length; i++) {
-			r -= acts[i][0];
-			if (r <= 0) { acts[i][1](c, api); return; }
-		}
 	}
 
 	// ----------------------------------------------------- the palm warbler

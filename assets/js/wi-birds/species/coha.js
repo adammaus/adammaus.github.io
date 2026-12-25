@@ -76,7 +76,7 @@
 			api.flush(rand(40, 60));
 			var seats = SEATS.filter(function (k) { return !api.isTaken(k); });
 			var seat = seats.length ? pick(seats) : pick(SEATS);
-			c.push(api.fly(seat, 0, 0, { frames: ['dash'], glide: 'strike', speed: 190, landFrame: function () { return 'perch'; } }),
+			c.push(api.fly(seat, null, null, { frames: ['dash'], glide: 'strike', speed: 190, landFrame: function () { return 'perch'; } }),
 				api.faceTo(SPOTS[seat].x > Y.FEEDER_X ? -1 : 1)); // face the feeder
 			return;
 		}

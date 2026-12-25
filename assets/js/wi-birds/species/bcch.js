@@ -170,7 +170,7 @@
 		if (galls.length && chance(0.12)) {
 			// up on top of the gall, head tucked to hammer straight down at it
 			var gall = pick(galls);
-			c.push(api.fly(gall, 0, 0, Object.assign({}, c.def.flight, { y: SPOTS[gall].y - 12 })), api.pose('perch', rand(0.3, 0.6)));
+			c.push(api.fly(gall, null, SPOTS[gall].y - 12), api.pose('perch', rand(0.3, 0.6)));
 			var hits = Math.floor(rand(6, 12));
 			for (var i = 0; i < hits; i++) c.push(api.pose('hammer', 0.12), chip(api), api.pose('perch', rand(0.1, 0.3)));
 			c.push(api.pose('foot_hold', rand(0.5, 0.9)), api.pose('perch', 0.3));
@@ -229,7 +229,7 @@
 				if (!perches.length) { api.leave(b); return; }
 				if (!b.gotWorm) { b.push(api.fly(perches[0])); return; }
 				if (!w.dangling) b.push(api.pose('grab', 0.3));
-				b.push(api.fly(pick(perches), 0, 0, {
+				b.push(api.fly(pick(perches), null, null, {
 					frames: ['carry_fly', 'carry_fly_down'], tucked: 'carry_tuck', undulate: c.def.flight.undulate,
 					landFrame: function () { return 'carry_perch'; }
 				}), api.pose('carry_perch', rand(0.6, 1.2)));

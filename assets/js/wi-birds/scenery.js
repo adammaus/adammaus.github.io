@@ -37,9 +37,10 @@
 		};
 	}
 
-	var art = { garden: null, brush: null, stem: null }; // the garden's pictures, set by the engine
-	// drawn over critters behind them, and the snowman's nose, which may go missing (see engine.js)
-	var layers = { oak: null, bed: null, stem: null, reeds: null, nose: null };
+	var art = { garden: null, brush: null, stem: null, nest: null, treats: null, crabapple: null }; // pictures, set by the engine
+	// drawn over critters behind them; the snowman's nose, which may go missing;
+	// and props, every look of the things that change while you watch (see engine.js)
+	var layers = { oak: null, bed: null, props: null, reeds: null, nose: null };
 
 	// a canvas the size of the world with something drawn on it
 	function drawnOn(draw) {
@@ -104,7 +105,7 @@
 		layers.oak = wash(drawnOn(function (lc) { lc.drawImage(oak, 0, 0); }));
 		var yard = drawnOn(function (lc) { drawYard(lc, oak); });
 		layers.bed = wash(drawnOn(function (lc) { drawBed(painter(lc), isWinter(), lc); }));
-		layers.stem = wash(drawnOn(drawStem));
+		layers.props = wash(drawnOn(drawProps));
 		layers.reeds = wash(drawnOn(function (lc) { drawReeds(painter(lc)); }));
 		layers.nose = wash(drawnOn(function (lc) { if (isWinter()) drawCarrot(painter(lc)); }));
 		c.drawImage(wash(yard), 0, 0);
@@ -236,7 +237,11 @@
 	function lineF(R, x0, y0, x1, y1, color) { line(R, Math.round(x0), Math.round(y0), Math.round(x1), Math.round(y1), color); }
 
 	// A sound spelled out in little letters, for a voice with nobody to see.
-	var LETTERS = { h: ['1..', '1..', '111', '1.1', '1.1'], o: ['...', '...', '111', '1.1', '111'] };
+	var LETTERS = {
+		h: ['1..', '1..', '111', '1.1', '1.1'], o: ['...', '...', '111', '1.1', '111'],
+		g: ['...', '...', '111', '1.1', '111', '..1', '11.'], b: ['1..', '1..', '111', '1.1', '111'],
+		l: ['1', '1', '1', '1', '1'], e: ['...', '...', '111', '11.', '.11']
+	};
 	function spell(ctx, word, x, y, color) {
 		ctx.fillStyle = color;
 		x = Math.round(x);
@@ -759,6 +764,14 @@
 		Y.CARDINAL_X.forEach(function (x) { drawCardinalFlower(R, x, s, winter); });
 	}
 
+	// The props that change while you watch, their looks side by side, each in
+	// rows of its own.
+	function drawProps(c) {
+		drawStem(c);
+		if (drawn(art.nest)) c.drawImage(art.nest, 0, Y.nest.y);
+		if (drawn(art.treats) && Y.orioleSeason()) c.drawImage(art.treats, 0, 0, 30, 15, 0, Y.orange.y, 30, 15);
+	}
+
 	// the bending coneflower: upright, then the three steps down to the grass
 	function drawStem(c) {
 		if (!Y.seedSeason()) return;
@@ -859,10 +872,23 @@
 		tips.forEach(function (tp) {
 			for (var j = 0; j < 3; j++) lineF(R, tp[0], tp[1], tp[0] - 5 + Math.floor(rnd() * 15), tp[1] - 3 - Math.floor(rnd() * 7), bark[Math.floor(rnd() * bark.length)]);
 		});
+		// a long twig drooping from the upper limb: the oriole's nest hangs at its end
+		var nx = Y.nest.x, ny = Y.nest.y, twig = [[468, 32], [nx - 19, ny - 30], [nx - 10, ny - 21], [nx - 4, ny - 11], [nx + 1, ny + 1]];
+		twig.forEach(function (to, i) {
+			var from = twig[i - 1];
+			if (!from) return;
+			lineF(R, from[0], from[1], to[0], to[1], '#5f4d3e');
+			if (i < 4) lineF(R, from[0] - 1, from[1] + 1, to[0] - 1, to[1] + 1, OUT);
+			if (winter && i < 3) lineF(R, from[0] + 1, from[1] - 1, to[0] + 1, to[1] - 1, SNOW);
+		});
 		// leaves, as many as the season's oak carries
 		var look = Y.FOLIAGE[foliage()];
 		var n = { buds: 40, spring: 120, summer: 260, earlyFall: 240, fall: 190, lateFall: 70 }[foliage()];
 		if (!n) return;
+		var sprig = seeded(12);
+		twig.slice(1).forEach(function (p) {
+			for (var j = 0; j < n / 8; j++) dot(R, p[0] - 7 + sprig() * 14, p[1] - 7 + sprig() * 10, look.colors[Math.floor(sprig() * look.colors.length)]);
+		});
 		tips.concat([[370, 6], [390, 8], [420, 10], [380, 2], [460, 12], [400, 92], [430, 90], [455, 98]]).forEach(function (tp) {
 			for (var j = 0; j < n; j++) {
 				var ang = rnd() * 6.28, rad = rnd() * 12;
@@ -912,6 +938,7 @@
 		}
 
 		drawBirdBath(R, winter);
+		drawCrabapple(R, c, winter);
 
 		// spilled seed under the feeder
 		for (i = 0; i < 16; i++) {
@@ -929,6 +956,58 @@
 		drawTufts(R, winter);
 		if (Y.specialDay() === 'pumpkin') drawPumpkin(R);
 		if (winter) drawSnowman(R);
+		if (Y.orioleSeason()) drawOriolePost(R, c);
+	}
+
+	// A crabapple reaches in over the left edge: in blossom, with green fruit,
+	// red fruit, and red fruit under snow. The lower twig is a seat for whoever
+	// picks it. Yard coordinates.
+	var CRAB_LEAVES = {
+		spring: ['#fdeef3', '#f7c9d9', '#e8a2bd', '#8cc95a'], summer: ['#5a9a44', '#4f8f3c', '#3f7a35'], fall: ['#d98a2e', '#c0612b', '#8a5a2b']
+	};
+	function drawCrabapple(R, c, winter) {
+		var x = Y.CRAB.x, y = Y.CRAB.y, bark = '#685446', dark = '#4a3c30';
+		// one twig with the fruit, and one to sit on
+		polygon(R, [[0, y + 4], [x + 1, y + 2], [x + 1, y + 5], [0, y + 9]], bark);
+		line(R, 0, y + 8, x, y + 4, dark);
+		polygon(R, [[0, y + 17], [x - 3, y + 12], [x + 11, y + 12], [x + 11, y + 14], [x - 1, y + 15], [0, y + 22]], bark);
+		line(R, 0, y + 21, x - 1, y + 14, dark);
+		R(x - 1, y + 14, x + 8, y + 14, dark);
+		R(x + 11, y + 12, x + 17, y + 13, bark);
+		line(R, x + 17, y + 12, x + 24, y + 15, bark);
+		if (winter) {
+			var snow = '#fafcff';
+			line(R, 0, y + 4, x, y + 2, snow);
+			line(R, 0, y + 17, x - 3, y + 12, snow);
+			R(x - 3, y + 11, x + 14, y + 11, snow);
+		} else {
+			var rnd = seeded(5), colors = CRAB_LEAVES[season()];
+			[[2, 2], [9, 0], [4, 14], [x + 6, 0], [x + 17, 0], [x + 24, 16], [x + 30, 0]].forEach(function (at) {
+				for (var i = 0; i < 9; i++) {
+					var lx = Math.round(at[0] - 5 + rnd() * 10), ly = Math.round(y + at[1] - 2 + rnd() * 4);
+					R(lx, ly, lx + 1, ly, colors[Math.floor(rnd() * colors.length)]);
+				}
+			});
+		}
+		var look = winter ? 3 : season() === 'spring' ? 0 : Y.fruitSeason() ? 2 : 1;
+		if (drawn(art.crabapple)) c.drawImage(art.crabapple, look * 44, 0, 44, 20, x, y, 44, 20);
+	}
+
+	// The oriole's post: a cedar perch on an iron pole, with a cup of grape
+	// jelly at one end and a peg for the orange at the other (the orange is a
+	// prop, see drawProps). Canvas coordinates.
+	function drawOriolePost(R, c) {
+		var x = Y.POST_X, y = OY + Y.SPOTS.treatL.y, iron = '#282a30';
+		R(x - 1, y + 3, x, OY + GROUND - 1, iron);
+		R(x - 1, y + 3, x - 1, OY + GROUND - 1, '#4e525c');
+		polygon(R, [[x - 4, OY + GROUND], [x - 2, OY + GROUND - 4], [x + 1, OY + GROUND - 4], [x + 3, OY + GROUND]], iron);
+		R(x - 5, y + 3, x + 4, y + 3, iron); // the bracket
+		R(x - 3, y + 4, x + 2, y + 4, iron);
+		R(x - 24, y, x + 26, y + 2, '#b0764a');
+		R(x - 24, y, x + 26, y, '#cc9664');
+		R(x - 24, y + 2, x + 26, y + 2, '#925e3a');
+		R(x + 27, y - 5, x + 35, y - 4, '#8c9098'); // the peg, behind the orange
+		if (drawn(art.treats)) c.drawImage(art.treats, 30, 0, 15, 15, x - 37, y - 6, 15, 15);
 	}
 
 	// Tufts of longer grass on the lawn: [x, y of the foot, size 1 to 3, has seed
@@ -1199,8 +1278,7 @@
 		// branch: thick at the trunk, thin at the tip, top edge level where birds perch
 		var tip = 152;
 		for (x = tip; x < cx - 9; x++) {
-			var t = (x - tip) / (cx - 9 - tip);
-			var th = 3 + Math.round(t * 4);
+			var th = Y.branchThick(x);
 			var top = Y.branchTop(x);
 			// knuckles where it bends
 			var bend = Y.BRANCH_BENDS.some(function (b) { return Math.abs(b[0] - x) < 2 && b[0] > 160 && b[0] < 250; });
@@ -1365,7 +1443,7 @@
 		trunkLeft: trunkLeft, trunkRight: trunkRight, CROWN: CROWN, TWIG_TUFTS: TWIG_TUFTS,
 		// single pieces of scenery, for the list under the yard (things.js); canvas coordinates
 		draw: {
-			native: drawNative, oakGall: drawGall, plant: drawPlant, cardinal: drawCardinalFlower, cattail: drawCattail,
+			native: drawNative, oakGall: drawGall, plant: drawPlant, cardinal: drawCardinalFlower, cattail: drawCattail, crabapple: drawCrabapple,
 			lilyPad: drawLilyPad, lilyFlower: drawLilyFlower, foodPile: drawFoodPile
 		}
 	});

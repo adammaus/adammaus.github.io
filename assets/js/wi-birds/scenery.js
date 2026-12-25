@@ -467,6 +467,28 @@
 			R(sx, sy - 3, sx + 18, sy - 3, SNOW);
 			R(cx - 6, 120, cx + 5, 120, SNOW);
 		}
+		if (Y.specialDay() === 'christmas') drawWreath(R, cx, 83);
+	}
+
+	// Hangs on the front of the feeder on Christmas Eve and Day: an evergreen
+	// ring with berries and a red bow.
+	function drawWreath(R, cx, cy) {
+		var greens = ['#1f4a2c', '#2f6b3c', '#3f8248', '#2f6b3c'], rnd = seeded(1224), x, y;
+		for (y = -7; y <= 7; y++) {
+			for (x = -7; x <= 7; x++) {
+				var d = Math.sqrt(x * x + y * y);
+				if (d < 3.2 || d > 7.3) continue;
+				dot(R, cx + x, cy + y, d > 6.6 ? greens[0] : greens[Math.floor(rnd() * 4)]);
+			}
+		}
+		[[-4, -4], [4, -4], [0, -6], [-6, 1], [6, 1]].forEach(function (p) { dot(R, cx + p[0], cy + p[1], '#e0343c'); });
+		// the bow: two loops, a knot and two tails
+		var bow = ['rrr...rrr', 'rRRr.rRRr', '.rrrRrrr.', '...rrr...', '..rr.rr..', '..r...r..'];
+		bow.forEach(function (row, j) {
+			for (var i = 0; i < row.length; i++) {
+				if (row[i] !== '.') dot(R, cx - 4 + i, cy + 4 + j, row[i] === 'R' ? '#ee5058' : '#b81e28');
+			}
+		});
 	}
 
 	// ---------------------------------------------------- scene 2: garden & pond

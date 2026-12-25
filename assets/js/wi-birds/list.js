@@ -156,7 +156,11 @@
 
 	function sideView(def) {
 		var frame = sideFrame(def), b = bounds(def, frame, 0);
-		return copy(def.sprite.image, frame * def.w + b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0);
+		var hat = def.hat && def.hat();
+		if (hat) b.y0 = Math.max(0, b.y0 - hat.above);
+		var c = copy(def.sprite.image, frame * def.w + b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0);
+		if (hat) hat.draw(c.getContext('2d'), { def: def, frame: def.frames[frame], face: 1 }, { x: -b.x0, y: -b.y0 });
+		return c;
 	}
 
 	function copy(image, x, y, w, h) {

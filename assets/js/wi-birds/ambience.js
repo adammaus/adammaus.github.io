@@ -219,7 +219,7 @@
 	WIB.addAmbience({
 		update: function (dt) { bulbClock += dt; },
 		under: function (ctx) {
-			if (Y.specialDay() !== 'lights') return;
+			if (!/lights|christmas/.test(Y.specialDay())) return;
 			var dark = Y.isNight() || Y.timeOfDay() === 'dusk';
 			STRING.forEach(function (b, n) {
 				var color = BULBS[n % BULBS.length];

@@ -449,10 +449,55 @@
 		}
 	}
 
+	// ---------------------------------------------- Santa hats, December 24-25
+
+	// Facing right, the tip flopping back. The two white rows are the brim.
+	var HAT = [
+		'.....ooo....',
+		'...oorrRoo..',
+		'..orrrrrrRo.',
+		'.oorrrrrrrro',
+		'oWWoWWWWWWWW',
+		'oWWowwwwwwww',
+		'.oo.........'
+	];
+	var HAT_COLORS = { o: '#6e0f18', r: '#c8202c', R: '#e8505a', W: '#ffffff', w: '#cfd8e2' };
+	// Where the brim sits in each frame: its left end and upper row, in sprite
+	// pixels. Upside down when the bird is (it must be on tight).
+	var BRIM = {
+		front: [10, 12], blink: [10, 12], look_l: [10, 12], look_r: [10, 12], puff: [10, 13],
+		front_hold: [10, 13], front_bow: [10, 15], front_peck: [10, 16],
+		perch: [17, 12], perch_blink: [17, 12], carry_perch: [17, 12], carry_perch_b: [17, 12],
+		hop_crouch: [17, 13], foot_hold: [17, 13], hop_air: [16, 12], tuck: [16, 12], carry_tuck: [16, 12],
+		peck: [18, 17], grab: [18, 17], hammer: [17, 17], foot_peck: [17, 17], dip: [18, 21], sip: [16, 11],
+		cling: [11, 2], cling_seed: [11, 2], cling_peck: [11, 3],
+		glide: [16, 13], up: [17, 14], down: [17, 14], carry_fly: [17, 14], carry_fly_down: [17, 14],
+		bathe_dip: [17, 17], bathe_flick: [17, 14],
+		hang: [17, 15, true], hang_peck: [17, 10, true]
+	};
+
+	// what it wears today, for the list too; above: rows over the head
+	function hat() { return Y.specialDay() === 'christmas' ? { above: 4, draw: drawHat } : null; }
+
+	function drawHat(ctx, c, box) {
+		var brim = BRIM[c.frame];
+		if (!brim) return;
+		HAT.forEach(function (row, j) {
+			var y = box.y + brim[1] + (brim[2] ? 4 - j : j - 4);
+			for (var i = 0; i < row.length; i++) {
+				if (row[i] === '.') continue;
+				var x = brim[0] - 4 + i;
+				ctx.fillStyle = HAT_COLORS[row[i]];
+				ctx.fillRect(c.face > 0 ? box.x + x : box.x + c.def.w - 1 - x, y, 1, 1);
+			}
+		});
+	}
+
 	// Bathing birds sit in the water; a carried seed shows in the bill.
 	function drawExtra(ctx, c, box, api) {
 		if (c.scold && c.mob) drawDees(ctx, c, c.mob.ev.level);
 		if (c.crown && (c.frame === 'front' || c.frame === 'blink')) Y.drawCrown(ctx, Math.round(c.x) - 2, Math.round(c.y) - 20);
+		else if (hat()) drawHat(ctx, c, box);
 		if (c.frame === 'bathe_dip' || c.frame === 'bathe_flick') {
 			api.drawBathWater(ctx, c, 6, 2);
 		}
@@ -497,6 +542,7 @@
 			grab: [15, 28], carry_perch: [17, 28], carry_perch_b: [17, 28],
 			carry_fly: [16, 27], carry_fly_down: [16, 27], carry_tuck: [17, 26]
 		},
+		hat: hat,
 		kit: 'flier',
 		flight: {
 			frames: ['up', 'down'],

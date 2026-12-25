@@ -264,6 +264,7 @@
 	function specialDay() {
 		var m = madison();
 		if (m.month === 9 && season() === 'fall') return 'pumpkin';
+		if (isWinter() && m.month === 11 && (m.day === 24 || m.day === 25)) return 'christmas';
 		if (isWinter() && ((m.month === 11 && m.day >= 15) || (m.month === 0 && m.day === 1))) return 'lights';
 		return '';
 	}

@@ -4,9 +4,11 @@
  * Here all year. Bounds in from the edge, cleans up spilled seed, and in fall
  * buries acorns in the lawn (in winter it digs them up again). It tries the
  * feeder pole and is stopped by the baffle every time. It also leaps for the
- * tray, from the lawn or off the oak's low limb, and misses. It goes up the oak
- * and out along the low limb, where the birds make way for it, and comes
- * back down head first. Two of them chase each other along the limb.
+ * tray, from the lawn or off the oak's low limb, and misses. In winter it
+ * eats the seed off the snowman's hat, or runs off with its carrot nose. It
+ * goes up the oak and out along the low limb, where the birds make way for
+ * it, and comes back down head first. Two of them chase each other along the
+ * limb.
  * Not a bird, so no banding code.
  */
 (function () {
@@ -274,6 +276,83 @@
 		goLeap(c, api, LEAPS.lawn);
 	}
 
+	// ----------------------------------------------------------- the snowman
+
+	var MAN = Y.SNOWMAN;
+	// where the carrot goes, in its teeth or its paws, in sprite pixels
+	var MOUTH = { stand: [41, 26], run_a: [41, 25], run_b: [42, 26], alert: [33, 14], eat_a: [35, 26], eat_b: [35, 27], land: [41, 26] };
+
+	// Everyone off the snowman. It's a big squirrel, for a snowman.
+	function clearSnowman(c, api) {
+		api.critters().forEach(function (o) {
+			if (o !== c && o.spot && SPOTS[o.spot].kind === 'snowman') api.scare(o);
+		});
+		api.claim(c, 'snowHat');
+	}
+
+	function goSnowman(c, api) {
+		var steal = MAN.nose && (c.wantNose || chance(0.4)), side = steal || c.x < MAN.x ? -1 : 1; // the nose is on the left
+		c.wantNose = false;
+		boundTo(c, api, c.x, MAN.x + side * 34);
+		c.push(api.faceTo(-side), api.pose('alert', rand(0.6, 1.1)), api.call(function (b) { clearSnowman(b, api); }));
+		if (steal) stealNose(c, api);
+		else eatHat(c, api, side);
+		c.push(api.pose('stand', rand(0.3, 0.6)));
+	}
+
+	// Up on top, for the seed on the hat.
+	function eatHat(c, api, side) {
+		c.push(leap(MAN.x, MAN.top), api.pose('stand', rand(0.3, 0.6)));
+		eat(c, api);
+		if (chance(0.5)) { c.push(api.faceTo(side)); eat(c, api); }
+		c.push(leap(MAN.x + side * 32, GROUND), api.call(function (b) { api.claim(b, null); }));
+	}
+
+	// Up its front, a good tug, and away across the lawn to eat it.
+	function stealNose(c, api) {
+		var x = MAN.x - 9, y = MAN.top + 30, away = MAN.x - rand(70, 100);
+		c.push(leap(x, y), api.faceTo(1), {
+			run: function (b, t) {
+				b.x = x;
+				b.y = y - Math.min(8, Math.floor(t / 0.12) * 3) + (t > 0.8 ? Math.floor(t / 0.1) % 2 : 0);
+				b.frame = t > 0.8 || Math.floor(t / 0.12) % 2 ? 'climb_b' : 'climb_a';
+				return t > 1.5;
+			}
+		}, api.call(function (b) {
+			b.carrot = MAN.nose ? 7 : 0; // unless another squirrel just had it
+			MAN.nose = false;
+			MAN.since = 0;
+			api.claim(b, null);
+		}), leap(MAN.x - 36, GROUND), run(away, 120), api.pose('stand', 0.3), api.pose('alert', rand(0.5, 0.9)));
+		for (var i = 0; i < 7; i++) {
+			for (var k = 0; k < 4; k++) c.push(api.pose('eat_a', 0.13), api.pose('eat_b', 0.13));
+			c.push(api.call(function (b) { b.carrot--; }));
+		}
+		c.push(api.pose('front', rand(1, 1.8))); // what carrot?
+		flick(c, api);
+	}
+
+	function drawCarrot(ctx, c, box) {
+		var at = c.carrot > 0 && MOUTH[c.frame];
+		if (!at) return;
+		for (var i = 0; i < c.carrot; i++) { // the thick end in its teeth
+			var x = at[0] + i;
+			ctx.fillStyle = i % 3 === 2 ? '#c2550f' : '#e8792b';
+			ctx.fillRect(c.face > 0 ? box.x + x : box.x + c.def.w - 1 - x, box.y + at[1], 1, i < 4 ? 2 : 1);
+		}
+	}
+
+	// Somebody always finds the snowman a new nose, when nobody's looking or
+	// after a minute or so.
+	WIB.addAmbience({
+		update: function (dt, api) {
+			if (MAN.nose) return;
+			MAN.since += dt;
+			if (MAN.since < (Y.view.scene === 0 && Y.isWinter() ? 75 : 20)) return;
+			if (!api.critters().some(function (c) { return c.carrot > 0; })) MAN.nose = true;
+		}
+	});
+
 	// ------------------------------------------------------------ in the oak
 
 	function hunter(api) {
@@ -360,7 +439,7 @@
 
 	function decide(c, api) {
 		if (c.limb) { onLimb(c, api); return; }
-		var scene = Y.sceneOf(Math.max(1, Math.min(Y.WW - 1, c.x + c.face * 30)));
+		var scene = Y.sceneOf(Math.max(1, Math.min(Y.WW - 1, c.x + c.face * 30))), s = Y.season();
 		if (c.wantPole) {
 			c.wantPole = false;
 			goPole(c, api);
@@ -372,8 +451,10 @@
 			leapFromLawn(c, api);
 			return;
 		}
+		if (c.wantNose && s === 'winter' && !api.isTaken('snowHat')) { goSnowman(c, api); return; }
 		if (--c.visits < 0) { api.leave(c); return; }
-		var r = Math.random(), s = Y.season();
+		if (!scene && s === 'winter' && chance(0.3) && !api.isTaken('snowHat')) { goSnowman(c, api); return; }
+		var r = Math.random();
 		if (!scene && r < 0.2) { (chance(0.6) ? goPole : leapFromLawn)(c, api); return; }
 		if (!scene && r < 0.45 && goLimb(c, api)) return;
 		if (r > (s === 'fall' ? 0.65 : 0.85) && (s === 'fall' || s === 'winter')) { acorn(c, api, LAWN_X[scene]); return; }
@@ -412,6 +493,7 @@
 		leave: leave,
 		flee: flee,
 		decide: decide,
+		drawExtra: drawCarrot,
 		still: function (api, make) {
 			var a = make();
 			a.x = Y.BATH_X + 50; a.y = GROUND; a.frame = 'eat_a'; a.face = 1; a.row = 0;
@@ -431,7 +513,7 @@
 					var dx = Math.abs(o.x - c.x), dy = Math.abs(o.y - c.y);
 					if ((o.def.code === 'ghow' || o.def.code === 'coha') && !c.leaving && dx < 90 && dy < 70) { api.scare(c); return; }
 					var kind = o.spot && SPOTS[o.spot].kind;
-					if ((kind === 'branch' || kind === 'trunk' || kind === 'sap') && !o.mob && !o.battle && o.def !== c.def && dx < 18 && dy < 22) api.scare(o);
+					if (/^(branch|trunk|sap|snowman)$/.test(kind) && !o.mob && !o.battle && o.def !== c.def && dx < 18 && dy < 22) api.scare(o);
 				});
 			});
 		}
@@ -478,6 +560,20 @@
 		start: function (api) {
 			var c = volunteer(api);
 			if (c) c.wantLeap = pick(['lawn', 'limb']);
+			return {};
+		},
+		update: function () { return true; }
+	});
+
+	WIB.addEvent({
+		name: 'Squirrel steals the snowman\u2019s nose',
+		critter: 'egsq',
+		scene: 0,
+		when: { seasons: ['winter'], times: ['dawn', 'day', 'dusk'] },
+		every: [300, 700],
+		start: function (api) {
+			var c = volunteer(api);
+			if (c) c.wantNose = MAN.nose = true;
 			return {};
 		},
 		update: function () { return true; }

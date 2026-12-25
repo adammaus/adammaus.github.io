@@ -151,6 +151,7 @@
 			toGround(c, api, rand(FEED_X[0], FEED_X[1]));
 			return;
 		}
+		if (api.goSnowman(c, 0.2)) return;
 		if (chance(c.def.frames.indexOf('sing') >= 0 ? 0.3 : 0.12)) {
 			var branches = api.freeSpots(function (s) { return Y.onTree(s) || s.kind === 'brush'; });
 			if (branches.length) { c.push(api.fly(pick(branches))); return; }

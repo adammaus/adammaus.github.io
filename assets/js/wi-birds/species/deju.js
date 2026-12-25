@@ -385,7 +385,7 @@
 
 		var kind = c.spot ? SPOTS[c.spot].kind : null;
 
-		if (kind === 'tray' || kind === 'branch' || kind === 'brush') {
+		if (kind === 'tray' || kind === 'branch' || kind === 'brush' || kind === 'snowman') {
 			// up off the ground for a moment
 			if (kind === 'tray') peckAround(c, api);
 			else lookAround(c, api);
@@ -412,6 +412,7 @@
 		if (c.visits <= 0) { takeOff(c, api); return; }
 		var r = Math.random();
 		if (r > 0.85 && goBath(c, api)) return;
+		if (api.goSnowman(c, 0.2)) return;
 		if (r < 0.15 && !api.groupBusy('feeder', c)) {
 			var trays = api.freeSpots('tray');
 			if (trays.length) { c.push(api.fly(pick(trays))); return; }

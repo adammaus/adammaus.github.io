@@ -373,7 +373,7 @@
 			return;
 		}
 		if (c.visits > 0 && chance(0.12) && goGround(c, api)) return;
-		if (c.visits > 0 && goGarden(c, api, 0.15)) return;
+		if (c.visits > 0 && (goGarden(c, api, 0.15) || api.goSnowman(c, 0.2))) return;
 		if (c.visits > 0 && chance(0.75)) {
 			if (goFeed(c, api)) return;
 			c.push.apply(c, lookAround(api));
@@ -398,7 +398,7 @@
 		if (!kind) {
 			// just arrived from off-screen
 			if (goWorm(c, api)) return;
-			if (goGarden(c, api, 0.12)) return;
+			if (goGarden(c, api, 0.12) || api.goSnowman(c, 0.25)) return;
 			if (!goFeed(c, api) && !goBranch(c, api)) api.leave(c);
 			return;
 		}
@@ -431,7 +431,7 @@
 			return;
 		}
 
-		// trunk, after caching
+		// the trunk, after caching, or the snowman
 		if (!goBranch(c, api)) api.leave(c);
 	}
 

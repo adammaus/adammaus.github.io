@@ -27,6 +27,8 @@
  *     leave(c, api),       // optional: its own way out, instead of the kit's
  *     flee(c, api),        // optional: its own way to bolt (a frog dives in)
  *     scene: 1,            // optional: the only scene it lives in; Call one in goes there
+ *     residents() -> [...], // optional: always there while in season (the cows on
+ *                          // the hill); its file moves and draws them itself
  *     still(api) -> critters
  *   });
  *
@@ -55,7 +57,8 @@
 
 	var STORAGE_KEY = 'birdfeeder';
 	var MAX_CRITTERS = 5; // no more arrive on their own past this
-	var ARRIVALS = [25, 75]; // seconds between them
+	var ARRIVALS = [25, 75]; // seconds between them, less when few kinds are about (nextGap)
+	var MANY_KINDS = 24; // that many or more is a full choice
 	var MOST_CRITTERS = 15; // the limit with Call one in and scenes, and per scene in the still picture
 	var DEFAULT_MAX = 3; // per species, unless its when.max says otherwise
 
@@ -476,9 +479,14 @@
 		return present() >= MOST_CRITTERS;
 	}
 
-	function countOf(def) {
-		return critters.filter(function (c) { return c.def === def && !c.gone; }).length;
+	// Everyone of a kind in the yard. Residents (the cows) are always there in
+	// their season: they look after themselves, and nobody calls them in.
+	function membersOf(def) {
+		if (def.residents) return def.residents();
+		return critters.filter(function (c) { return c.def === def && !c.gone; });
 	}
+
+	function countOf(def) { return membersOf(def).length; }
 
 	// how likely it is to be the next one in, at this time of day
 	function arrivalWeight(def) {
@@ -491,12 +499,25 @@
 		return critters.some(function (c) { return c.def.avoids === def.code || (def.avoids && def.avoids === c.def.code); });
 	}
 
+	// the kinds that could turn up by themselves in this season and time of day
+	function visitors() {
+		return Object.keys(species).map(function (k) { return species[k]; }).filter(function (def) {
+			return !def.residents && loaded(def) && inSeason(def);
+		});
+	}
+
+	// Seconds until the next one. With few kinds to pick from, such as on a
+	// winter night, they come up to twice as often, or the yard feels empty.
+	function nextGap() {
+		return rand(ARRIVALS[0], ARRIVALS[1]) * Math.max(0.5, Math.min(1, visitors().length / MANY_KINDS));
+	}
+
 	// Pick who shows up next, weighted, among critters that belong in this
 	// season and time of day and aren't already here in full force. A least
 	// weight leaves out the rarer ones.
 	function pickArrival(least) {
-		var options = Object.keys(species).map(function (k) { return species[k]; }).filter(function (def) {
-			return loaded(def) && inSeason(def) && countOf(def) < maxOf(def) && arrivalWeight(def) >= (least || 0) && !avoided(def);
+		var options = visitors().filter(function (def) {
+			return countOf(def) < maxOf(def) && arrivalWeight(def) >= (least || 0) && !avoided(def);
 		});
 		if (!options.length || crowded()) return null;
 		var total = options.reduce(function (s, d) { return s + arrivalWeight(d); }, 0);
@@ -570,12 +591,9 @@
 	var full = false; // the Full screen button
 	function sizeCanvas() {
 		if (full) {
-			// as big as fits above the buttons, in whole device pixels per art pixel
-			var dpr = window.devicePixelRatio || 1;
-			var controls = document.getElementById('birdfeeder-controls');
-			var below = (controls ? controls.offsetHeight + 10 : 0) + (viewBar ? viewBar.offsetHeight + 10 : 0) + 16;
-			var fit = Math.min(root.clientWidth / W, Math.max(120, window.innerHeight - below) / H);
-			SCALE = Math.max(1, Math.floor(fit * dpr)) / dpr;
+			// as big as fits above the buttons, edge to edge if it can
+			var bar = document.getElementById('birdfeeder-bar');
+			SCALE = Math.min(root.clientWidth / W, Math.max(120, window.innerHeight - (bar ? bar.offsetHeight : 0)) / H);
 			canvas.style.width = W * SCALE + 'px';
 			canvas.style.height = H * SCALE + 'px';
 			return;
@@ -786,7 +804,7 @@
 		if (nextArrival > 0 || calmFor) return;
 		var def = pickArrival();
 		if (def) spawn(def);
-		nextArrival = rand(ARRIVALS[0], ARRIVALS[1]);
+		nextArrival = nextGap();
 	}
 
 	function runEvents(dt) {
@@ -892,7 +910,7 @@
 	}
 
 	// Left alone, the yard now and then drifts over to its other scene.
-	var IDLE = 120, WANDER = [240, 360]; // seconds
+	var IDLE = 90, WANDER = [60, 120]; // seconds
 	var wanderIn = IDLE, mouseAt = '';
 	['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchmove'].forEach(function (type) {
 		window.addEventListener(type, function (e) {
@@ -931,7 +949,7 @@
 			critters = critters.filter(function (c) { return !c.gone; });
 		}
 		particles = [];
-		nextArrival = rand(ARRIVALS[0], ARRIVALS[1]);
+		nextArrival = nextGap();
 	}
 
 	function stillLife() {
@@ -984,7 +1002,8 @@
 		var p = toYard(clientX, clientY);
 		if (clientX < p.r.left || clientX >= p.r.right || clientY < p.r.top || clientY >= p.r.bottom) return null;
 		var x = Math.floor(p.x), y = Math.floor(p.y);
-		var order = critters.slice().sort(function (a, b) { return (b.def.layer || 0) - (a.def.layer || 0) || b.y - a.y; });
+		var residents = Object.keys(species).filter(function (k) { return species[k].residents; }).map(function (k) { return species[k].residents(); });
+		var order = critters.concat.apply(critters, residents).sort(function (a, b) { return (b.def.layer || 0) - (a.def.layer || 0) || b.y - a.y; });
 		for (var i = 0; i < order.length; i++) {
 			var c = order[i], w = c.def.w, h = c.def.h;
 			if (!loaded(c.def) || c.hidden || (c.doorX && x < c.doorX)) continue;
@@ -1292,7 +1311,10 @@
 		packed: packed,
 		hovered: function () { return hovered && hovered.def; },
 		redraw: function () { if (!running) draw(); },
+		membersOf: membersOf,
+		isFull: function () { return full; },
 		callIn: function (def) {
+			if (def.residents) return;
 			if (def.scene != null && def.scene !== Y.view.scene) setScene(def.scene);
 			spawn(def).summoned = true;
 		},

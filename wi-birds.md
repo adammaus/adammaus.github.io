@@ -27,30 +27,32 @@ yard_scripts: >-
 			<button type="button" data-scene="1" aria-label="Garden &amp; pond"></button>
 		</div>
 	</div>
-	<div id="birdfeeder-controls" class="birdfeeder-controls">
-		<button type="button" id="birdfeeder-toggle" class="birdfeeder-toggle" hidden>Pause</button>
-		<button type="button" id="birdfeeder-speed" class="birdfeeder-toggle" title="Speed up time" hidden>Speed 1x</button>
-		<button type="button" id="birdfeeder-full" class="birdfeeder-toggle" hidden>Full screen</button>
-		<span id="birdfeeder-hint" class="birdfeeder-note">Hover a critter for its name, click it for its card.</span>
-	</div>
-	<div id="birdfeeder-view" class="birdfeeder-view" hidden>
-		<div class="birdfeeder-group" role="group" aria-label="Scene">
-			<button type="button" data-scene="0">Feeder</button>
-			<button type="button" data-scene="1">Garden &amp; pond</button>
+	<div id="birdfeeder-bar" class="birdfeeder-bar">
+		<div id="birdfeeder-controls" class="birdfeeder-controls">
+			<button type="button" id="birdfeeder-toggle" class="birdfeeder-toggle" hidden>Pause</button>
+			<button type="button" id="birdfeeder-speed" class="birdfeeder-toggle" title="Speed up time" hidden>Speed 1x</button>
+			<button type="button" id="birdfeeder-full" class="birdfeeder-toggle" hidden>Full screen</button>
+			<span id="birdfeeder-hint" class="birdfeeder-note">Hover a critter for its name, click it for its card.</span>
 		</div>
-		<div class="birdfeeder-group" role="group" aria-label="Season">
-			<button type="button" data-season="spring">Spring</button>
-			<button type="button" data-season="summer">Summer</button>
-			<button type="button" data-season="fall">Fall</button>
-			<button type="button" data-season="winter">Winter</button>
+		<div id="birdfeeder-view" class="birdfeeder-view" hidden>
+			<div class="birdfeeder-group" role="group" aria-label="Scene">
+				<button type="button" data-scene="0">Feeder</button>
+				<button type="button" data-scene="1">Garden &amp; pond</button>
+			</div>
+			<div class="birdfeeder-group" role="group" aria-label="Season">
+				<button type="button" data-season="spring">Spring</button>
+				<button type="button" data-season="summer">Summer</button>
+				<button type="button" data-season="fall">Fall</button>
+				<button type="button" data-season="winter">Winter</button>
+			</div>
+			<div class="birdfeeder-group" role="group" aria-label="Time of day">
+				<button type="button" data-time="dawn">Dawn</button>
+				<button type="button" data-time="day">Day</button>
+				<button type="button" data-time="dusk">Dusk</button>
+				<button type="button" data-time="night">Night</button>
+			</div>
+			<button type="button" class="birdfeeder-now">Now</button>
 		</div>
-		<div class="birdfeeder-group" role="group" aria-label="Time of day">
-			<button type="button" data-time="dawn">Dawn</button>
-			<button type="button" data-time="day">Day</button>
-			<button type="button" data-time="dusk">Dusk</button>
-			<button type="button" data-time="night">Night</button>
-		</div>
-		<button type="button" class="birdfeeder-now">Now</button>
 	</div>
 	<section id="birdfeeder-who" class="birdfeeder-who" aria-label="Who’s around" hidden></section>
 	<div id="birdfeeder-tip" class="birdfeeder-tip" role="tooltip" hidden></div>

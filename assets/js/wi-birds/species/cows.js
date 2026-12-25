@@ -4,14 +4,15 @@
  * Holsteins and a couple of Red Holsteins, spring to fall (they spend the
  * winter in the barn). Mostly they graze; now and then one takes a step or
  * two, looks this way, swishes its tail or lies down. At night they all lie
- * down. Too far off to be critters: they're drawn as part of the hill, faded
- * toward the sky like the rest of it, behind the garden.
+ * down. They're drawn as part of the hill, faded toward the sky like the rest
+ * of it, behind the garden. As residents they don't come and go like the
+ * other critters, but they are in the list.
  */
 (function () {
 	'use strict';
 
 	var WIB = window.WIBirds;
-	if (!WIB || !WIB.addAmbience || !WIB.art) return;
+	if (!WIB || !WIB.addAmbience || !WIB.addSpecies) return;
 	var Y = WIB.yard;
 	var rand = Y.rand, chance = Y.chance;
 
@@ -19,16 +20,33 @@
 	var FRAMES = ['stand', 'look', 'swish', 'graze_a', 'graze_b', 'walk_a', 'walk_b', 'lie', 'calf_a', 'calf_b'];
 	// scene x and canvas y of the feet, and the atlas row (Holsteins 0 and 1, red 2)
 	var HERD = [[229, 150, 0], [244, 151, 1], [260, 149, 2], [212, 158, 0], [223, 160, 1, 'calf'], [242, 160, 1], [257, 159, 0], [271, 156, 2]].map(function (h, i) {
-		return { x: h[0], home: h[0], y: h[1] - Y.OY, row: h[2], calf: !!h[3], face: i % 3 === 1 ? -1 : 1, frame: h[3] ? 'calf_a' : 'graze_a', wait: rand(0, 2), steps: 0 };
+		return { x: Y.W + h[0], home: Y.W + h[0], y: h[1] - Y.OY, row: h[2], calf: !!h[3], face: i % 3 === 1 ? -1 : 1, frame: h[3] ? 'calf_a' : 'graze_a', wait: rand(0, 2), steps: 0 };
 	});
 
-	var sheet = WIB.art('cows.png', function () { fadedFor = ''; });
+	var def = {
+		code: 'cows',
+		bird: false,
+		name: 'Dairy Cows',
+		url: 'https://www.inaturalist.org/taxa/74113-Bos-taurus',
+		note: 'on the farm hill behind the garden, in the barn for the winter',
+		sheet: 'cows.png',
+		w: CW, h: CH,
+		frames: FRAMES,
+		anchor: {},
+		when: { seasons: ['spring', 'summer', 'fall'] },
+		scene: 1,
+		residents: function () { return Y.isWinter() ? [] : HERD; }
+	};
+	FRAMES.forEach(function (f) { def.anchor[f] = [5, CH]; });
+	HERD.forEach(function (cow) { cow.def = def; });
+	WIB.addSpecies(def);
+
 	var faded = document.createElement('canvas'), fadedFor = '';
 
 	// the atlas in this hour's haze
 	function herdSheet() {
-		var time = Y.timeOfDay();
-		if (!sheet.naturalWidth) return null;
+		var time = Y.timeOfDay(), sheet = def.sprite.image;
+		if (!def.sprite.alpha) return null; // not here yet
 		if (fadedFor === time) return faded;
 		fadedFor = time;
 		faded.width = sheet.naturalWidth;
@@ -89,7 +107,7 @@
 			HERD.forEach(function (cow) {
 				var i = FRAMES.indexOf(Y.isNight() && !cow.calf ? 'lie' : cow.frame);
 				ctx.save();
-				ctx.translate(Y.W + cow.x, cow.y - CH);
+				ctx.translate(cow.x, cow.y - CH);
 				ctx.scale(cow.face, 1);
 				ctx.drawImage(img, i * CW, cow.row * CH, CW, CH, -5, 0, CW, CH);
 				ctx.restore();

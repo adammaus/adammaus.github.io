@@ -742,6 +742,7 @@
 			far.forEach(function (a) { a.def.draw(ctx, a.state, api); });
 			drawLayer(Y.layers.oak, cam);
 		}
+		if (Y.SNOWMAN.nose) drawLayer(Y.layers.nose, cam);
 		ambience.forEach(function (a) { if (a.under) a.under(ctx); });
 		activeEvents.forEach(function (a) { if (a.def.draw && !a.def.behindOak) a.def.draw(ctx, a.state, api); });
 		for (var i = 0; i < particles.length; i++) {

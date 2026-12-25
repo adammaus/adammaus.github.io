@@ -96,6 +96,7 @@
 		if (c.arrived && c.visits <= 0) { api.leave(c); return; }
 		c.arrived = true;
 		// just in, or back from caching: look things over first, or straight to the food
+		if (kind !== 'snowman' && api.goSnowman(c, 0.25)) return;
 		if (chance(0.6) && goBranch(c, api)) return;
 		if (goTray(c, api)) { c.visits--; return; }
 		if (goBranch(c, api)) return;

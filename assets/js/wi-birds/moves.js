@@ -67,6 +67,30 @@
 		}
 	};
 
+	// Queues a snack off the snowman, with odds of 0 to 1 that c fancies one:
+	// seed from its hat, the scarf's popcorn and cranberries from its arms, or
+	// what fell at its feet. For birds with perch and peck frames; only with
+	// the snowman on screen, so that nobody misses it.
+	var SNACKS = ['#e3c27a', '#3a2a1a', '#fff3cf', '#c8202c'];
+	api.goSnowman = function (c, odds) {
+		if (!Y.isWinter() || Y.view.scene !== 0 || !Y.chance(odds)) return false;
+		var spots = api.freeSpots('snowman');
+		if (!spots.length) return false;
+		var spot = pick(spots);
+		api.claim(c, spot);
+		c.visits--;
+		c.push(api.fly(spot), api.pose('perch', rand(0.3, 0.7)));
+		for (var i = 0, n = Math.floor(rand(4, 9)); i < n; i++) {
+			c.push(api.pose('peck', rand(0.14, 0.2)), api.call(function (b) {
+				api.particle({
+					x: b.x + b.face * rand(7, 12), y: b.y - rand(3, 6), vx: b.face * rand(-4, 12), vy: rand(-14, -4),
+					color: pick(SNACKS), floor: Y.GROUND - 1, life: rand(0.8, 1.6)
+				});
+			}), api.pose('perch', rand(0.2, 0.7)));
+		}
+		return true;
+	};
+
 	// Task: take a spot just before hopping over to it: the bath's water from
 	// its rim ('bathIn'), or the rim again after. If another bird got there
 	// first, the rest of the plan is dropped and the critter thinks again.

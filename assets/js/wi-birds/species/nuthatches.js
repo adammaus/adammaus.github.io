@@ -115,7 +115,8 @@
 		var kind = c.spot ? SPOTS[c.spot].kind : null;
 
 		if (!kind) {
-			// just arrived: the trunk or the tray, sometimes the suet
+			// just arrived: the trunk or the tray, sometimes the suet or the snowman
+			if (api.goSnowman(c, 0.2)) return;
 			if (!api.isTaken('trunk') && chance(0.45)) { c.push(api.fly('trunk')); return; }
 			var first = traySpots(api, c);
 			if (!first.length || chance(0.25)) first = first.concat(api.freeSpots('cling'));

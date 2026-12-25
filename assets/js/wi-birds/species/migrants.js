@@ -177,25 +177,41 @@
 
 	function kingletGlean(c, api) { glean(c, api); flick(c, api); }
 
-	// Up off the twig to hang in the air by a leaf, then back down.
+	// Up off the twig to hang in the air by a leaf, then round and back to it.
 	function hover(c, api) {
-		var home = { x: c.x, y: c.y }, dx = pick([-1, 1]) * rand(9, 16), dy = -rand(17, 24), hold = rand(0.9, 1.7);
-		c.push({
-			start: function (b) { b.face = dx > 0 ? 1 : -1; },
+		var home = { x: c.x, y: c.y }, dir = pick([-1, 1]), dx = dir * rand(9, 16), dy = -rand(17, 24), hold = rand(0.9, 1.7);
+		c.push(api.faceTo(dir), {
 			run: function (b, t) {
-				var p = Math.min(1, t / 0.35, Math.max(0, (hold + 0.7 - t) / 0.35));
+				var p = Math.min(1, t / 0.35);
 				// the hover frames are centered on the body, hence the -9
 				b.x = home.x + dx * p;
 				b.y = home.y - 9 + (dy + 9) * p + (p === 1 ? Math.sin(t * 9) : 0);
 				b.frame = Math.floor(t / 0.05) % 2 ? 'hover_b' : 'hover_a';
-				if (t < hold + 0.7) return false;
-				b.x = home.x;
-				b.y = home.y;
+				return t >= hold + 0.35;
+			}
+		}, swoopBack(home, dir));
+		flick(c, api);
+	}
+
+	// On past the leaf in a wide curve and in to the twig from that side,
+	// always facing the way it's going.
+	function swoopBack(home, dir) {
+		var DUR = 0.8, from;
+		// a Bezier curve through the air: out ahead, then level with the twig
+		function at(a, b, c, d, p) { var q = 1 - p; return q * q * q * a + 3 * q * q * p * b + 3 * q * p * p * c + p * p * p * d; }
+		return {
+			start: function (b) { from = { x: b.x, y: b.y }; },
+			run: function (b, t) {
+				var p = Math.min(1, t / DUR), x = at(from.x, from.x + dir * 24, home.x + dir * 30, home.x, p);
+				if (x !== b.x) b.face = x > b.x ? 1 : -1;
+				b.x = x;
+				b.y = at(from.y, from.y - 4, home.y - 2, home.y, p);
+				b.frame = p > 0.75 ? 'glide' : p > 0.4 && p < 0.55 ? 'tuck' : Math.floor(t / 0.06) % 2 ? 'down' : 'up';
+				if (p < 1) return false;
 				b.frame = 'perch';
 				return true;
 			}
-		});
-		flick(c, api);
+		};
 	}
 
 	function flare(c, api) {

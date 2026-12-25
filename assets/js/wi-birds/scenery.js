@@ -38,7 +38,8 @@
 	}
 
 	var art = { garden: null, brush: null, stem: null }; // the garden's pictures, set by the engine
-	var layers = { oak: null, bed: null, stem: null, reeds: null }; // drawn over critters behind them (see engine.js)
+	// drawn over critters behind them, and the snowman's nose, which may go missing (see engine.js)
+	var layers = { oak: null, bed: null, stem: null, reeds: null, nose: null };
 
 	// a canvas the size of the world with something drawn on it
 	function drawnOn(draw) {
@@ -105,6 +106,7 @@
 		layers.bed = wash(drawnOn(function (lc) { drawBed(painter(lc), isWinter(), lc); }));
 		layers.stem = wash(drawnOn(drawStem));
 		layers.reeds = wash(drawnOn(function (lc) { drawReeds(painter(lc)); }));
+		layers.nose = wash(drawnOn(function (lc) { if (isWinter()) drawCarrot(painter(lc)); }));
 		c.drawImage(wash(yard), 0, 0);
 		c.drawImage(layers.bed, 0, 0);
 		c.drawImage(layers.reeds, 0, 0);
@@ -926,6 +928,7 @@
 		drawGarden(R, winter, c);
 		drawTufts(R, winter);
 		if (Y.specialDay() === 'pumpkin') drawPumpkin(R);
+		if (winter) drawSnowman(R);
 	}
 
 	// Tufts of longer grass on the lawn: [x, y of the foot, size 1 to 3, has seed
@@ -966,6 +969,63 @@
 			// snow around the foot
 			if (winter) for (i = -half; i <= half; i++) if (rnd() < 0.7) dot(x + i, y, '#ffffff');
 		});
+	}
+
+	// The snowman, dressed for the birds: seed on its hat, a string of popcorn
+	// and cranberries for a scarf, sunflower seeds down its front. Canvas
+	// coordinates.
+	var SNOW = { edge: '#9fb2c8', shade: '#d3deea', body: '#f1f5f9', light: '#ffffff' };
+	function snowball(R, x, y0, y1, half) {
+		ellipse(R, x - half, y0, x + half, y1, SNOW.edge);
+		ellipse(R, x - half + 1, y0 + 1, x + half - 1, y1 - 1, SNOW.shade);
+		ellipse(R, x - half + 1, y0 + 1, x + half - 3, y1 - 2, SNOW.body);
+		ellipse(R, x - half + 3, y0 + 2, x + half - 7, y1 - 7, SNOW.light);
+	}
+	function drawSnowman(R) {
+		var x = Y.SNOWMAN.x, top = OY + Y.SNOWMAN.top, i;
+		snowball(R, x, top + 25, top + 48, 13);
+		[-1, 1].forEach(function (side) { // twig arms, before the body they're stuck in
+			line(R, x + side * 7, top + 21, x + side * 21, top + 16, '#5f4d3e');
+			line(R, x + side * 7, top + 22, x + side * 16, top + 19, '#4a3c30');
+			line(R, x + side * 21, top + 16, x + side * 24, top + 12, '#5f4d3e');
+			line(R, x + side * 21, top + 16, x + side * 25, top + 17, '#5f4d3e');
+		});
+		snowball(R, x, top + 14, top + 31, 10);
+		snowball(R, x, top + 4, top + 18, 7);
+		// blueberry eyes and a cranberry smile
+		R(x - 4, top + 9, x - 3, top + 10, '#232a48');
+		R(x + 2, top + 9, x + 3, top + 10, '#232a48');
+		R(x - 4, top + 9, x - 4, top + 9, '#6f7fc0');
+		R(x + 2, top + 9, x + 2, top + 9, '#6f7fc0');
+		[[-3, 13], [-2, 14], [0, 15], [2, 14], [3, 13]].forEach(function (p) { dot(R, x + p[0], top + p[1], '#b3202c'); });
+		// popcorn and cranberries round its neck, one end hanging down
+		for (i = -7; i <= 7; i++) dot(R, x + i, top + 18 + (Math.abs(i) < 4 ? 1 : 0), i % 2 ? '#c8202c' : '#fff3cf');
+		for (i = -6; i <= 6; i += 2) dot(R, x + i, top + 17 + (Math.abs(i) < 4 ? 1 : 0), '#f2dfa4');
+		for (i = 0; i < 7; i++) dot(R, x + 5 + (i > 3 ? 1 : 0), top + 20 + i, i % 2 ? '#c8202c' : '#fff3cf');
+		[23, 27, 32].forEach(function (y) { // buttons
+			R(x - 1, top + y, x, top + y + 1, '#2b2622');
+			dot(R, x, top + y, '#e8e4da');
+		});
+		// an old felt hat with seed all over the crown and brim
+		R(x - 5, top, x + 5, top + 4, '#3a4a3c');
+		R(x - 5, top + 3, x + 5, top + 4, '#a83238');
+		R(x - 9, top + 5, x + 9, top + 5, '#4c5f4e');
+		R(x - 9, top + 6, x + 9, top + 6, '#2c392e');
+		for (i = -9; i <= 9; i++) {
+			var seed = ['#e3c27a', '#3a2a1a', '#d6be6e', '#c98a3c'][(i * 5 + 45) % 4];
+			if (Math.abs(i) > 5) dot(R, x + i, top + 4, seed);
+			else if (i % 3) dot(R, x + i, top - 1, seed);
+		}
+		R(x - 11, top + 47, x + 11, top + 48, SNOW.light); // settled into the lawn
+		R(x - 14, top + 48, x + 14, top + 48, SNOW.body);
+		for (i = 0; i < 14; i++) dot(R, x - 26 + (i * 37) % 53, top + 46 + i % 2, i % 2 ? '#3a2a1a' : '#e3c27a'); // and what they dropped
+	}
+	function drawCarrot(R) {
+		var x = Y.SNOWMAN.x, y = OY + Y.SNOWMAN.top + 11;
+		R(x - 5, y, x, y + 1, '#e8792b');
+		R(x - 8, y + 1, x - 6, y + 1, '#d9661c');
+		R(x - 3, y, x, y, '#f6a052');
+		R(x - 2, y + 1, x - 2, y + 1, '#c2550f');
 	}
 
 	// October's jack-o'-lantern in the grass beside the oak. Canvas coordinates.

@@ -57,6 +57,7 @@
 		return BRANCH_Y + b[b.length - 1][1];
 	}
 	var BATH_X = 44, BATH_RIM = 100;
+	var SNOWMAN = { x: 276, top: 82, nose: true }; // winter only; top: of its hat; nose: whether it still has one
 	var BOX_X = W + 318; // the birdhouse pole, behind the garden bed
 	// The garden scene from left to right (scene x): the pond, open grass with
 	// a pile of food on it, and the raised bed running off the right edge.
@@ -117,6 +118,13 @@
 	SPOTS.pondBack = { x: W + 96, y: 133, kind: 'rim', pond: true, faceRight: true };
 	// the big lily pad, wide enough for a bullfrog (off the pond in winter)
 	SPOTS.lilyPad = { x: W + 66, y: 143, kind: 'lilyPad', faceRight: true };
+	// the snowman, for whoever fancies a bite (api.goSnowman): on its hat, on
+	// its twig arms, and in the snow at its feet
+	SPOTS.snowHat = { x: SNOWMAN.x, y: SNOWMAN.top, kind: 'snowman' };
+	SPOTS.snowArmL = { x: SNOWMAN.x - 17, y: 99, kind: 'snowman', faceRight: true };
+	SPOTS.snowArmR = { x: SNOWMAN.x + 17, y: 99, kind: 'snowman', faceLeft: true };
+	SPOTS.snowFootL = { x: SNOWMAN.x - 24, y: GROUND, kind: 'snowman', faceRight: true };
+	SPOTS.snowFootR = { x: SNOWMAN.x + 24, y: GROUND, kind: 'snowman', faceLeft: true };
 	// a limb of the oak, not the feeder's roof. For api.freeSpots.
 	function onTree(s) { return s.kind === 'branch' && !s.roof; }
 	// Rims worth landing on for a drink: the pond freezes over in winter,
@@ -334,7 +342,7 @@
 		// where things are
 		TRAY_Y: TRAY_Y, FEEDER_X: FEEDER_X, BRANCH_Y: BRANCH_Y, BRANCH_BENDS: BRANCH_BENDS, branchTop: branchTop,
 		TRUNK_X: OX + 266,
-		BATH_X: BATH_X, BATH_RIM: BATH_RIM, BOX_X: BOX_X, POND: POND, PILE_X: PILE_X, BRUSH_X: BRUSH_X, BRUSH_DOOR: BRUSH_DOOR, BED_X: BED_X,
+		BATH_X: BATH_X, BATH_RIM: BATH_RIM, SNOWMAN: SNOWMAN, BOX_X: BOX_X, POND: POND, PILE_X: PILE_X, BRUSH_X: BRUSH_X, BRUSH_DOOR: BRUSH_DOOR, BED_X: BED_X,
 		CHIMNEY: [129, 129 - OY], // where the house's smoke comes out (yard coordinates)
 		// the garden bed's plants
 		GARDEN: GARDEN, NATIVES: NATIVES, CARDINAL_X: CARDINAL_X, BLOOMS: BLOOMS, stem: stem,

@@ -6,7 +6,8 @@
  * wades. Mostly it stands. It snoozes on one leg, preens, and suns itself
  * with its wings held like two shields. When a bullfrog (bufr.js) sits on
  * the big lily pad it stalks over one slow step at a time, coils its neck
- * and strikes. The frog is nearly always faster. Leaves with a grumpy croak.
+ * and strikes. The frog is nearly always faster; the minnows it fishes for in
+ * between mostly aren't. Leaves with a grumpy croak.
  */
 (function () {
 	'use strict';
@@ -22,7 +23,8 @@
 	var WADE = [W + 104, W + 146]; // where it wades
 	var REACH = 42; // from its feet to its bill tip, at full stretch
 	var HUNT_X = Y.SPOTS.lilyPad.x + REACH + 2; // facing left, its strike lands on the big lily pad
-	var CATCHES = 0.15; // how often it gets the frog
+	var CATCHES = { frog: 0.15, minnow: 0.7 }; // how often it gets one
+	var FISHING = [W + 126, WADE[1]]; // facing left from here, its strike lands in open water
 	var BEAT = ['up', 'mid', 'down', 'mid'], BEAT_TIME = 0.16;
 	var BODY = 27; // flying frames hang from the body, this far above the feet
 
@@ -136,16 +138,23 @@
 		})[0];
 	}
 
+	// What it gets, in c.caught: 'frog', 'minnow' or nothing.
 	function strike(api) {
 		return {
 			start: function (c) {
 				var frog = frogOnPad(api);
-				c.caught = !!frog && c.x === HUNT_X && chance(CATCHES);
-				if (c.caught) api.gone(frog);
-				else if (frog) { // off it goes (see bufr.js)
+				c.caught = '';
+				if (c.school) {
+					if (c.wantFish || chance(CATCHES.minnow)) c.caught = 'minnow';
+					c.wantFish = false;
+				} else if (frog && c.x === HUNT_X && chance(CATCHES.frog)) {
+					c.caught = 'frog';
+					api.gone(frog);
+				} else if (frog) { // off it goes (see bufr.js)
 					frog.dodge = true;
 					frog.clear();
 				}
+				if (c.school) c.school.gone = true; // the rest of them dart away
 				spray(api, c.x + c.face * REACH, 6);
 			},
 			run: function (c, t) { c.frame = 'strike'; return t >= 0.4; }
@@ -173,7 +182,12 @@
 
 	function goStrike(c, api) {
 		c.push(api.pose('look_down', rand(1, 2)), api.pose('coil', rand(1.2, 2.4)), strike(api), api.call(function (b) {
-			if (b.caught) {
+			if (b.caught === 'minnow') {
+				// it wriggles, then goes down head first
+				for (var i = 0, n = Math.floor(rand(4, 8)); i < n; i++) b.push(api.pose(i % 2 ? 'minnow_b' : 'minnow_a', rand(0.14, 0.24)));
+				b.push(api.pose('minnow_toss', 0.4), api.pose('gulp_a', 0.35), api.pose('gulp_b', 0.4),
+					api.pose('stand', rand(0.6, 1.2)), api.pose('blink', 0.2), api.pose('stand', rand(0.6, 1.4)));
+			} else if (b.caught) {
 				// down in one, and a frog-shaped lump goes the long way
 				b.push(api.pose('catch', rand(1.2, 1.8)), api.pose('toss', 0.4), api.pose('gulp_a', 0.6), api.pose('gulp_b', 0.7),
 					api.pose('stand', 0.8), api.pose('blink', 0.2), api.pose('alert', rand(1, 2)));
@@ -193,6 +207,16 @@
 			b.x = HUNT_X;
 			if (frogOnPad(api)) { goStrike(b, api); return; }
 			b.push(api.pose('look_down', 1), api.pose('alert', 1), api.set('hunting', false)); // where did it go?
+		}));
+	}
+
+	// Minnows in the shallows: it walks up to them and stabs one out of the water.
+	function fish(c, api) {
+		c.hunting = true;
+		stalkTo(c, api, rand(FISHING[0], FISHING[1]));
+		c.push(api.faceTo(-1), api.call(function (b) {
+			b.school = { x: b.x - REACH, t: 0, gone: false };
+			goStrike(b, api);
 		}));
 	}
 
@@ -225,24 +249,46 @@
 			hunt(c, api, frog);
 			return;
 		}
+		if (c.wantFish) { fish(c, api); return; } // the other event
 		if (--c.visits < 0) { api.leave(c); return; }
 		if (frog && chance(0.5)) { hunt(c, api, frog); return; }
+		if (chance(0.35)) { fish(c, api); return; }
 		var r = Math.random();
 		if (r < 0.2) snooze(c, api);
 		else if (r < 0.4) preen(c, api);
 		else if (r < 0.5 && Y.timeOfDay() === 'day') c.push(api.pose('stand', 0.5), api.pose('sun', rand(5, 9)), api.pose('stand', 0.6));
 		else if (r < 0.8) {
 			stalkTo(c, api, rand(WADE[0], WADE[1]));
-			if (chance(0.3)) {
-				c.push(api.faceTo(-1));
-				goStrike(c, api); // a minnow, perhaps
-			}
 		} else stand(c, api);
 	}
 
 	// ---------------------------------------------------------------- drawing
 
+	// The minnows it has its eye on: little shadows in the water, milling about
+	// until it strikes.
+	function drawSchool(ctx, s) {
+		for (var i = 0; i < 5; i++) {
+			ctx.fillStyle = Math.sin(s.t * 3 + i * 2) > 0.8 ? '#cfe8f6' : '#23455f'; // a flash of silver as one turns
+			var a = s.t * (1.1 + i * 0.25) + i * 1.7, way = i % 2 ? 1 : -1;
+			var x = s.x + Math.cos(a) * (4 + i) + (s.gone ? way * (s.t - s.left) * 60 : 0), y = SURFACE + 1 + (i * 3) % 5 + Math.sin(a * 1.3);
+			ctx.fillRect(Math.round(x), Math.round(y), 3, 1);
+		}
+	}
+
+	WIB.addAmbience({
+		update: function (dt, api) {
+			api.critters().forEach(function (c) {
+				var s = c.school;
+				if (!s) return;
+				s.t += dt;
+				if (s.gone && !s.left) s.left = s.t;
+				if (c.leaving || (s.left && s.t - s.left > 0.4)) c.school = null;
+			});
+		}
+	});
+
 	function drawExtra(ctx, c, box) {
+		if (c.school) drawSchool(ctx, c.school);
 		if (!c.aloft && rippleArt) {
 			// a ring round each leg, slowly widening
 			var cell = Math.floor(performance.now() / 700) % 2;
@@ -271,14 +317,14 @@
 		w: 88, h: 78,
 		frames: ['stand', 'blink', 'alert', 'look_down', 'stalk_1', 'stalk_2', 'stalk_3', 'stalk_4', 'coil', 'strike', 'miss',
 			'catch', 'toss', 'gulp_a', 'gulp_b', 'croak', 'shake', 'hunch', 'hunch_blink', 'preen', 'sun', 'crouch', 'launch',
-			'up', 'mid', 'down', 'glide', 'land'],
+			'up', 'mid', 'down', 'glide', 'land', 'minnow_a', 'minnow_b', 'minnow_toss'],
 		// between the feet; flying frames at the body
 		anchor: {
 			stand: [36, 78], blink: [36, 78], alert: [36, 78], look_down: [36, 78],
 			stalk_1: [36, 78], stalk_2: [36, 78], stalk_3: [36, 78], stalk_4: [36, 78],
 			coil: [36, 78], strike: [36, 78], miss: [36, 78], catch: [36, 78], toss: [36, 78], gulp_a: [36, 78], gulp_b: [36, 78],
 			croak: [36, 78], shake: [36, 78], hunch: [36, 78], hunch_blink: [36, 78], preen: [36, 78], sun: [36, 78],
-			crouch: [36, 78], launch: [36, 78], land: [36, 78],
+			crouch: [36, 78], launch: [36, 78], land: [36, 78], minnow_a: [36, 78], minnow_b: [36, 78], minnow_toss: [36, 78],
 			up: [40, 51], mid: [40, 51], down: [40, 51], glide: [40, 51]
 		},
 		waterline: SURFACE, // its feet are out of sight
@@ -309,6 +355,32 @@
 		return api.critters().filter(function (c) { return c.def === def && !c.gone && !c.leaving; });
 	}
 
+	// A heron for one of the scenes, awake and in no hurry to go.
+	function volunteer(api) {
+		var def = api.species('gbhe');
+		if (!def) return null;
+		var h = here(api, def)[0];
+		if (!h && api.countOf(def) < api.maxOf(def)) h = api.spawn(def);
+		if (!h) return null; // it's just flying off
+		h.visits = Math.max(h.visits, 2);
+		if (!h.hunting && !h.aloft) h.clear(); // nap's over
+		return h;
+	}
+
+	WIB.addEvent({
+		name: 'Heron eats a minnow',
+		critter: 'gbhe',
+		scene: 1,
+		when: { seasons: ['spring', 'summer', 'fall'], times: ['dawn', 'day', 'dusk'] },
+		every: [200, 500],
+		start: function (api) {
+			var h = volunteer(api);
+			if (h) h.wantFish = true;
+			return {};
+		},
+		update: function () { return true; }
+	});
+
 	WIB.addEvent({
 		name: 'Heron vs. bullfrog',
 		critter: 'gbhe',
@@ -316,16 +388,9 @@
 		when: { seasons: ['spring', 'summer', 'fall'], times: ['dawn', 'day', 'dusk'] },
 		every: [600, 1500],
 		start: function (api) {
-			var def = api.species('gbhe'), frogs = api.species('bufr');
-			if (!def || !frogs) return { over: true };
-			var h = here(api, def)[0];
-			if (!h && api.countOf(def) < api.maxOf(def)) h = api.spawn(def);
-			if (!h) return { over: true }; // it's just flying off
-			h.visits = Math.max(h.visits, 2);
-			if (!h.hunting) {
-				h.wantFrog = true;
-				if (!h.aloft) h.clear(); // nap's over
-			}
+			var frogs = api.species('bufr'), h = frogs && volunteer(api);
+			if (!h) return { over: true };
+			if (!h.hunting) h.wantFrog = true;
 			return { t: 0, heron: h, frogs: frogs };
 		},
 		update: function (s, dt, api) {

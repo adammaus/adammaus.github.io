@@ -160,6 +160,7 @@
 		if (!kind) {
 			// just arrived: the branch first to look things over, or straight to food
 			if (!c.mate && !c.joined) { c.joined = true; bringMate(c, api); }
+			if (api.goSnowman(c, 0.2)) return;
 			if (chance(0.45) && goBranch(c, api)) return;
 			if (chance(0.5) && goTray(c, api)) return;
 			goGround(c, api, rand(FEED_X[0], FEED_X[1]));
@@ -169,7 +170,7 @@
 		if (!c.busy) {
 			c.busy = true;
 			if (kind === 'tray') atTray(c, api);
-			else if (kind === 'branch') onBranch(c, api);
+			else if (kind === 'branch' || kind === 'snowman') onBranch(c, api);
 			else forage(c, api);
 			return;
 		}
@@ -183,6 +184,7 @@
 		}
 		if (c.visits <= 0) { takeOff(c, api); return; }
 		var r = Math.random();
+		if (kind !== 'snowman' && api.goSnowman(c, 0.2)) { c.onGround = false; return; }
 		if (kind !== 'tray' && r < 0.35 && goTray(c, api)) return;
 		if (kind !== 'branch' && r < 0.6 && goBranch(c, api)) return;
 		if (kind !== 'ground') {

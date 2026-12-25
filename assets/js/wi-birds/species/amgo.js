@@ -141,7 +141,7 @@
 				c.friend = true;
 				bringFriends(c, api);
 			}
-			if (goSeedHead(c, api, 0.15)) return;
+			if (goSeedHead(c, api, 0.15) || api.goSnowman(c, 0.2)) return;
 			if (!goFeed(c, api) && !goBranch(c, api)) api.leave(c);
 			return;
 		}
@@ -165,13 +165,13 @@
 				c.drank = true;
 				return;
 			}
-			if (c.visits > 0 && goSeedHead(c, api, 0.2)) return;
+			if (c.visits > 0 && (goSeedHead(c, api, 0.2) || api.goSnowman(c, 0.2))) return;
 			if (c.visits > 0 && goFeed(c, api)) return;
 			api.leave(c);
 			return;
 		}
 
-		// done at the tray, suet or bath
+		// done at the tray, suet, bath or snowman
 		if (c.visits > 0 && chance(0.35) && goFeed(c, api)) return;
 		if (!c.drank && chance(0.25) && goBath(c, api)) {
 			c.drank = true;

@@ -290,13 +290,14 @@
 	function isWinter() { return season() === 'winter'; }
 
 	// Decorations that go with the calendar: 'pumpkin' in October, 'lights' on
-	// the birdhouse from December 15 through New Year's Day. On December 24 and
-	// 25 it's Christmas whatever season is showing: the hats stay on.
+	// the birdhouse from December 15. From December 24 through January 2 it's
+	// 'christmas' whatever season is showing: the lights stay up and Santa hats,
+	// the wreath and the sleigh join them.
 	function specialDay() {
 		var m = madison();
-		if (m.month === 11 && (m.day === 24 || m.day === 25)) return 'christmas';
+		if ((m.month === 11 && m.day >= 24) || (m.month === 0 && m.day <= 2)) return 'christmas';
 		if (m.month === 9 && season() === 'fall') return 'pumpkin';
-		if (isWinter() && ((m.month === 11 && m.day >= 15) || (m.month === 0 && m.day === 1))) return 'lights';
+		if (m.month === 11 && m.day >= 15 && isWinter()) return 'lights';
 		return '';
 	}
 	// Cicada season: August into September, or whenever Summer is picked.

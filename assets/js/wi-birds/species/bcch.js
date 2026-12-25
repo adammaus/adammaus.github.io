@@ -449,7 +449,7 @@
 		}
 	}
 
-	// ---------------------------------------------- Santa hats, December 24-25
+	// ---------------------------------------------- Santa hats, December 24 to January 2
 
 	// Facing right, the tip flopping back. The two white rows are the brim.
 	var HAT = [

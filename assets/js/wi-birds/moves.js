@@ -46,10 +46,10 @@
 
 	// Queues so many pecks at the suet, clinging to the cage; strike is the
 	// frame with the bill in it.
-	api.peckSuet = function (c, pecks, strike) {
+	api.peckSuet = function (c, pecks, strike, billUp) {
 		c.push(api.upToCage());
 		for (var i = 0; i < pecks; i++) {
-			c.push(api.pose('cling', rand(0.2, 0.5)), api.pose('cling_back', 0.1), api.pose(strike, 0.1), api.chips(1, api.SUET));
+			c.push(api.pose('cling', rand(0.2, 0.5)), api.pose('cling_back', 0.1), api.pose(strike, 0.1), api.chips(1, api.SUET, 0, billUp));
 		}
 	};
 

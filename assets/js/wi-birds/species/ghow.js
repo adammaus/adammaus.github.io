@@ -397,7 +397,6 @@
 			'tuck',
 			// side on, coughing up a pellet
 			'side', 'side_blink', 'queasy', 'lean', 'gape', 'pellet', 'spit', 'phew'],
-		thumb: 'side',
 		// perched frames stand on their talons; flight frames hang from the body;
 		// pounce lands on its outstretched talons; mantle sits on the snow
 		anchor: {

@@ -1139,12 +1139,24 @@
 		try { return localStorage.getItem(STORAGE_KEY) !== 'off'; } catch (err) { return true; }
 	}
 
+	// Where the changing buttons' pictures are in assets/birds/buttons.png;
+	// wi-birds.md has the others.
+	var ICONS = { pause: 11, play: 12, speed: { 1: 13, 4: 14, 10: 15 }, full: 16, exit: 17 };
+
+	// Gives a button another picture and name. The word under it can be shorter.
+	function relabel(btn, icon, name, word) {
+		btn.querySelector('.birdfeeder-icon').style.setProperty('--icon', icon);
+		btn.querySelector('.birdfeeder-name').textContent = word || name;
+		btn.setAttribute('aria-label', name);
+		btn.title = name;
+	}
+
 	function apply() {
 		toggle.hidden = reducedMotion.matches;
 		if (speedBtn) speedBtn.hidden = reducedMotion.matches;
 		if (panel) panel.hidden = reducedMotion.matches;
-		toggle.textContent = playing() ? 'Pause' : 'Play';
-		toggle.setAttribute('aria-pressed', playing() ? 'false' : 'true');
+		if (playing()) relabel(toggle, ICONS.pause, 'Pause');
+		else relabel(toggle, ICONS.play, 'Play');
 		updateHint();
 		updateList();
 		if (reducedMotion.matches) { stop(); stillLife(); return; }
@@ -1259,7 +1271,8 @@
 		full = on;
 		root.classList.toggle('birdfeeder-full', on);
 		document.documentElement.classList.toggle('birdfeeder-noscroll', on);
-		fullBtn.textContent = on ? 'Exit full screen' : 'Full screen';
+		if (on) relabel(fullBtn, ICONS.exit, 'Exit full screen', 'Exit');
+		else relabel(fullBtn, ICONS.full, 'Full screen');
 		sizeCanvas();
 	}
 	if (fullBtn && root) {
@@ -1298,7 +1311,7 @@
 		speedBtn.hidden = false;
 		speedBtn.addEventListener('click', function () {
 			speed = speed === 1 ? 4 : speed === 4 ? 10 : 1;
-			speedBtn.textContent = 'Speed ' + speed + 'x';
+			relabel(speedBtn, ICONS.speed[speed], 'Speed ' + speed + 'x', speed + 'x');
 		});
 	}
 

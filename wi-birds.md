@@ -16,6 +16,7 @@ yard_scripts: >-
 ---
 
 <p class="wi-birds-intro">Welcome to Madison, Wisconsin. Pick a season or time to see who shows up.</p>
+<p id="birdfeeder-hint" class="birdfeeder-hint">Hover a critter for its name, click it for its card.</p>
 
 <div class="wi-birds">
 	<div class="birdfeeder-stage">
@@ -28,30 +29,32 @@ yard_scripts: >-
 		</div>
 	</div>
 	<div id="birdfeeder-bar" class="birdfeeder-bar">
-		<div id="birdfeeder-controls" class="birdfeeder-controls">
-			<button type="button" id="birdfeeder-toggle" class="birdfeeder-toggle" hidden>Pause</button>
-			<button type="button" id="birdfeeder-speed" class="birdfeeder-toggle" title="Speed up time" hidden>Speed 1x</button>
-			<button type="button" id="birdfeeder-full" class="birdfeeder-toggle" hidden>Full screen</button>
-			<span id="birdfeeder-hint" class="birdfeeder-note">Hover a critter for its name, click it for its card.</span>
-		</div>
+		{% comment %} --icon is the picture's place in assets/birds/buttons.png {% endcomment %}
 		<div id="birdfeeder-view" class="birdfeeder-view" hidden>
 			<div class="birdfeeder-group" role="group" aria-label="Scene">
-				<button type="button" data-scene="0">Feeder</button>
-				<button type="button" data-scene="1">Garden &amp; pond</button>
+				<button type="button" data-scene="0" aria-label="Feeder" title="Feeder"><span class="birdfeeder-icon" style="--icon: 0"></span><span class="birdfeeder-name">Feeder</span></button>
+				<button type="button" data-scene="1" aria-label="Garden &amp; pond" title="Garden &amp; pond"><span class="birdfeeder-icon" style="--icon: 1"></span><span class="birdfeeder-name">Garden</span></button>
 			</div>
-			<div class="birdfeeder-group" role="group" aria-label="Season">
-				<button type="button" data-season="spring">Spring</button>
-				<button type="button" data-season="summer">Summer</button>
-				<button type="button" data-season="fall">Fall</button>
-				<button type="button" data-season="winter">Winter</button>
+			<div class="birdfeeder-group birdfeeder-windows" role="group" aria-label="Season">
+				<button type="button" data-season="spring" aria-label="Spring" title="Spring"><span class="birdfeeder-icon" style="--icon: 2"></span><span class="birdfeeder-name">Spring</span></button>
+				<button type="button" data-season="summer" aria-label="Summer" title="Summer"><span class="birdfeeder-icon" style="--icon: 3"></span><span class="birdfeeder-name">Summer</span></button>
+				<button type="button" data-season="fall" aria-label="Fall" title="Fall"><span class="birdfeeder-icon" style="--icon: 4"></span><span class="birdfeeder-name">Fall</span></button>
+				<button type="button" data-season="winter" aria-label="Winter" title="Winter"><span class="birdfeeder-icon" style="--icon: 5"></span><span class="birdfeeder-name">Winter</span></button>
 			</div>
-			<div class="birdfeeder-group" role="group" aria-label="Time of day">
-				<button type="button" data-time="dawn">Dawn</button>
-				<button type="button" data-time="day">Day</button>
-				<button type="button" data-time="dusk">Dusk</button>
-				<button type="button" data-time="night">Night</button>
+			<span class="birdfeeder-break"></span>
+			<div class="birdfeeder-group birdfeeder-windows" role="group" aria-label="Time of day">
+				<button type="button" data-time="dawn" aria-label="Dawn" title="Dawn"><span class="birdfeeder-icon" style="--icon: 6"></span><span class="birdfeeder-name">Dawn</span></button>
+				<button type="button" data-time="day" aria-label="Day" title="Day"><span class="birdfeeder-icon" style="--icon: 7"></span><span class="birdfeeder-name">Day</span></button>
+				<button type="button" data-time="dusk" aria-label="Dusk" title="Dusk"><span class="birdfeeder-icon" style="--icon: 8"></span><span class="birdfeeder-name">Dusk</span></button>
+				<button type="button" data-time="night" aria-label="Night" title="Night"><span class="birdfeeder-icon" style="--icon: 9"></span><span class="birdfeeder-name">Night</span></button>
 			</div>
-			<button type="button" class="birdfeeder-now">Now</button>
+			<button type="button" class="birdfeeder-single" aria-label="Now" title="Now"><span class="birdfeeder-icon" style="--icon: 10"></span><span class="birdfeeder-name">Now</span></button>
+		</div>
+		<span class="birdfeeder-break"></span>
+		<div id="birdfeeder-controls" class="birdfeeder-controls">
+			<button type="button" id="birdfeeder-toggle" class="birdfeeder-single" hidden aria-label="Pause" title="Pause"><span class="birdfeeder-icon" style="--icon: 11"></span><span class="birdfeeder-name">Pause</span></button>
+			<button type="button" id="birdfeeder-speed" class="birdfeeder-single" hidden aria-label="Speed 1x" title="Speed 1x"><span class="birdfeeder-icon" style="--icon: 13"></span><span class="birdfeeder-name">1x</span></button>
+			<button type="button" id="birdfeeder-full" class="birdfeeder-single" hidden aria-label="Full screen" title="Full screen"><span class="birdfeeder-icon" style="--icon: 16"></span><span class="birdfeeder-name">Full screen</span></button>
 		</div>
 	</div>
 	<section id="birdfeeder-who" class="birdfeeder-who" aria-label="Who’s around" hidden></section>

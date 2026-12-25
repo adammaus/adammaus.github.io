@@ -2,7 +2,8 @@
  * WI Birds critter: Eastern Chipmunk.
  *
  * Spring to fall, by day; it sleeps through the winter. Lives in a burrow in
- * the lawn (one by the feeder, one by the food pile). Pops up, checks the
+ * the lawn (one by the feeder, one at the foot of the oak in the garden
+ * scene, from where it runs behind the pond to the food pile). Pops up, checks the
  * sky, darts out tail in the air, stuffs its cheeks with seed, and dives
  * back in to put it away. Anything scary sends it straight down the hole.
  * Not a bird, so no banding code.
@@ -16,7 +17,9 @@
 	var rand = Y.rand, chance = Y.chance;
 
 	var LAWN = Y.GROUND + 6; // a little nearer than the birds, so the hole is in the grass
-	var HOLES = [Y.FEEDER_X + 92, Y.W + 247];
+	var HOLES = [Y.FEEDER_X + 92, Y.W + 23];
+	// its way to the food pile, up behind the pond: [x, y] corners
+	var ROUND_POND = [[Y.W + 32, LAWN], [Y.W + 46, Y.GROUND], [Y.W + 180, Y.GROUND], [Y.W + 194, LAWN]];
 	var SEED_X = [[Y.FEEDER_X - 24, Y.FEEDER_X + 58], [Y.W + 192, Y.W + 232]];
 	var SEASONS = ['spring', 'summer', 'fall'];
 	var RUN = ['run_a', 'run_b'];
@@ -25,12 +28,33 @@
 		return { run: function (c) { c.hidden = on; return true; } };
 	}
 
+	function lawnAt(x) {
+		if (x < Y.W) return LAWN;
+		for (var i = 1; i < ROUND_POND.length; i++) {
+			var a = ROUND_POND[i - 1], b = ROUND_POND[i];
+			if (x > a[0] && x < b[0]) return Math.round(Y.lerp(a[1], b[1], (x - a[0]) / (b[0] - a[0])));
+		}
+		return LAWN;
+	}
+
+	function run(api, dx, speed, frameTime) {
+		var walk = api.walk(dx, speed, RUN, frameTime);
+		return {
+			start: walk.start,
+			run: function (c, t) {
+				var there = walk.run(c, t);
+				c.y = lawnAt(c.x);
+				return there;
+			}
+		};
+	}
+
 	// Run to x in quick darts, stopping dead in between.
 	function dart(c, api, from, to, frame) {
 		var x = from;
 		while (Math.abs(to - x) > 1) {
 			var left = to - x, step = Math.abs(left) > 45 ? (left > 0 ? 1 : -1) * rand(22, 42) : left;
-			c.push(api.walk(step, 85, RUN, 0.07));
+			c.push(run(api, step, 85, 0.07));
 			x += step;
 			if (Math.abs(to - x) > 1) c.push(api.pose(frame || (chance(0.6) ? 'stand' : 'alert'), rand(0.12, 0.6)));
 		}
@@ -90,7 +114,7 @@
 			c.home = other ? 1 - other.home : Y.view.scene;
 			c.x = HOLES[c.home];
 			c.y = LAWN;
-			c.face = c.home ? -1 : (chance(0.7) ? -1 : 1);
+			c.face = c.home ? 1 : (chance(0.7) ? -1 : 1);
 			c.frame = 'peek_a';
 			c.hidden = true;
 			c.trips = Math.floor(rand(2, 5));
@@ -103,7 +127,7 @@
 		},
 		flee: function (c, api) {
 			var hole = HOLES[c.home];
-			if (Math.abs(c.x - hole) > 1) c.push(api.walk(hole - c.x, 150, RUN, 0.05));
+			if (Math.abs(c.x - hole) > 1) c.push(run(api, hole - c.x, 150, 0.05));
 			dive(c, api);
 			c.push(api.call(api.gone));
 		},

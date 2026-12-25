@@ -167,6 +167,11 @@
 
 	// ------------------------------------------------------ crow flyover
 
+	var FLOCK_EDGE = 60; // room on either side of the scene to fly in from
+	var flock = document.createElement('canvas');
+	flock.width = Y.W + 2 * FLOCK_EDGE;
+	flock.height = Y.H;
+
 	WIB.addEvent({
 		name: 'Crow flyover',
 		critter: 'amcr',
@@ -193,9 +198,18 @@
 		},
 		draw: function (ctx, s) {
 			if (s.over) return;
-			s.birds.forEach(function (b) {
-				drawFrame(ctx, Math.floor(b.t / 0.2) % 2 ? 'far_down' : 'far_up', b.x, b.y, s.dir, 0.6);
-			});
+			// The haze goes over the flock as a whole: crows seen through each
+			// other would be darker where they overlap.
+			var c = flock.getContext('2d');
+			c.clearRect(0, 0, flock.width, flock.height);
+			c.save();
+			c.translate(FLOCK_EDGE - s.left, Y.OY);
+			s.birds.forEach(function (b) { drawFrame(c, Math.floor(b.t / 0.2) % 2 ? 'far_down' : 'far_up', b.x, b.y, s.dir); });
+			c.restore();
+			ctx.save();
+			ctx.globalAlpha = 0.6;
+			ctx.drawImage(flock, s.left - FLOCK_EDGE, -Y.OY);
+			ctx.restore();
 		}
 	});
 

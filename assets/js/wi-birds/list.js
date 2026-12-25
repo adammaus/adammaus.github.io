@@ -8,7 +8,9 @@
  * to call one in and the scenes it stars in.
  *
  * The list and the yard keep in step: tiles light up while their critter is
- * in the yard, and pointing at a tile puts an arrow over the critter.
+ * in the yard, and clicking a tile puts an arrow over the critter until the
+ * next click elsewhere. Full screen has no room for the list, so there small
+ * cards show who is on screen.
  *
  * engine.js calls WIBirds.list.update() when the season, time or pictures
  * change, and WIBirds.list.show(def) when a critter is clicked. While a card
@@ -39,7 +41,7 @@
 
 	var tab = 'here';    // here, yard (plants and such) or away
 	var open = null;     // key of the item whose card is open
-	var pointing = null; // the critter whose tile the mouse is on
+	var pointing = false; // an arrow over that item's critter, until a click elsewhere
 	var items = {};      // key -> item
 	var drawnKey = '';
 	var tileSync = [], cardSync = []; // functions that keep tiles and card in step with the yard
@@ -160,6 +162,19 @@
 		if (hat) b.y0 = Math.max(0, b.y0 - hat.above);
 		var c = copy(def.sprite.image, frame * def.w + b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0);
 		if (hat) hat.draw(c.getContext('2d'), { def: def, frame: def.frames[frame], face: 1 }, { x: -b.x0, y: -b.y0 });
+		return def.residents ? outlined(c) : c;
+	}
+
+	// Critters in the distance are drawn small and without an outline, and a
+	// white cow would get lost on a white card.
+	function outlined(sprite) {
+		var c = copy(sprite, -1, -1, sprite.width + 2, sprite.height + 2), ctx = c.getContext('2d');
+		[[0, 1], [2, 1], [1, 0], [1, 2]].forEach(function (d) { ctx.drawImage(sprite, d[0], d[1]); });
+		ctx.globalCompositeOperation = 'source-in';
+		ctx.fillStyle = '#1c1c22';
+		ctx.fillRect(0, 0, c.width, c.height);
+		ctx.globalCompositeOperation = 'source-over';
+		ctx.drawImage(sprite, 1, 1);
 		return c;
 	}
 
@@ -181,6 +196,7 @@
 			return img;
 		}
 		var c = it.def ? sideView(it.def) : copy(it.canvas, 0, 0, it.canvas.width, it.canvas.height);
+		if (it.def && it.def.residents) most *= 2;
 		var k = Math.min(most, w / c.width, h / c.height);
 		if (k > 2) k = Math.floor(k);
 		c.style.width = Math.round(c.width * k) + 'px';
@@ -195,7 +211,6 @@
 		items = {};
 		L.here.concat(L.yard, L.away).forEach(function (it) { items[it.key] = it; });
 		if (!items[open]) open = null;
-		pointing = null;
 		tileSync = [];
 		shelf.hidden = false;
 		shelf.textContent = '';
@@ -235,6 +250,7 @@
 	function tile(it) {
 		var b = button(it.key, 'shelf-tile' + (it.away ? ' away' : ''), null, function () {
 			open = open === it.key ? null : it.key;
+			pointing = true;
 			placeCard();
 		});
 		b.setAttribute('aria-expanded', 'false');
@@ -253,10 +269,6 @@
 				b.classList.toggle('found', E.hovered() === it.def);
 				many.textContent = n > 1 ? '\u00d7' + n : '';
 			});
-			b.addEventListener('pointerenter', function (e) {
-				if (e.pointerType === 'mouse') { pointing = it.def; E.redraw(); }
-			});
-			b.addEventListener('pointerleave', function () { pointing = null; E.redraw(); });
 		}
 		return b;
 	}
@@ -311,14 +323,14 @@
 			line.appendChild(el('b', null, often.name)).style.color = often.color;
 			var where = line.appendChild(el('span'));
 			var call = button('main', 'shelf-main', 'Call one in', function () { E.callIn(def); sync(); return true; });
-			if (!still.matches) acts.appendChild(call);
+			if (!still.matches && !def.residents) acts.appendChild(call);
 			var look = acts.appendChild(button('look', null, 'Look in the other scene', function () {
 				E.setScene(1 - Y.view.scene);
 				sync();
 				return true;
 			}));
 			cardSync.push(function () {
-				var them = WIB.api.critters().filter(function (c) { return c.def === def && !c.gone; }), n = them.length;
+				var them = E.membersOf(def), n = them.length;
 				where.textContent = ' \u00b7 ' + (n ? n + ' in the yard now' : 'not here this minute');
 				look.hidden = !n || them.some(function (c) { return Y.sceneOf(c.x) === Y.view.scene; });
 				call.disabled = n >= E.maxOf(def) || E.packed();
@@ -387,13 +399,13 @@
 		return (crowns[k] = { x: (b.x0 + b.x1) / 2, y: b.y0 });
 	}
 
-	// an arrow over the critter pointed at, or the one whose card is open
+	// an arrow over the critter whose tile was clicked (one will do for a herd)
 	WIB.addAmbience({
 		over: function (ctx) {
-			var def = pointing || (items[open] && !items[open].away && items[open].def);
-			if (!def) return;
-			WIB.api.critters().forEach(function (c) {
-				if (c.def !== def || c.gone || c.hidden) return;
+			var it = pointing && items[open], def = it && it.def;
+			if (!def || it.away) return;
+			E.membersOf(def).slice(0, def.residents ? 1 : undefined).forEach(function (c) {
+				if (c.hidden) return;
 				var box = E.frameBox(c), crown = crownOf(c);
 				var mid = Math.round(c.upright ? c.x : box.x + (c.face < 0 ? def.w - crown.x : crown.x));
 				var top = c.upright ? Math.round(c.y) - def.w + 4 : box.y + crown.y;
@@ -406,6 +418,65 @@
 			});
 		}
 	});
+
+	// The tile's own card counts as part of it: its buttons call critters in
+	// and look for them in the other scene.
+	document.addEventListener('click', function (e) {
+		if (!pointing || e.target.closest('.shelf-tile, .shelf-card')) return;
+		pointing = false;
+		E.redraw();
+	});
+
+	// ---------------------------------------- who's on screen, in full screen
+
+	// A small card for each kind in the scene on screen, in the order they
+	// came. A card stays a moment after its critter left, so that one hopping
+	// in and out of sight doesn't make it flicker.
+	var guests = el('div', 'birdfeeder-guests');
+	guests.setAttribute('aria-label', 'On screen now');
+	stage.after(guests);
+	var LINGER = 3000; // ms
+	var cards = {}; // code -> { box, many, seen }
+
+	function onScreen(c) {
+		return !c.gone && !c.hidden && c.x > Y.camera() + 4 && c.x < Y.camera() + Y.W - 4 && c.y > 4 - Y.OY;
+	}
+
+	function guestCard(def) {
+		var a = el('a', 'guest'), often = HOW_OFTEN[howOften(def)];
+		a.href = def.url;
+		a.target = '_blank';
+		a.rel = 'noopener';
+		a.appendChild(el('span', 'guest-pic')).appendChild(picture({ def: def }, 60, 36, 2));
+		var name = a.appendChild(el('span', 'guest-name', def.name));
+		var many = name.appendChild(el('b'));
+		var line = name.appendChild(el('small'));
+		line.appendChild(mark(often));
+		line.appendChild(document.createTextNode(often.name));
+		guests.appendChild(a);
+		return { box: a, many: many, seen: 0 };
+	}
+
+	function welcome() {
+		var now = performance.now();
+		if (E.isFull()) {
+			Object.keys(E.species).forEach(function (code) {
+				var def = E.species[code];
+				if (!E.loaded(def)) return;
+				var n = E.membersOf(def).filter(onScreen).length;
+				if (!n) return;
+				var card = cards[code] || (cards[code] = guestCard(def));
+				card.seen = now;
+				card.many.textContent = n > 1 ? ' \u00d7' + n : '';
+			});
+		}
+		Object.keys(cards).forEach(function (code) {
+			if (E.isFull() && now - cards[code].seen < LINGER) return;
+			cards[code].box.remove();
+			delete cards[code];
+		});
+	}
+	setInterval(welcome, 400);
 
 	// Escape closes the card (in full screen it leaves full screen instead)
 	document.addEventListener('keydown', function (e) {

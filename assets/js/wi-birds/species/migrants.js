@@ -92,7 +92,7 @@
 			var dy = up ? -Math.min(rand(8, 20), y - TRUNK_TOP) : Math.min(rand(8, 20), TRUNK_LOW - y);
 			c.push(api.climb(dy, up ? ['cling', 'cling_step'] : ['trunk', 'trunk_step'], 3), api.pose(up ? 'cling' : 'trunk', rand(0.2, 0.5)));
 			y += dy;
-			if (up && chance(0.6)) c.push(api.pose('cling_peck', 0.16), api.pose('cling', 0.2), api.pose('cling_peck', 0.16), api.pose('cling', rand(0.2, 0.5)));
+			// (no pecking here: it needs a drawing with the bill on the bark)
 		}
 	}
 

@@ -57,7 +57,7 @@ function watchTheYard(season) {
 	const here = function (when) { return !when || !when.seasons || when.seasons.includes(season); };
 	// scenes first: a hawk in one of them would shoo off a critter that's stuck
 	const waiting = engine.events.filter(function (ev) { return here(ev.when); })
-		.concat(Object.values(engine.species).filter(function (def) { return here(def.when); }));
+		.concat(Object.values(engine.species).filter(function (def) { return here(def.when) && !def.residents; }));
 	const called = waiting.length;
 
 	engine.events.forEach(function (ev) {

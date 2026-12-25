@@ -111,19 +111,20 @@
 		name: 'American Crow',
 		url: 'https://www.inaturalist.org/taxa/8021-Corvus-brachyrhynchos',
 		sheet: 'amcr.png',
-		w: 52, h: 36,
+		w: 56, h: 36,
 		frames: ['stand', 'blink', 'scoff', 'strut_a', 'strut_b', 'peck', 'tug', 'caw_a', 'caw_b', 'puff',
 			'up', 'mid', 'down', 'glide', 'land', 'far_up', 'far_down', 'mouse',
 			'strut_1', 'strut_2', 'strut_3', 'strut_4'],
 		// standing frames are anchored between the feet
 		anchor: {
-			stand: [27, 35], blink: [27, 35], scoff: [27, 35], strut_a: [27, 35], strut_b: [27, 35],
-			peck: [25, 35], tug: [26, 35], caw_a: [27, 35], caw_b: [27, 35], puff: [27, 35],
-			up: [26, 20], mid: [26, 20], down: [26, 20], glide: [26, 20], land: [30, 31],
-			far_up: [26, 18], far_down: [26, 18], mouse: [26, 35],
-			strut_1: [27, 35], strut_2: [27, 35], strut_3: [27, 35], strut_4: [27, 35]
+			stand: [31, 35], blink: [31, 35], scoff: [31, 35], strut_a: [31, 35], strut_b: [31, 35],
+			peck: [29, 35], tug: [30, 35], caw_a: [31, 35], caw_b: [31, 35], puff: [31, 35],
+			up: [30, 20], mid: [30, 20], down: [30, 20], glide: [30, 20], land: [34, 31],
+			far_up: [30, 18], far_down: [30, 18], mouse: [30, 35],
+			strut_1: [31, 35], strut_2: [31, 35], strut_3: [31, 35], strut_4: [31, 35]
 		},
 		kit: 'flier',
+		haunts: 0,
 		fearless: true, // a Cooper's Hawk is no threat to a grown crow
 		flight: {
 			// slow, steady rowing wingbeats, then a flared landing

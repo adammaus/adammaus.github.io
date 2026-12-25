@@ -12,7 +12,8 @@
  * for a moment with its wings draped like a cape, then flies back up or
  * off. Other times it swoops through without landing: talons out, a
  * snatch off the snow, and on it flies. And if a mouse is out in the open,
- * it may go for that, and carry it off into the night.
+ * it may go for that, and carry it off into the night. It hunts in both
+ * scenes: under the feeder, and by the pond from the limb above it.
  *
  * Now and then it coughs up a pellet, which drops to the grass and lies there
  * for a while.
@@ -32,7 +33,9 @@
 	var SPOTS = Y.SPOTS;
 	var rand = Y.rand, chance = Y.chance, pick = Y.pick;
 
-	var HUNT_X = [Y.OX + 30, Y.OX + 200]; // open snow or grass it can drop onto
+	// open snow or grass it can drop onto, by scene: around the feeder, and
+	// between the pond and the garden bed
+	var HUNT_X = [[Y.OX + 30, Y.OX + 200], [Y.W + 150, Y.W + 250]];
 	var FLAPS = ['flap_up', 'flap_up', 'glide', 'flap_down', 'flap_down', 'tuck']; // slow, deep wingbeats
 	var LIFT = 12; // from the reaching talons (pounce) up to the body the flight frames hang from
 
@@ -120,7 +123,7 @@
 	// Drop off the branch, glide down to the snow, pounce talons first, then
 	// mantle: hunch over the catch (or an empty patch) with the wings draped.
 	function hunt(c, api) {
-		var x = rand(HUNT_X[0], HUNT_X[1]);
+		var open = HUNT_X[Y.sceneOf(c.x)], x = rand(open[0], open[1]);
 		c.push(
 			api.pose('bob_l', 0.22), api.pose('bob_r', 0.22), api.pose('bob_l', 0.22), api.pose('perch', 0.3),
 			api.fly(null, x, Y.GROUND, { frames: ['glide'], glide: 'pounce', speed: 110, landFrame: function () { return 'pounce'; } }),
@@ -172,18 +175,26 @@
 	}
 
 	function swoop(c, api) {
-		// the oak is at the right edge, so it swoops out to the left over open snow
-		var gx = rand(HUNT_X[0], Math.max(HUNT_X[0], c.x - 70));
-		var x1 = gx - rand(70, 130), y1 = rand(10, 50);
+		// away from the oak, over open snow: to the left from the feeder's side
+		// of it, to the right over the pond
+		var scene = Y.sceneOf(c.x), open = HUNT_X[scene], y1 = rand(10, 50), gx, x1;
+		if (scene === 0) {
+			gx = rand(open[0], Math.max(open[0], c.x - 70));
+			x1 = gx - rand(70, 130);
+		} else {
+			gx = rand(Math.min(open[1], c.x + 70), open[1]);
+			x1 = gx + rand(60, 100);
+		}
 		c.push(api.pose('bob_l', 0.22), api.pose('bob_r', 0.22), api.pose('perch', 0.3),
 			snatch(c.x, c.y, x1, y1, api));
 	}
 
-	// A mouse this owl could take: out in the open on the ground, in the same
-	// scene, and far enough off for a proper glide.
+	// A mouse this owl could take: out in the open on the ground (not behind
+	// the garden's plants), in the same scene, and far enough off for a proper
+	// glide.
 	function canTake(c, m) {
-		return !m.gone && !m.leaving && !m.hidden && !m.pole && m.landed && m.y === Y.GROUND &&
-			Y.sceneOf(m.x) === Y.sceneOf(c.x) && Math.abs(m.x - c.x) >= 45;
+		return !m.gone && !m.leaving && !m.hidden && !m.pole && !m.doorX && m.landed && m.y === Y.GROUND &&
+			Y.sceneOf(m.x) === Y.sceneOf(c.x) && Math.abs(m.x - c.x) >= 45 && m.x < Y.W + Y.BED_X - 8;
 	}
 
 	function mice(api) {
@@ -453,11 +464,17 @@
 				if (!s.owl && api.countOf(owlDef) < api.maxOf(owlDef)) s.owl = api.spawn(owlDef);
 			}
 			if (!s.mouse || s.mouse.gone || s.mouse.leaving) {
-				s.mouse = mice(api).filter(function (m) { return !m.leaving; })[0];
+				// one in the scene on screen, by the feeder or by the pond, if at all possible
+				var about = mice(api).filter(function (m) { return !m.leaving; });
+				s.mouse = about.filter(function (m) { return Y.sceneOf(m.x) === Y.view.scene; })[0];
 				if (!s.mouse && api.countOf(mouseDef) < api.maxOf(mouseDef)) s.mouse = api.spawn(mouseDef);
+				if (!s.mouse) s.mouse = about[0];
 			}
 			if (s.owl) s.owl.quarry = s.mouse || null;
-			if (s.mouse) s.mouse.visits = Math.max(s.mouse.visits, 2); // don't wander off yet
+			if (s.mouse) {
+				s.mouse.visits = Math.max(s.mouse.visits, 2); // don't wander off yet
+				s.mouse.bold = true; // out in the open
+			}
 			return false;
 		}
 	});

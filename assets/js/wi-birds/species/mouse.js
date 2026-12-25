@@ -19,6 +19,7 @@
 	var RUN = ['run_a', 'run_b', 'run_c'];
 	var SEED_X = [Y.FEEDER_X - 26, Y.FEEDER_X + 28]; // spilled seed under the feeder
 	var GARDEN_X = [Y.W + 188, Y.W + 340]; // around the food pile and in behind the garden bed
+	var PILE_X = [Y.W + 188, Y.W + 250]; // just the pile, for a bold one (the owl's event picks it)
 	var POLE = { left: Y.FEEDER_X - 2, right: Y.FEEDER_X + 2 }; // where the paws grip
 	var FOOT = Y.GROUND - 8, BAFFLE = 112; // y at the bottom of the pole, and with its nose on the baffle
 	var OAK_X = Y.OX + 242; // tucked behind the trunk's left edge
@@ -95,7 +96,7 @@
 		c.prey = false;
 		if (!c.landed) {
 			c.landed = true;
-			c.garden = !c.wantPole && Y.sceneOf(Y.camera() + Y.W / 2) === 1;
+			c.garden = !c.wantPole && Y.view.scene === 1;
 			if (!c.garden && (c.wantPole || chance(0.5))) { peek(c, api); return; }
 		}
 		if (c.wantPole) {
@@ -106,7 +107,7 @@
 		c.visits--;
 		if (c.visits < 0) { api.leave(c); return; }
 		if (!c.garden && chance(0.3)) { goPole(c, api); return; }
-		var range = c.garden ? GARDEN_X : SEED_X;
+		var range = !c.garden ? SEED_X : c.bold ? PILE_X : GARDEN_X;
 		var to = rand(range[0], range[1]);
 		scurry(c, api, c.x, to);
 		// seed to nibble at the food pile; nothing but a sit-down elsewhere in the garden

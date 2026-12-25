@@ -260,11 +260,12 @@
 	function isWinter() { return season() === 'winter'; }
 
 	// Decorations that go with the calendar: 'pumpkin' in October, 'lights' on
-	// the birdhouse from December 15 through New Year's Day.
+	// the birdhouse from December 15 through New Year's Day. On December 24 and
+	// 25 it's Christmas whatever season is showing: the hats stay on.
 	function specialDay() {
 		var m = madison();
+		if (m.month === 11 && (m.day === 24 || m.day === 25)) return 'christmas';
 		if (m.month === 9 && season() === 'fall') return 'pumpkin';
-		if (isWinter() && m.month === 11 && (m.day === 24 || m.day === 25)) return 'christmas';
 		if (isWinter() && ((m.month === 11 && m.day >= 15) || (m.month === 0 && m.day === 1))) return 'lights';
 		return '';
 	}

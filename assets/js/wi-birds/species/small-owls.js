@@ -66,8 +66,9 @@
 
 	// ----------------------------------------------------------- on a branch
 
+	// in the scene on screen: the limb over the pond is part of the same oak
 	function branches(api) {
-		return api.freeSpots(function (s) { return Y.onTree(s) && Y.sceneOf(s.x) === 0; });
+		return api.freeSpots(function (s) { return Y.onTree(s) && Y.sceneOf(s.x) === Y.view.scene; });
 	}
 
 	function sit(c, api) {
@@ -97,7 +98,7 @@
 			c.sits = Math.floor(rand(2, 5));
 			var spots = branches(api);
 			// already at home, or flying in
-			if (!api.isTaken('knot') && (!dark() || biggerOwl(c, api) || !spots.length || chance(0.6))) {
+			if (!api.isTaken('knot') && (!dark() || !spots.length || (Y.view.scene === 0 && (biggerOwl(c, api) || chance(0.6))))) {
 				api.claim(c, 'knot');
 				c.x = SPOTS.knot.x;
 				c.y = SPOTS.knot.y;
@@ -130,6 +131,7 @@
 			thumb: 'perch',
 			fearless: true,
 			kit: 'flier',
+			get haunts() { return dark() ? null : 0; }, // by day it's in the hollow
 			leave: away,
 			flight: {
 				frames: o.flap,
@@ -141,8 +143,8 @@
 				c.frame = 'glide';
 				c.landed = false;
 				c.visits = Math.floor(rand(4, 9));
-				// always from the left: the side of the oak the branch is on
-				c.x = -20;
+				// from the side of the oak that its branches are on
+				c.x = Y.view.scene === 0 ? -20 : Y.WW + 20;
 				c.y = rand(-10, 30);
 			},
 			decide: decide
@@ -169,8 +171,9 @@
 		when: { times: ['dusk', 'night', 'dawn', 'day'], byTime: { dusk: 0.8, night: 1.2, dawn: 0.3, day: 0.12 }, max: 1 },
 		still: function (api, make) {
 			if (!dark()) return [];
-			var a = make();
-			a.x = SPOTS.knot.x; a.y = SPOTS.knot.y; a.frame = 'peek'; a.face = 1;
+			// in summer, with no saw-whet about, it has the pond's limb to itself
+			var a = make(), out = Y.season() === 'summer', spot = out ? SPOTS.limb2 : SPOTS.knot;
+			a.x = spot.x; a.y = spot.y; a.frame = out ? 'perch' : 'peek'; a.face = 1;
 			return [a];
 		}
 	});

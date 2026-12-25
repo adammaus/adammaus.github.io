@@ -254,6 +254,7 @@
 			threat: [17, 31], threat_tall: [18, 31], leap_up: [18, 22], leap_down: [18, 22], pin_top: [17, 30], pin_under: [17, 31]
 		},
 		kit: 'flier',
+		haunts: 0,
 		flight: {
 			frames: ['up', 'down'],
 			tucked: 'tuck',

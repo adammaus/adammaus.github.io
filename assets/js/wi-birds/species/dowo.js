@@ -129,6 +129,7 @@
 			front: [14, 24], front_blink: [14, 24], perch_blink: [14, 25]
 		},
 		kit: 'climber',
+		haunts: 0,
 		flight: {
 			// bounding flight: a few flaps, then wings tucked
 			frames: ['up', 'down'],

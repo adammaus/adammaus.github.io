@@ -14,10 +14,10 @@ yard_scripts: >-
   species/ghow species/small-owls species/cogd species/mona species/mouse species/egsq species/chip
   species/cago species/bufr species/gbhe species/cows species/rpbb species/moths species/ecot species/amto
   species/bat species/firefly species/cater
-  events/hawk events/mob events/battle events/chase
+  events/hawk events/mob events/battle events/chase events/sleigh
 ---
 
-<p class="wi-birds-intro">Welcome to Madison, Wisconsin. Pick a season or time to see who shows up.</p>
+<p class="wi-birds-intro">Welcome to Madison, Wisconsin. Pick a season or time to see who shows up, or stay a while: every five minutes the yard picks new ones by itself.</p>
 <p id="birdfeeder-hint" class="birdfeeder-hint">Hover a critter for its name, click it for its card.</p>
 
 <div class="wi-birds">

@@ -131,6 +131,7 @@
 			perch: [14, 28], perch_blink: [14, 28], up: [14, 21], down: [14, 8], glide: [14, 21], tuck: [14, 21]
 		},
 		kit: 'climber',
+		haunts: 0,
 		flight: {
 			frames: ['up', 'down'],
 			tucked: 'tuck',

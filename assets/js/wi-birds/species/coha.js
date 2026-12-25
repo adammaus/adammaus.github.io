@@ -107,6 +107,7 @@
 			flap_up: [29, 39], glide: [29, 39], flap_down: [29, 13], dash: [29, 39], strike: [48, 41]
 		},
 		kit: 'flier',
+		haunts: 0,
 		fearless: true,
 		layer: 1, // a big bird in front of the branch's small fry
 		flight: {

@@ -8,8 +8,8 @@
  * to call one in and the scenes it stars in.
  *
  * The list and the yard keep in step: tiles light up while their critter is
- * in the yard, and pointing at a tile puts an arrow over the critter until
- * the tile is clicked. Full screen has no room for the list, so there small
+ * in the yard, and clicking a tile puts an arrow over the critter until the
+ * next click elsewhere. Full screen has no room for the list, so there small
  * cards show who is on screen.
  *
  * engine.js calls WIBirds.list.update() when the season, time or pictures
@@ -41,7 +41,7 @@
 
 	var tab = 'here';    // here, yard (plants and such) or away
 	var open = null;     // key of the item whose card is open
-	var pointing = null; // the critter whose tile the mouse is on
+	var pointing = false; // an arrow over that item's critter, until a click elsewhere
 	var items = {};      // key -> item
 	var drawnKey = '';
 	var tileSync = [], cardSync = []; // functions that keep tiles and card in step with the yard
@@ -211,7 +211,6 @@
 		items = {};
 		L.here.concat(L.yard, L.away).forEach(function (it) { items[it.key] = it; });
 		if (!items[open]) open = null;
-		pointing = null;
 		tileSync = [];
 		shelf.hidden = false;
 		shelf.textContent = '';
@@ -250,8 +249,8 @@
 
 	function tile(it) {
 		var b = button(it.key, 'shelf-tile' + (it.away ? ' away' : ''), null, function () {
-			pointing = null; // found it
 			open = open === it.key ? null : it.key;
+			pointing = true;
 			placeCard();
 		});
 		b.setAttribute('aria-expanded', 'false');
@@ -270,10 +269,6 @@
 				b.classList.toggle('found', E.hovered() === it.def);
 				many.textContent = n > 1 ? '\u00d7' + n : '';
 			});
-			b.addEventListener('pointerenter', function (e) {
-				if (e.pointerType === 'mouse') { pointing = it.def; E.redraw(); }
-			});
-			b.addEventListener('pointerleave', function () { pointing = null; E.redraw(); });
 		}
 		return b;
 	}
@@ -404,11 +399,11 @@
 		return (crowns[k] = { x: (b.x0 + b.x1) / 2, y: b.y0 });
 	}
 
-	// an arrow over the critter whose tile is pointed at (one will do for a herd)
+	// an arrow over the critter whose tile was clicked (one will do for a herd)
 	WIB.addAmbience({
 		over: function (ctx) {
-			var def = pointing;
-			if (!def) return;
+			var it = pointing && items[open], def = it && it.def;
+			if (!def || it.away) return;
 			E.membersOf(def).slice(0, def.residents ? 1 : undefined).forEach(function (c) {
 				if (c.hidden) return;
 				var box = E.frameBox(c), crown = crownOf(c);
@@ -422,6 +417,14 @@
 				for (i = 0; i < 4; i++) { ctx.fillStyle = '#ffd23f'; ctx.fillRect(x - 3 + i, y + 1 + i, 7 - 2 * i, 1); }
 			});
 		}
+	});
+
+	// The tile's own card counts as part of it: its buttons call critters in
+	// and look for them in the other scene.
+	document.addEventListener('click', function (e) {
+		if (!pointing || e.target.closest('.shelf-tile, .shelf-card')) return;
+		pointing = false;
+		E.redraw();
 	});
 
 	// ---------------------------------------- who's on screen, in full screen

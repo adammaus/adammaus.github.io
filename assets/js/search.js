@@ -12,8 +12,18 @@
 	var notes = [];
 	var index = null;
 
+	// The index has each word as it's written as well as its stem: "centralit"
+	// is the start of "centrality", but not of its stem, "central".
+	function wordAndStem(token) {
+		var stem = lunr.stemmer(token.clone());
+		return stem.toString() === token.toString() ? token : [token, stem];
+	}
+
 	function build() {
+		lunr.Pipeline.registerFunction(wordAndStem, 'wordAndStem');
 		index = lunr(function () {
+			this.pipeline.remove(lunr.stemmer);
+			this.pipeline.add(wordAndStem);
 			this.ref('id');
 			this.field('title', { boost: 10 });
 			this.field('excerpt', { boost: 7 });
@@ -26,12 +36,24 @@
 		});
 	}
 
-	function find(words) {
-		try {
-			return index.search(words.toLowerCase());
-		} catch (err) { // lunr has its own meaning for signs like : and ~
-			return index.search(words.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' '));
-		}
+	// Finds whole words and, further down the list, words that start that way,
+	// as the search runs while somebody is still typing.
+	function find(text) {
+		var words = text.toLowerCase().split(lunr.tokenizer.separator).map(function (word) {
+			return word.replace(/^\W+|\W+$/g, ''); // what lunr does to the notes' words
+		}).filter(Boolean);
+		if (!words.length) return [];
+
+		return index.query(function (query) {
+			words.forEach(function (word, i) {
+				var typing = i === words.length - 1;
+				query.term(word, { boost: 10 });
+				// "the" isn't in the index, but it may be on its way to "theory"
+				if (word.length > 1 && (typing || lunr.stopWordFilter(word))) {
+					query.term(word, { wildcard: lunr.Query.wildcard.TRAILING, usePipeline: false });
+				}
+			});
+		});
 	}
 
 	function show() {

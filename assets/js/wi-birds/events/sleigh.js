@@ -1,9 +1,9 @@
 /*
  * WI Birds event: Santa's sleigh, pulled by Canada Geese.
  *
- * Crosses the night sky on December 24 and 25, over whichever scene is on
- * screen, and passes behind the oak. Two pairs of geese and one out in front
- * whose bill glows red.
+ * Crosses the night sky from December 24 through January 2, over whichever
+ * scene is on screen, and passes behind the oak. Two pairs of geese and one
+ * out in front whose bill glows red.
  */
 (function () {
 	'use strict';

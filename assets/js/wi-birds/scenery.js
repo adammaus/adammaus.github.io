@@ -477,7 +477,7 @@
 		if (Y.specialDay() === 'christmas') drawWreath(R, cx, 83);
 	}
 
-	// Hangs on the front of the feeder on Christmas Eve and Day: an evergreen
+	// Hangs on the front of the feeder along with the Santa hats: an evergreen
 	// ring with berries and a red bow.
 	function drawWreath(R, cx, cy) {
 		var greens = ['#1f4a2c', '#2f6b3c', '#3f8248', '#2f6b3c'], rnd = seeded(1224), x, y;

@@ -5,6 +5,7 @@ date: 2011-07-10T11:21:09-05:00
 excerpt: "One can estimate the lyapunov spectrum of dynamical systems and their inverted counterparts using local Jacobian matrices and Wolf's algorithm."
 
 permalink: 2011/07/lyapunov-spectra-of-inverted-discrete-dynamical-systems/
+topic: Chaos and time series
 tags:
   - Chaos
   - Invertible Maps

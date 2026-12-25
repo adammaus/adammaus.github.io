@@ -4,6 +4,7 @@ title: Estimating Lyapunov Spectra of ODEs using Python
 date: 2011-09-03T08:21:21-05:00
 excerpt: Python code is shown that estimates the Lyapunov spectra for the Rossler and Lorenz systems. This code is written in a way that makes it adaptable for other continuous-time systems.
 permalink: 2011/09/estimating-ode-lyapunov-spectra-u/
+topic: Chaos and time series
 tags:
   - Lorenz Attractor
   - Lyapunov Spectrum

@@ -1,0 +1,5 @@
+{%- comment -%} One of the pictures in _data/pictures.yml, by name. `tall=true` takes its narrow cut, if it has one. {%- endcomment -%}
+{%- assign picture = site.data.pictures[include.name] -%}
+{%- assign file = include.name | append: ".png" -%}
+{%- if include.tall and picture.tall -%}{%- assign file = picture.tall -%}{%- else -%}{%- assign file = picture.file | default: file -%}{%- endif -%}
+<img class="picture-{{ file | split: "." | first }}" src="{{ "/assets/imgs/cards/" | append: file | relative_url }}" alt="{{ picture.alt | escape }}" loading="lazy">

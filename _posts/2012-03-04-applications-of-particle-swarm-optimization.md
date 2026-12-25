@@ -4,6 +4,7 @@ title: Applications of Particle Swarm Optimization
 date: 2012-03-04T17:19:55-06:00
 excerpt: Particle swarm optimization can be used in a variety of different applications. A few examples involving nonconvex, multi-objective, discontinuous search spaces and applications in neural networks and support vector machines are mentioned.
 permalink: 2012/03/applications-of-particle-swarm-optimization/
+topic: Optimization
 tags:
   - Integer Programming
   - Multi-objective Optimization

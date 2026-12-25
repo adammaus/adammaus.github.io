@@ -4,6 +4,7 @@ title: Subgraph Centrality
 date: 2011-03-28T21:31:20-05:00
 excerpt: 'Subgraph Centrality: Accounts for the participation of a node in all subgraphs of the network'
 permalink: 2011/03/subgraph-centrality/
+topic: Social networks
 tags:
   - Social Network Analysis
   - Subgraph Centrality

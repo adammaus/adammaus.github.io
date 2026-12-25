@@ -4,6 +4,7 @@ title: Generating Poincaré Sections and Return Maps
 date: 2011-05-25T19:49:51-05:00
 permalink: 2011/05/generating-poincare-sections-and-return-maps/
 excerpt: Using the iterative 4-th order Runge-Kutta method, we can create low dimensional slices of the system’s attractor known as Poincare Sections, Return maps, or Recurrence maps.
+topic: Chaos and time series
 tags:
   - Chaos
   - ODE

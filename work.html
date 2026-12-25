@@ -1,0 +1,77 @@
+---
+layout: default
+title: My Work
+permalink: /work/
+description: Work history, volunteering, skills and publications of Adam Maus, a software developer at UW-Madison.
+scene: trail
+section: work
+intro: I love developing technology that drives scientific research forward and helps others. I’m open to new opportunities.
+buttons:
+  - {name: Get in touch, url: /contact/}
+  - {name: Full Résumé (PDF), url: /assets/pdf/maus-resume.pdf}
+---
+{%- comment -%} The words are in _data/work.yml. {%- endcomment -%}
+<section class="wrap section-jobs">
+	<h2>The trail so far</h2>
+	{%- for job in site.data.work.jobs %}
+	<div class="job">
+		<p class="job-when"><span>{{ job.when }}</span></p>
+		<div class="job-card">
+			<h3><a href="{{ job.url }}">{{ job.name }}</a></h3>
+			<p class="job-role">{{ job.role }}</p>
+			<p class="job-summary">{{ job.summary }}</p>
+			{%- for part in job.parts %}
+			{%- if part.title %}
+			<h4>{{ part.title }}</h4>
+			{%- endif %}
+			{%- if part.when %}
+			<p class="job-part-when">{{ part.when }}</p>
+			{%- endif %}
+			<ul>
+				{%- for point in part.points %}
+				<li>{{ point }}</li>
+				{%- endfor %}
+			</ul>
+			{%- endfor %}
+		</div>
+	</div>
+	{%- endfor %}
+</section>
+
+<div class="wrap section-abouts cards">
+	{%- for card in site.data.work.cards %}
+	<section class="card">
+		<div class="card-picture">{% include picture.html name=card.picture %}</div>
+		<div class="card-words">
+			<h2>{{ card.title }}</h2>
+			<ul>
+				{%- for point in card.points %}
+				<li><strong>{{ point.name }}</strong> {{ point.text }}</li>
+				{%- endfor %}
+			</ul>
+		</div>
+	</section>
+	{%- endfor %}
+</div>
+
+<section class="wrap section-split section-publications">
+	<div class="split-side">
+		<h2>Publications</h2>
+		<p class="publications-about">Papers and talks, from chaos theory to ticks.</p>
+		<p class="links">
+			<a href="https://www.researchgate.net/profile/Adam_Maus/publications">ResearchGate</a>
+			<a href="https://orcid.org/0000-0002-5896-5230">ORCID</a>
+		</p>
+	</div>
+	<ul class="rows rows-tight">
+		{%- for paper in site.data.work.publications %}
+		<li>
+			<span class="row-when">{{ paper.year }}</span>
+			<div class="row-words">
+				<h3>{% if paper.url %}<a href="{{ paper.url | relative_url }}">{{ paper.title }}</a>{% else %}{{ paper.title }}{% endif %}</h3>
+				<p>{{ paper.where }}</p>
+			</div>
+		</li>
+		{%- endfor %}
+	</ul>
+</section>

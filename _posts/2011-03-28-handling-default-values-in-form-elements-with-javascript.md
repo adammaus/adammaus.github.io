@@ -4,6 +4,7 @@ title: Handling Default Values in Form Elements (with Javascript)
 date: 2011-03-28T06:24:47-05:00
 excerpt: You can add some fancy Javascript functionality to your forms by handling how form elements behave when a user focuses and blurs focus on different elements.
 permalink: 2011/03/handling-default-values-in-form-elements-with-javascript/
+topic: Web, databases and scripts
 tags:
   - HTML
   - Javascript

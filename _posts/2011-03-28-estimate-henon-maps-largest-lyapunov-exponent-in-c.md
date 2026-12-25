@@ -5,6 +5,7 @@ author: Adam
 excerpt: I have been experimenting with C since I have not had as much exposure to the language since college and I recently built a computer with a CUDA-enabled graphics card that I hope to use for my research.
 layout: post
 permalink: 2011/03/estimate-henon-maps-largest-lyapunov-exponent-in-c/
+topic: Chaos and time series
 tags:
   - C
   - CUDA

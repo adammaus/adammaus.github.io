@@ -4,6 +4,7 @@ title: GPS Distances
 date: 2011-03-13T21:24:18-05:00
 excerpt: A wrapper program that calculates distances from GPS coordinates in two files.
 permalink: 2011/03/gps-distances/
+topic: Web, databases and scripts
 tags:
   - Python
 ---

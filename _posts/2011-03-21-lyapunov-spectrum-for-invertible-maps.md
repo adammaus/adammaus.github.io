@@ -4,6 +4,7 @@ title: Lyapunov Spectrum for Invertible Maps
 date: 2011-03-21T20:41:12-05:00
 excerpt: Python code to calculate the Lyapunov Spectrum for maps using the method proposed by Wolf et al. involving Gram-Schmidt reorthonormalization.
 permalink: 2011/03/lyapunov-spectrum-for-invertible-maps/
+topic: Chaos and time series
 tags:
   - Invertible Maps
   - Lyapunov Spectrum

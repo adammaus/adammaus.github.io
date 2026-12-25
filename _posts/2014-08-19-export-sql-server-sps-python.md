@@ -4,6 +4,7 @@ title: Export SQL Server Stored Procedures using Python
 date: 2014-08-19T08:59:50-05:00
 excerpt: 'The following short Python 2.7 script creates an export of all the stored procedures and functions within a SQL Server database.'
 permalink: 2014/08/export-sql-server-sps-python/
+topic: Web, databases and scripts
 tags:
   - Python
   - Sql Server

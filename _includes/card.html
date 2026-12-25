@@ -1,0 +1,26 @@
+{%- comment -%}
+A cream card that is one big link.
+  url, title, text
+  picture   a name from _data/pictures.yml
+  label     the small green line: a date, or what it is
+  shape     "wide" for picture and words side by side, "side" for the narrow ones on the home page,
+            "big" for the newest note there
+  action    a last line that says what the link does
+  level     the title's heading level, 2 unless given
+{%- endcomment -%}
+{%- assign level = include.level | default: 2 -%}
+{%- assign tall = false -%}
+{%- if include.shape == "side" -%}{%- assign tall = true -%}{%- endif -%}
+<a class="card{% if include.shape %} card-{{ include.shape }}{% endif %}" href="{{ include.url | relative_url }}">
+	<div class="card-picture card-picture-{{ include.picture }}">{% include picture.html name=include.picture tall=tall %}</div>
+	<div class="card-words">
+		{%- if include.label %}
+		<p class="card-label">{{ include.label }}</p>
+		{%- endif %}
+		<h{{ level }} class="card-title"><span>{{ include.title | escape }}</span></h{{ level }}>
+		<p class="card-text">{{ include.text }}</p>
+		{%- if include.action %}
+		<p class="card-action">{{ include.action }}</p>
+		{%- endif %}
+	</div>
+</a>

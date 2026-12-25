@@ -4,6 +4,7 @@ title: Generating time series for Ordinary Differential Equations
 date: 2011-05-12T05:40:52-05:00
 excerpt: 'We can produce a time series from ordinary differential equations by solving the equations using the iterative 4-th order Runge-Kutta method and plugging each of the solutions back into the equations.'
 permalink: 2011/05/generating-time-series-for-ordinary-differential-equations/
+topic: Chaos and time series
 tags:
   - Chaos
   - ODE

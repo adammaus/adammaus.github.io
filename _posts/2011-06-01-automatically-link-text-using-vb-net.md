@@ -4,6 +4,7 @@ title: Automatically Link Text using VB.Net
 date: 2011-06-01T10:29:38-05:00
 excerpt: Automatically add HTML to link any words with http:// or https:// within text using this VB.net script
 permalink: 2011/06/automatically-link-text-using-vb-net/
+topic: Web, databases and scripts
 tags:
   - HTML
   - VB.net

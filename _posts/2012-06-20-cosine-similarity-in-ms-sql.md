@@ -4,6 +4,7 @@ title: Cosine Similarity in MS SQL
 date: 2012-06-20T11:46:35-05:00
 excerpt: Cosine similarity measures the angle between two vectors and can be used to perform similarity between text strings. In the following code, the two input strings are vectorized and the similarity is returned as a floating point value between 0 and 1.
 permalink: 2012/06/cosine-similarity-in-ms-sql/
+topic: Web, databases and scripts
 tags:
   - MS SQL
   - Cosine Similarity

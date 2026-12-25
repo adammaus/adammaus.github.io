@@ -4,6 +4,8 @@ permalink: "2024/08/inatural-image-download-python-script/"
 title: "iNaturalist Image Download Python Script"
 date: 2024-08-23T10:12:32-05:00
 excerpt: A small project in an attempt to replicate the results in Justen et al. 2021.
+card: snaps
+blurb: Gathering photos to train a model, starting with about 25,000 of ticks.
 tags:
   - Machine Learning
   - Python

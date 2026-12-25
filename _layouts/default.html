@@ -1,0 +1,14 @@
+{%- assign scene = page.scene | default: layout.scene -%}
+{%- assign scene = site.data.scenes[scene] -%}
+<!DOCTYPE html>
+<html lang="{{ page.lang | default: site.lang | default: "en" }}">
+{% include head.html %}
+<body class="{{ page.class }}">
+<a class="skip-link" href="#content">Skip to content</a>
+{% include header.html scene=scene %}
+<main{% unless scene %} id="content" tabindex="-1"{% endunless %}>
+{{ content }}
+</main>
+{% include footer.html %}
+</body>
+</html>

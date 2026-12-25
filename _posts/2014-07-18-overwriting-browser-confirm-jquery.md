@@ -4,6 +4,7 @@ title: Overwriting the Browser Confirm pop up using jQuery
 date: 2014-07-18T14:31:12-05:00
 excerpt: 'You can overwrite the default confirm function using the following snippet of code which combines jQuery UI and Bootstrap to create a nice looking confirm box that is easier to read. '
 permalink: 2014/07/overwriting-browser-confirm-jquery/
+topic: Web, databases and scripts
 tags:
   - Bootstrap
   - HTML

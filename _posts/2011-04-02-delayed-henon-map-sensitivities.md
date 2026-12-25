@@ -4,6 +4,7 @@ title: Delayed Henon Map Sensitivities
 date: 2011-04-02T21:57:27-05:00
 excerpt: Partial derivatives can be used to explore how sensitive the output of a function is to perturbations in each of the time lags.
 permalink: 2011/04/delayed-henon-map-sensitivities/
+topic: Chaos and time series
 tags:
   - Delayed Henon Map
   - Invertible Maps

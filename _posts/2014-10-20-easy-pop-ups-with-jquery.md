@@ -4,6 +4,7 @@ permalink: "2014/12/easy-pop-ups-with-jquery/"
 title: "Easy Pop-Ups with JQuery"
 date: 2014-12-22T13:31:04-06:00
 excerpt: Create a simple pop-up modal box with JQuery.
+topic: Web, databases and scripts
 tags:
   - CSS
   - HTML

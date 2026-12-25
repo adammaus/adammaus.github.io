@@ -1,7 +1,9 @@
 ---
-layout: page
+layout: yard
 title: WI Birds
 permalink: /wi-birds/
+description: A pixel-art backyard in Madison, Wisconsin, where the birds and other critters change with the season and the hour.
+stylesheet: /assets/my-styles.css
 # The yard's scripts (assets/js/wi-birds), in the order they load: the yard,
 # its drawing, the engine and what plugs into it, then a file for each critter and scene.
 yard_scripts: >-

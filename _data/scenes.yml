@@ -1,0 +1,28 @@
+# The pictures along the top of the pages. A page or layout picks one with
+# `scene:`. To change one, say for summer, swap the file in assets/imgs/scenes,
+# or point `file` at another one, and update `alt`.
+home:
+  file: home.png
+  width: 360
+  height: 208
+  alt: Pixel-art snowy woods with a red-headed woodpecker, brown creeper, red-breasted nuthatch, chickadee in flight and two juncos
+trail:
+  file: trail.png
+  width: 360
+  height: 138
+  alt: Pixel-art snowy trail with a signpost, a chickadee, a downy woodpecker and two juncos
+notes:
+  file: notes.png
+  width: 360
+  height: 138
+  alt: Pixel-art snowy woods with a field notebook open on a stump, a chickadee, a nuthatch and a mouse
+projects:
+  file: projects.png
+  width: 360
+  height: 138
+  alt: Pixel-art snowy woods with three nest boxes, a blue jay, a chickadee and a gray squirrel
+owl:
+  file: owl.png
+  width: 360
+  height: 138
+  alt: Pixel-art snowy woods where a great horned owl on a branch eyes a cottontail

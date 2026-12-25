@@ -4,6 +4,7 @@ title: An Overview of Particle Swarm Optimization
 date: 2012-01-18T21:41:07-06:00
 excerpt: Particle swarm optimization is often used to optimize functions in rather unfriendly non-convex, non-continuous spaces. The idea behind the algorithm involves a swarm of particles flying through a space both collaboratively and independently.
 permalink: 2012/01/an-overview-of-particle-swarm-optimization/
+topic: Optimization
 tags:
   - Optimization
   - Particle Swarm Optimization

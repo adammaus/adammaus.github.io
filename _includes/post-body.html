@@ -1,0 +1,19 @@
+{%- comment -%}
+The note itself, with a bar above each code box that names its language (_data/languages.yml).
+To name a file instead, put {: data-label="app.py"} on the line after the code.
+Both ways to write code in a note are covered: ``` fences and the highlight tag.
+{%- endcomment -%}
+{%- capture body -%}
+	{%- assign parts = content | split: '<div class="language-' -%}
+	{%- for part in parts -%}
+		{%- if forloop.first -%}{{ part }}{%- continue -%}{%- endif -%}
+		{%- assign lang = part | split: " " | first -%}
+		<div{% if lang != "plaintext" %} data-label="{{ site.data.languages[lang] | default: lang | escape }}"{% endif %} class="language-{{ part }}
+	{%- endfor -%}
+{%- endcapture -%}
+{%- assign parts = body | split: '<figure class="highlight"><pre><code class="language-' -%}
+{%- for part in parts -%}
+	{%- if forloop.first -%}{{ part }}{%- continue -%}{%- endif -%}
+	{%- assign lang = part | split: '"' | first -%}
+	<figure class="highlight" data-label="{{ site.data.languages[lang] | default: lang | escape }}"><pre><code class="language-{{ part }}
+{%- endfor -%}

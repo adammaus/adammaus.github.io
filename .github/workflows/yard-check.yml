@@ -10,6 +10,8 @@ on:
       - 'wi-birds.md'
       - '_config.yml'
       - '_includes/**'
+      - '_layouts/**'
+      - 'assets/*.css'
       - '_test/**'
       - '.github/workflows/yard-check.yml'
   workflow_dispatch:

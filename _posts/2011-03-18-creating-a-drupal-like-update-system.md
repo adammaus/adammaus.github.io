@@ -4,6 +4,7 @@ title: Creating a Drupal-like update system
 date: 2011-03-18T13:56:58-05:00
 excerpt: During a recent project I was working on, I came across a problem which involves easily updating a web application and its database from a customer standpoint. I have rarely worked on a system that is used by others and requires an update path so this presented a unique opportunity to learn how one could develop a system that is relatively simple to update.
 permalink: 2011/03/creating-a-drupal-like-update-system/
+topic: Web, databases and scripts
 tags:
   - Software Development
 ---

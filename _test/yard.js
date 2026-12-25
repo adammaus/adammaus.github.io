@@ -7,6 +7,7 @@
  *   - a script or picture doesn't load, or a script stops with an error
  *   - a critter never leaves, or gets lost outside the yard
  *   - a scene never ends
+ *   - there is no bird on screen for much longer than ten seconds
  * It says nothing about looks; those still need a pair of eyes.
  *
  * README.md says how to run it.
@@ -22,7 +23,7 @@ const SITE = path.resolve(process.argv[2] || '_site');
 const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.png': 'image/png' };
 // a day in each season, picked for what's on in the yard then
 const DAYS = {
-	winter: '2026-12-20', // birdhouse lights
+	winter: '2026-12-24', // birdhouse lights, Santa hats, the sleigh
 	spring: '2026-05-10',
 	summer: '2026-08-20', // cicada husk
 	fall: '2026-10-10' // jack-o'-lantern, monarchs passing through
@@ -48,10 +49,10 @@ function serve() {
 // Runs in the page: calls everybody in, one after the other, and keeps an eye
 // on them. Times are in seconds of the yard's own clock.
 function watchTheYard(season) {
-	const CALL_EVERY = 5, COMPANY = 9, STAYS_AT_MOST = 600, LOST_AFTER = 20, SCENE_AT_MOST = 150;
+	const CALL_EVERY = 5, COMPANY = 9, STAYS_AT_MOST = 600, LOST_AFTER = 20, SCENE_AT_MOST = 150, ALONE_AT_MOST = 12;
 	const engine = WIBirds.engine, api = WIBirds.api, yard = WIBirds.yard;
 	const troubles = {}, born = new Map(), lost = new Map(), playing = new Map();
-	let clock = 0, nextCall = 0, lastCall = 0;
+	let clock = 0, nextCall = 0, lastCall = 0, alone = 0;
 
 	engine.setView(season, 'day');
 	const here = function (when) { return !when || !when.seasons || when.seasons.includes(season); };
@@ -85,6 +86,11 @@ function watchTheYard(season) {
 		engine.callIn(next);
 	}
 
+	function inSight(c) {
+		const x = c.x - yard.camera();
+		return c.def.bird !== false && !c.hidden && x > 0 && x < yard.W;
+	}
+
 	function lookAfter(c) {
 		const code = c.def.code;
 		if (!born.has(c)) born.set(c, clock);
@@ -107,6 +113,8 @@ function watchTheYard(season) {
 			callNext();
 		}
 		api.critters().forEach(lookAfter);
+		alone = api.critters().some(inSight) ? 0 : alone + dt;
+		if (alone > ALONE_AT_MOST) troubles['no bird on screen for ' + ALONE_AT_MOST + ' seconds'] = true;
 		playing.forEach(function (since, name) {
 			if (clock - since > SCENE_AT_MOST) troubles['"' + name + '" never ends'] = true;
 		});

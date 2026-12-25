@@ -176,6 +176,7 @@
 			perch_blink: [16, 28]
 		},
 		kit: 'flier',
+		haunts: 1,
 		flight: {
 			frames: ['up', 'down'],
 			speed: 130, // quick and fairly straight

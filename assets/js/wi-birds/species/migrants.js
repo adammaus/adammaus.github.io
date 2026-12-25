@@ -359,6 +359,7 @@
 			trunk: [22, 17], trunk_step: [22, 17], trunk_back: [22, 17], trunk_peck: [22, 17]
 		},
 		when: { seasons: ['spring', 'fall'], times: DAYLIGHT, weight: 0.4, max: 3 },
+		haunts: 0,
 		places: { branch: 0.5, trunk: 1 },
 		song: 6,
 		acts: [[4, alongLimb], [1, look], [1, function (c, api) { if (Y.season() === 'spring') sing(c, api); else look(c, api); }]]

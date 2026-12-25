@@ -209,6 +209,7 @@
 			up: [17, 31], down: [17, 14], tuck: [17, 31], glide: [20, 28]
 		},
 		kit: 'flier',
+		haunts: 0,
 		flight: {
 			// quick flaps between short glides, then a flared landing
 			frames: ['up', 'down'],

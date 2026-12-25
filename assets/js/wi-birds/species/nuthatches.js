@@ -165,6 +165,7 @@
 			sheet: o.code + '.png',
 			thumb: 'perch',
 			kit: 'climber',
+			haunts: 0,
 			flight: {
 				frames: ['up', 'down'],
 				tucked: o.tucked,

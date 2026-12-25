@@ -27,6 +27,8 @@
  *     leave(c, api),       // optional: its own way out, instead of the kit's
  *     flee(c, api),        // optional: its own way to bolt (a frog dives in)
  *     scene: 1,            // optional: the only scene it lives in; Call one in goes there
+ *     haunts: 0,           // optional: where it spends nearly all its time (woodpeckers
+ *                          // and their oak), so no company for the other scene
  *     residents() -> [...], // optional: always there while in season (the cows on
  *                          // the hill); its file moves and draws them itself
  *     still(api) -> critters
@@ -43,6 +45,7 @@
  *                                  // the list; without one, under the plants
  *     scene: 0,                    // optional: where it happens; its button goes there
  *     when: { seasons: [...], times: [...] }, every: [min, max], // seconds
+ *           // optional day: 'christmas' is one of Y.specialDay()'s, and only then
  *     start(api) -> state, update(state, dt, api) -> done, draw(ctx, state)
  *   });
  */
@@ -92,7 +95,8 @@
 
 	// does a "when" (seasons and times, either may be left out) cover this one?
 	function fits(w, s, t) {
-		return (!w || !w.seasons || w.seasons.indexOf(s) >= 0) && (!w || !w.times || w.times.indexOf(t) >= 0);
+		if (!w) return true;
+		return (!w.seasons || w.seasons.indexOf(s) >= 0) && (!w.times || w.times.indexOf(t) >= 0) && (!w.day || w.day === Y.specialDay());
 	}
 	function inSeason(def) { return fits(def.when, Y.season(), Y.timeOfDay()); } // for critters and events alike
 
@@ -513,13 +517,13 @@
 	}
 
 	// Pick who shows up next, weighted, among critters that belong in this
-	// season and time of day and aren't already here in full force. A least
-	// weight leaves out the rarer ones.
-	function pickArrival(least) {
+	// season and time of day, aren't already here in full force and pass the
+	// test, if there is one.
+	function pickOne(test) {
 		var options = visitors().filter(function (def) {
-			return countOf(def) < maxOf(def) && arrivalWeight(def) >= (least || 0) && !avoided(def);
+			return countOf(def) < maxOf(def) && !avoided(def) && (!test || test(def));
 		});
-		if (!options.length || crowded()) return null;
+		if (!options.length) return null;
 		var total = options.reduce(function (s, d) { return s + arrivalWeight(d); }, 0);
 		var r = Math.random() * total;
 		for (var i = 0; i < options.length; i++) {
@@ -527,6 +531,12 @@
 			if (r <= 0) return options[i];
 		}
 		return options[options.length - 1];
+	}
+
+	// The next to turn up in its own time, unless there are enough of them. A
+	// least weight leaves out the rarer ones.
+	function pickArrival(least) {
+		return crowded() ? null : pickOne(function (def) { return arrivalWeight(def) >= (least || 0); });
 	}
 
 	// What species and event files get to use (moves.js adds a few more).
@@ -621,10 +631,11 @@
 	}
 
 	// When the clock moves the yard on, the new light comes in over a few
-	// minutes. The season and time buttons switch at once.
-	var FADE = 180; // seconds
+	// minutes, and when the yard picks another season itself, in a few seconds.
+	// The season and time buttons switch at once.
+	var FADE = 180, QUICK_FADE = 6; // seconds
 	var fade = null;
-	function startFade() {
+	function startFade(secs) {
 		function copyOf(cv) {
 			var c = document.createElement('canvas');
 			c.width = cv.width;
@@ -636,7 +647,7 @@
 		var before = inUse().map(copyOf);
 		rebuildScenery();
 		// the canvases in use become the blend
-		fade = { t: 0, drawn: 0, parts: inUse().map(function (cv, i) {
+		fade = { t: 0, drawn: 0, secs: secs, parts: inUse().map(function (cv, i) {
 			return { on: cv, before: before[i], after: copyOf(cv) };
 		}) };
 		blend(0);
@@ -657,10 +668,10 @@
 	function fadeOn(dt) {
 		if (!fade) return;
 		fade.t += dt;
-		if (fade.t < FADE && fade.t - fade.drawn < 1) return; // once a second will do
+		if (fade.t < fade.secs && fade.t - fade.drawn < Math.min(1, fade.secs / 60)) return; // once a second will do for a slow one
 		fade.drawn = fade.t;
-		blend(Math.min(1, fade.t / FADE));
-		if (fade.t >= FADE) fade = null;
+		blend(Math.min(1, fade.t / fade.secs));
+		if (fade.t >= fade.secs) fade = null;
 	}
 
 	function frameBox(c) {
@@ -773,6 +784,7 @@
 		watchClock(dt);
 		fadeOn(dt);
 		newcomers(dt);
+		keepCompany(dt);
 		runEvents(dt);
 		critters.forEach(function (c) { c.update(dt); });
 		critters = critters.filter(function (c) { return !c.gone; });
@@ -793,7 +805,7 @@
 		clockAt = Date.now();
 		if (sceneryKey() === drawnKey) return;
 		if (slept) rebuildScenery();
-		else startFade();
+		else startFade(FADE);
 	}
 
 	// critters that turn up by themselves
@@ -805,6 +817,43 @@
 		var def = pickArrival();
 		if (def) spawn(def);
 		nextArrival = nextGap();
+	}
+
+	// There is always a bird on screen, or one within ten seconds. With none in
+	// sight, or only birds on their way out, another is called in, however many
+	// critters are about elsewhere. After a scare it takes a little longer. When
+	// one goes where it can't be seen, the next is called soon after.
+	var LONELY = 3, SCARED = 6.5, AGAIN = 2.5; // seconds
+	var alone = 0, askedAt = 0;
+	function keepCompany(dt) {
+		if (critters.some(inSight)) { alone = askedAt = 0; return; }
+		alone += dt;
+		if (askedAt ? alone < askedAt + AGAIN : alone < (calmFor ? SCARED : LONELY)) return;
+		askedAt = alone;
+		var here = Y.view.scene;
+		var def = pickOne(function (d) {
+			var at = d.scene != null ? d.scene : d.haunts;
+			return d.bird !== false && (at == null || at === here);
+		});
+		if (def) spawn(def);
+		else comeOver(here);
+	}
+
+	// a bird on screen that isn't about to leave
+	function inSight(c) {
+		var x = c.x - Y.view.scene * W;
+		return c.def.bird !== false && !c.gone && !c.leaving && !c.hidden && c.frame !== 'hole' && x > 4 && x < W - 4 && c.y > 4 - OY;
+	}
+
+	// All who are out tonight are here already, in the other scene: one of
+	// those sitting in the oak flies over.
+	function comeOver(here) {
+		function away(name) { return name && Y.onTree(SPOTS[name]) && Y.sceneOf(SPOTS[name].x) !== here; }
+		var c = critters.filter(function (o) { return o.def.bird !== false && !o.gone && !o.leaving && !o.mob && !o.quarry && !o.answer && away(o.spot); })[0];
+		var seats = freeSpots(function (p, name) { return Y.onTree(p) && !away(name); });
+		if (!c || !seats.length) return;
+		c.clear();
+		c.push(fly(pick(seats)));
 	}
 
 	function runEvents(dt) {
@@ -902,6 +951,7 @@
 		var dt = Math.min(0.1, (now - last) / 1000 || 0);
 		last = now;
 		wander(dt);
+		moveOn(dt);
 		// big jumps are split up so fast-forward doesn't skip past landings
 		for (var left = dt * speed; left > 0; left -= 0.05) update(Math.min(0.05, left));
 		draw();
@@ -929,6 +979,25 @@
 		setScene((Y.view.scene + 1) % Y.SCENES.length, 2000);
 	}
 
+	// It opens on the season and time it is in Madison (or the ones picked with
+	// the buttons), and every five minutes moves on to others, picked at random.
+	// Not in the middle of an event, or while somebody is reading a card.
+	var MOVE_ON = 300; // seconds
+	var moveOnIn = MOVE_ON;
+	function moveOn(dt) {
+		moveOnIn -= dt;
+		var reading = WIB.list && !full && WIB.list.cardOpen() && wanderIn > IDLE - 30; // a touch in the last half minute
+		if (moveOnIn > 0 || activeEvents.length || reading) return;
+		var others = [], s = Y.season(), t = Y.timeOfDay();
+		['spring', 'summer', 'fall', 'winter'].forEach(function (season) {
+			['dawn', 'day', 'dusk', 'night'].forEach(function (time) {
+				if (season !== s || time !== t) others.push([season, time]);
+			});
+		});
+		var next = pick(others);
+		setView(next[0], next[1], QUICK_FADE);
+	}
+
 	// The page opens on a yard with a few critters already going about their
 	// day: run the first minute or so before anyone is looking.
 	var livedIn = false;
@@ -938,13 +1007,14 @@
 		function settled() {
 			return critters.filter(function (c) { return !c.leaving && !c.hidden && c.x > Y.camera() + 10 && c.x < Y.camera() + W - 10; }).length;
 		}
-		for (var t = 0; t < 120 && !(t > 25 && settled() >= want); t += 0.05) {
+		for (var t = 0; t < 120 && !(t > 25 && settled() >= want && critters.some(inSight)); t += 0.05) {
 			next -= 0.05;
 			if (next <= 0 && present() < want + 1) {
 				var def = pickArrival(0.5);
 				if (def) spawn(def);
 				next = 8;
 			}
+			if (t > 25) keepCompany(0.05);
 			critters.forEach(function (c) { c.update(0.05); });
 			critters = critters.filter(function (c) { return !c.gone; });
 		}
@@ -969,6 +1039,13 @@
 		critters.sort(function (a, b) { return arrivalWeight(b.def) - arrivalWeight(a.def); });
 		var shown = [0, 0];
 		critters = critters.filter(function (c) { return ++shown[Y.sceneOf(c.x)] <= MOST_CRITTERS; });
+		// a scene without a bird gets one off the other one's lawn
+		var birds = critters.filter(function (c) { return c.def.bird !== false; });
+		Y.FEED.forEach(function (lawn, scene) {
+			if (birds.some(function (c) { return Y.sceneOf(c.x) === scene; })) return;
+			var c = birds.filter(function (b) { return b.y === GROUND; })[0];
+			if (c) c.x = Math.round((lawn[0] + lawn[1]) / 2);
+		});
 		draw();
 	}
 
@@ -1193,11 +1270,13 @@
 		});
 	}
 
-	function setView(seasonName, timeName) {
+	function setView(seasonName, timeName, fadeSecs) {
 		Y.view.season = seasonName;
 		Y.view.time = timeName;
+		moveOnIn = MOVE_ON;
 		nextArrival = Math.min(nextArrival, critters.length ? 5 : 1); // someone to see soon
-		rebuildScenery();
+		if (fadeSecs && running) startFade(fadeSecs);
+		else rebuildScenery();
 		if (reducedMotion.matches) stillLife();
 		else if (!running) draw();
 	}
@@ -1393,8 +1472,10 @@
 		draw(); // show the yard right away; birds join once their sprites load
 		listen(noHover, apply);
 		listen(reducedMotion, apply);
-		setInterval(function () { // the still picture keeps up with the clock too
-			if (!reducedMotion.matches || sceneryKey() === drawnKey) return;
+		setInterval(function () { // the still picture keeps up too
+			if (!reducedMotion.matches) return;
+			moveOn(60);
+			if (sceneryKey() === drawnKey) return;
 			rebuildScenery();
 			stillLife();
 		}, 60000);

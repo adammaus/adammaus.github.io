@@ -496,8 +496,11 @@
 	// Bathing birds sit in the water; a carried seed shows in the bill.
 	function drawExtra(ctx, c, box, api) {
 		if (c.scold && c.mob) drawDees(ctx, c, c.mob.ev.level);
-		if (c.crown && (c.frame === 'front' || c.frame === 'blink')) Y.drawCrown(ctx, Math.round(c.x) - 2, Math.round(c.y) - 20);
-		else if (hat()) drawHat(ctx, c, box);
+		if (hat()) drawHat(ctx, c, box);
+		if (c.crown && (c.frame === 'front' || c.frame === 'blink')) {
+			if (hat()) Y.drawCrown(ctx, Math.round(c.x) - (c.face > 0 ? 4 : 1), Math.round(c.y) - 23); // on top of the hat
+			else Y.drawCrown(ctx, Math.round(c.x) - 2, Math.round(c.y) - 20);
+		}
 		if (c.frame === 'bathe_dip' || c.frame === 'bathe_flick') {
 			api.drawBathWater(ctx, c, 6, 2);
 		}

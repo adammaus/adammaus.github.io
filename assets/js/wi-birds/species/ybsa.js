@@ -138,6 +138,7 @@
 			up: [15, 25], down: [15, 15], glide: [15, 25], bound: [15, 25]
 		},
 		kit: 'climber',
+		haunts: 0,
 		flight: {
 			frames: ['up', 'down'],
 			tucked: 'bound',

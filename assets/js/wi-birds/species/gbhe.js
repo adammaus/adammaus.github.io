@@ -331,7 +331,7 @@
 		kit: 'flier',
 		scene: 1,
 		fearless: true, // look at the size of it
-		avoids: ['cago'], // one big bird on the pond at a time
+		avoids: 'cago', // one big bird on the pond at a time
 		when: { seasons: ['spring', 'summer', 'fall'], times: ['dawn', 'day', 'dusk'], weight: 0.4, max: 1 },
 		init: function (c) {
 			c.x = Y.WW + 50;

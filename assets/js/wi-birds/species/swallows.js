@@ -330,10 +330,10 @@
 		c.push(sweep(api, c.x + c.face * rand(ROOM, room), rand(to[0], to[1]), !c.carries && room > 120 && chance(0.4) ? 'bug' : null));
 	}
 
-	// often two of them
+	// half the time two of them
 	function bringMate(c, api) {
 		c.settled = true;
-		if (api.full(1) || api.countOf(c.def) >= api.maxOf(c.def) || chance(0.4)) return;
+		if (api.full(1) || api.countOf(c.def) >= api.maxOf(c.def) || chance(0.5)) return;
 		var m = api.spawn(c.def);
 		m.settled = true;
 		m.scene = c.scene;
@@ -373,7 +373,8 @@
 		code: 'bars',
 		name: 'Barn Swallow',
 		url: 'https://www.inaturalist.org/taxa/11901-Hirundo-rustica',
-		summer: 0.7,
+		summer: 0.9,
+		avoids: 'tres', // four of them in the air is a lot; they do line up together
 		chores: { spring: ['mud', 'drink'], summer: ['drink', 'drink', 'mud'] },
 		stillAt: 'limb3'
 	}, {
@@ -404,7 +405,8 @@
 			flight: { frames: BEAT, speed: 150 }, // only when something scares them
 			layer: 1,
 			holdStill: function (c) { return c.hidden || c.within; }, // safe in there
-			when: { seasons: ['spring', 'summer'], times: ['dawn', 'day', 'dusk'], weight: 0.9, bySeason: { summer: o.summer }, max: 2 },
+			when: { seasons: ['spring', 'summer'], times: ['dawn', 'day', 'dusk'], weight: 0.6, bySeason: { summer: o.summer }, max: 2 },
+			avoids: o.avoids,
 			init: function (c) {
 				var right = chance(0.5);
 				c.scene = Y.view.scene;
@@ -414,7 +416,7 @@
 				c.frame = 'up';
 				c.aloft = true;
 				c.laps = Math.floor(rand(3, 6));
-				c.visits = Math.floor(rand(2, 5));
+				c.visits = Math.floor(rand(1, 4));
 				c.tries = 0;
 				if (chance(0.5)) c.errand = pick(o.chores[Y.season()] || ['drink']);
 				if (c.errand === 'feather' && !boxFree(WIB.api)) c.errand = null;
@@ -471,15 +473,15 @@
 			}
 		});
 	}
-	chore('A drink on the wing', 'bars', 1, 'drink', ['spring', 'summer'], [150, 400]);
-	chore('Mud for a nest', 'bars', 1, 'mud', ['spring', 'summer'], [250, 600]);
-	chore('A feather for the nest box', 'tres', 1, 'feather', ['spring'], [250, 600]);
+	chore('A drink on the wing', 'bars', 1, 'drink', ['spring', 'summer'], [300, 700]);
+	chore('Mud for a nest', 'bars', 1, 'mud', ['spring', 'summer'], [400, 900]);
+	chore('A feather for the nest box', 'tres', 1, 'feather', ['spring'], [400, 900]);
 
 	WIB.addEvent({
 		name: 'Swallows line up',
 		critter: 'tres',
 		when: { seasons: ['spring', 'summer'], times: ['dawn', 'day', 'dusk'] },
-		every: [250, 600],
+		every: [400, 900],
 		start: function (api) {
 			var birds = ['bars', 'tres', chance(0.5) ? 'bars' : 'tres'].map(function (code, i) {
 				var c = send(code, 'row', api);

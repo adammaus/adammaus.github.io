@@ -12,7 +12,7 @@ yard_scripts: >-
   species/amro species/modo species/nuthatches species/brcr species/migrants species/dowo species/rbwo
   species/rhwo species/ybsa species/nofl species/howr species/swallows species/rthu species/amcr species/coha
   species/ghow species/small-owls species/cogd species/mona species/mouse species/egsq species/chip
-  species/cago species/bufr species/gbhe species/sacr species/awpe species/cows species/rpbb species/moths species/ecot species/amto
+  species/cago species/bufr species/gbhe species/awpe species/cows species/rpbb species/moths species/ecot species/amto
   species/bat species/firefly species/cater species/baor species/cedw species/witu
   events/hawk events/mob events/battle events/chase events/sleigh events/snowman
 ---

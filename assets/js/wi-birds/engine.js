@@ -33,7 +33,6 @@
  *     haunts: 0,           // optional: where it spends nearly all its time (woodpeckers
  *                          // and their oak), so no company for the other scene
  *     broad: 40,           // optional: how close to its spot (px) nobody else fits
- *     avoids: ['cago'],    // optional: kinds it doesn't drop in on, nor they on it
  *     behindOak: true,     // optional: only ever flies over, behind the oak
  *     residents() -> [...], // optional: always there while in season (the cows on
  *                          // the hill); its file moves and draws them itself
@@ -515,10 +514,9 @@
 		return w.bySeason && w.bySeason[s] != null ? weight * w.bySeason[s] : weight;
 	}
 
-	// some don't share: a def names the ones it avoids, and that goes both ways
-	function avoids(a, b) { return !!a.avoids && a.avoids.indexOf(b.code) >= 0; }
+	// some don't share: a def names the one it avoids, and that goes both ways
 	function avoided(def) {
-		return critters.some(function (c) { return avoids(c.def, def) || avoids(def, c.def); });
+		return critters.some(function (c) { return c.def.avoids === def.code || (def.avoids && def.avoids === c.def.code); });
 	}
 
 	// the kinds that could turn up by themselves in this season and time of day

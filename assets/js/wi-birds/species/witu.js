@@ -5,8 +5,9 @@
  * about for spilled corn and acorns, scratch in the leaves and walk out
  * again. In spring a tom fans his tail for a hen, who goes on eating. In
  * summer a hen brings her poults; in fall and winter a few of a sex go
- * around together. At dusk they fly up to the oak's big limb over the pond
- * and sleep there till morning.
+ * around together. When something spooks them (a hawk, or nothing much) they
+ * run for it. At dusk they fly up to the oak's big limb over the pond and
+ * sleep there till morning.
  */
 (function () {
 	'use strict';
@@ -20,6 +21,7 @@
 	var LAWN = [[84, 205], [W + 140, W + 248]]; // where they feed, by scene
 	var ELBOW = 48; // room between two of them
 	var STEPS = ['walk_a', 'walk_b'], STEP = 0.36, SPEED = 28; // 10 px a step: a planted foot stays put
+	var DASH = 0.12, DASHING = 116; // the same legs at a run: a stride takes them further, with a bounce
 	var BED = ['limb1', 'limb3']; // thick enough, with room above for a tom
 	var BEAT = ['up', 'mid', 'down', 'mid'];
 	var BODY = 22; // how far the body is above the feet
@@ -255,13 +257,43 @@
 		}));
 	}
 
+	// ------------------------------------------------------------- spooked
+
+	// Head up, "putt!", and off by the way they came, as fast as they can go.
+	function bolt(c, api) {
+		api.claim(c, null);
+		c.errand = null;
+		if (c.y !== GROUND) c.push(flight(rand(LAWN[c.scene][0], LAWN[c.scene][1]), GROUND)); // it was on its way down
+		c.push(api.set('says', 'putt'), api.pose('alert', rand(0.35, 0.8)), api.set('says', null), dash(outside(c.scene)), api.call(api.gone));
+	}
+
+	function dash(x) {
+		var sx, dur;
+		return {
+			start: function (c) {
+				if (c.brood) x += (x > c.x ? 1 : -1) * 90; // all of them out of sight
+				sx = c.x;
+				c.dashing = true;
+				c.face = x > sx ? 1 : -1;
+				dur = Math.abs(x - sx) / DASHING;
+			},
+			run: function (c, t) {
+				var p = dur ? Math.min(1, t / dur) : 1, step = t / DASH;
+				c.x = c.goal = sx + (x - sx) * p;
+				c.frame = STEPS[Math.floor(step) % 2];
+				c.hopY = -Math.round(Math.sin(step % 1 * Math.PI) * 2);
+				return p >= 1;
+			}
+		};
+	}
+
 	// ----------------------------------------------------------- the poults
 
 	WIB.addAmbience({
 		update: function (dt, api) {
 			api.critters().forEach(function (c) {
 				if (c.def !== def || !c.brood) return;
-				api.followOn(c, c.brood, [30, 17], SPEED + 4, dt);
+				api.followOn(c, c.brood, [30, 17], c.dashing ? DASHING : SPEED + 4, dt);
 				c.brood.forEach(function (g) {
 					if ((g.pecks -= dt) < -0.35) g.pecks = rand(0.3, 2.5);
 				});
@@ -293,7 +325,8 @@
 		},
 		thumb: 'strut_a',
 		kit: 'walker',
-		fearless: true, // not much in this yard bothers a turkey
+		holdStill: function (c) { return c.abed; }, // up on the limb nothing can touch it
+		flee: bolt,
 		broad: 40,
 		layer: -1, // the small ones go in front
 		when: { weight: 0.5, byTime: { night: 0.2 }, max: 3 },
@@ -310,7 +343,7 @@
 		decide: decide,
 		leave: leave,
 		drawExtra: function (ctx, c, box, api) {
-			if (c.says) Y.spell(ctx, c.says, c.face > 0 ? c.x + 26 : c.x - 49, c.y - 56, '#5a3420');
+			if (c.says) Y.spell(ctx, c.says, c.face > 0 ? c.x + 26 : c.x - 25 - c.says.length * 4, c.y - 56, '#5a3420');
 			(c.brood || []).forEach(function (g) {
 				var frame = g.moving ? (Math.floor(g.t / 0.14) % 2 ? 'poult_walk_b' : 'poult_walk_a') : g.pecks < 0 ? 'poult_peck' : 'poult_walk_a';
 				api.drawFrame(ctx, def, frame, g.x, GROUND, g.face);
@@ -379,6 +412,29 @@
 		update: function (s, dt) {
 			s.t += dt;
 			return s.over || s.hen.gone || s.t > 25;
+		}
+	});
+
+	// Everything's fine, and then it isn't. They don't need much of a reason.
+	WIB.addEvent({
+		name: 'Something spooks the turkeys',
+		critter: 'witu',
+		when: { times: ['dawn', 'day'] },
+		every: [400, 900],
+		start: function (api) {
+			var c = api.cast(api.species('witu'), function (o) { return !o.abed; });
+			if (!c) return { over: true };
+			c.visits = Math.max(c.visits, 3);
+			return { bird: c, t: 0, calm: rand(2, 4) };
+		},
+		update: function (s, dt, api) {
+			s.t += dt;
+			if (s.over || s.bird.gone || s.bird.leaving || s.t > 30) return true;
+			// let them get to where they're going, and settle down to eat
+			if (!s.bird.landed || Math.abs(s.bird.x - s.bird.goal) > 4) return false;
+			if ((s.calm -= dt) > 0) return false;
+			api.critters().forEach(function (c) { if (c.def === def && c.scene === s.bird.scene) api.scare(c); });
+			return true;
 		}
 	});
 

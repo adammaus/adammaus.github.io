@@ -78,9 +78,10 @@
 		add('Moss', '311249-Bryophyta', 'At the foot of the oak', ofOak(252, 108, 20, 20));
 		if (Y.lateSummer()) add('Dog-day Cicada husk', '751082-Neotibicen', 'On the oak in late summer', ofOak(265, 52, 16, 16));
 
-		add('Oriole nest', '9346-Icterus-galbula', {
+		if (!winter) add('Oriole nest', '9346-Icterus-galbula', {
 			spring: 'Over the pond, one strand of grass at a time', summer: 'Over the pond, with chicks in it'
-		}[s] || 'Over the pond, empty until spring', picture(20, 28, 0, 0, function (R, ctx) {
+		}[s] || 'Over the pond, empty now', picture(20, 28, 0, 0, function (R, ctx) {
+			R(0, 2, 19, 3, '#685446');
 			if (Y.art.nest && Y.art.nest.naturalWidth) ctx.drawImage(Y.art.nest, Y.nest.look * 20, 0, 20, 28, 0, 0, 20, 28);
 		}));
 		add('Crabapple', '54500-Malus', s === 'spring' ? 'Over the bird bath, in blossom' : 'Over the bird bath, the waxwings\u2019 favorite', picture(36, 22, 21, 33, function (R, ctx) {

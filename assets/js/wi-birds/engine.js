@@ -733,9 +733,17 @@
 		if (layer) ctx.drawImage(layer, cam, 0, W, H, cam, -OY, W, H);
 	}
 
+	// An event's own drawing. Kept to itself: a see-through sparkle left behind
+	// would make the oak see-through too, and Santa fly in front of it.
+	function drawEvent(a) {
+		ctx.save();
+		a.def.draw(ctx, a.state, api);
+		ctx.restore();
+	}
+
 	// a prop that changes while you watch: the cell with the look it has now
 	function drawProp(p, look) {
-		if (Y.layers.props) ctx.drawImage(Y.layers.props, look * p.w, p.y, p.w, p.h, p.x, p.y - OY, p.w, p.h);
+		if (Y.layers.props) ctx.drawImage(Y.layers.props, (p.from || 0) + look * p.w, p.y, p.w, p.h, p.x, p.y - OY, p.w, p.h);
 	}
 
 	// walking on the lawn where the garden bed's plants stand in front
@@ -755,14 +763,14 @@
 		// far-off things (crows on their way somewhere) pass behind the oak
 		var far = activeEvents.filter(function (a) { return a.def.draw && a.def.behindOak; });
 		if (far.length) {
-			far.forEach(function (a) { a.def.draw(ctx, a.state, api); });
+			far.forEach(drawEvent);
 			drawLayer(Y.layers.oak, cam);
 		}
 		if (Y.SNOWMAN.nose) drawLayer(Y.layers.nose, cam);
 		drawProp(Y.nest, Y.nest.look);
 		drawProp(Y.orange, Y.orange.look);
 		ambience.forEach(function (a) { if (a.under) a.under(ctx); });
-		activeEvents.forEach(function (a) { if (a.def.draw && !a.def.behindOak) a.def.draw(ctx, a.state, api); });
+		activeEvents.forEach(function (a) { if (a.def.draw && !a.def.behindOak) drawEvent(a); });
 		for (var i = 0; i < particles.length; i++) {
 			var p = particles[i];
 			ctx.globalAlpha = p.steam ? Math.max(0, Math.min(1, p.life / 1.5)) * 0.8 :

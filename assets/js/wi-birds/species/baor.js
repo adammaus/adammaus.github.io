@@ -1,13 +1,12 @@
 /*
  * WI Birds species: Baltimore Oriole (BAOR), male and female.
  *
- * Back from Central America in May. While orioles are about there's a post
- * by the feeder with half an orange and a cup of grape jelly: they reach for
+ * Back from Central America in May. While orioles are about there's a feeder
+ * by the pond with half an orange and a cup of grape jelly: they reach for
  * the jelly and gape inside the fruit. He sings from the oak and bows to
- * her. She weaves the hanging nest at the end of the long twig over the pond
- * all by herself, a strand of dry grass at a time. In summer there are
- * chicks in it, and both parents bring caterpillars. The empty nest hangs on
- * through fall and winter.
+ * her. She weaves the hanging nest on the leafy bough over the pond all by
+ * herself, a strand of dry grass at a time. In summer there are chicks in it,
+ * and both parents bring caterpillars. The empty nest hangs on through fall.
  */
 (function () {
 	'use strict';
@@ -67,7 +66,7 @@
 	var HIS_ACTS = [[4, sing], [2, look], [1.5, hang], [1.5, snack]];
 	var HER_ACTS = [[1, sing], [2, look], [2, hang], [2, snack]];
 
-	// -------------------------------------------------------- on the post
+	// --------------------------------------------------- on the orange feeder
 
 	function atTreat(c, api) {
 		c.push(api.pose('perch', rand(0.3, 0.7)));
@@ -188,7 +187,7 @@
 			if (!spring() && chance(0.4) && dinner(c, api)) return;
 		}
 		var treats = kind === 'treat' ? [] : api.freeSpots('treat');
-		if (treats.length && chance(Y.view.scene ? 0.2 : 0.6)) { c.push(api.fly(pick(treats))); return; }
+		if (treats.length && chance(Y.view.scene ? 0.6 : 0.2)) { c.push(api.fly(pick(treats))); return; }
 		var limbs = api.freeSpots(Y.onTree);
 		if (limbs.length) c.push(api.fly(pick(limbs)));
 		else api.leave(c);
@@ -204,7 +203,7 @@
 				// in spring she has just begun; the rest of the year it's there
 				NEST.look = spring() ? pick([0, 1]) : DONE;
 				Y.orange.look = meals = 0;
-				// the post is put away for the year
+				// the feeder is put away for the year
 				if (!Y.orioleSeason()) api.critters().forEach(function (c) { if (c.spot && SPOTS[c.spot].kind === 'treat') api.scare(c); });
 			}
 			if (Y.orange.look) {

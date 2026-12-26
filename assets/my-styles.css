@@ -386,22 +386,42 @@
 	.guest { animation: none; }
 }
 
-/* a phone on its side: names only, so the cards leave the birds in sight */
-@media (max-height: 500px) {
-	.guest { padding: 1px 8px 1px 4px; font-size: 13px; }
+/* a phone, either way up: just a name, and the critter as big as in the yard */
+@media (max-height: 500px), (max-width: 500px) {
+	.birdfeeder-full .birdfeeder-guests { gap: 4px; }
+	.guest { gap: 4px; padding: 1px 7px 1px 3px; border-radius: 7px; font-size: 12px; }
 	.guest small { display: none; }
+	.guest-pic { min-width: 40px; height: 36px; zoom: 0.6; }
+}
+
+/* a phone on its side: the cards go down the left edge, mostly beside the yard */
+@media (max-height: 500px) {
+	.birdfeeder-full .birdfeeder-guests { top: 6px; left: 6px; flex-flow: column wrap; align-items: flex-start; max-height: 78%; }
 	.birdfeeder-full .birdfeeder-bar { --button: 34px; column-gap: 8px; padding: 4px 4px 0; }
 	.birdfeeder-full .birdfeeder-break { display: none; }
 }
 
-/* held upright there is room to spare below the yard */
+/* Held upright there is room to spare below the yard. The cards share what is
+   left over with the space above it, half and half, however many there are:
+   the yard stays put as they come and go. */
 @media (max-aspect-ratio: 1/1) {
+	.wi-birds.birdfeeder-full::before {
+		flex: 1 1 0;
+		content: "";
+	}
+	.birdfeeder-full .birdfeeder-stage {
+		flex-shrink: 0;
+		margin: 0 auto;
+	}
 	.birdfeeder-full .birdfeeder-guests {
 		position: static;
+		flex: 1 1 0;
+		align-content: flex-start;
 		justify-content: center;
 		max-width: 100%;
-		margin-bottom: auto;
-		padding: 12px;
+		min-height: 0;
+		overflow: hidden;
+		padding: 8px;
 	}
 }
 

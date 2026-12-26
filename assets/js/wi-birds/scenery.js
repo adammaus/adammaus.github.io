@@ -240,7 +240,8 @@
 	var LETTERS = {
 		h: ['1..', '1..', '111', '1.1', '1.1'], o: ['...', '...', '111', '1.1', '111'],
 		g: ['...', '...', '111', '1.1', '111', '..1', '11.'], b: ['1..', '1..', '111', '1.1', '111'],
-		l: ['1', '1', '1', '1', '1'], e: ['...', '...', '111', '11.', '.11']
+		l: ['1', '1', '1', '1', '1'], e: ['...', '...', '111', '11.', '.11'],
+		p: ['...', '...', '111', '1.1', '111', '1..', '1..'], u: ['...', '...', '1.1', '1.1', '111'], t: ['1.', '11', '1.', '1.', '11']
 	};
 	function spell(ctx, word, x, y, color) {
 		ctx.fillStyle = color;
@@ -765,11 +766,23 @@
 	}
 
 	// The props that change while you watch, their looks side by side, each in
-	// rows of its own.
+	// rows (or, for the orange, columns) of its own.
 	function drawProps(c) {
 		drawStem(c);
-		if (drawn(art.nest)) c.drawImage(art.nest, 0, Y.nest.y);
-		if (drawn(art.treats) && Y.orioleSeason()) c.drawImage(art.treats, 0, 0, 30, 15, 0, Y.orange.y, 30, 15);
+		if (drawn(art.nest) && !isWinter()) drawNests(c);
+		var o = Y.orange;
+		if (drawn(art.treats) && Y.orioleSeason()) c.drawImage(art.treats, 0, 0, 2 * o.w, o.h, o.from, o.y, 2 * o.w, o.h);
+	}
+
+	// The oriole's nest, look by look, with the bough's leaves hanging over it.
+	function drawNests(c) {
+		var R = painter(c), n = Y.nest, colors = (Y.FOLIAGE[foliage()] || {}).colors, looks = art.nest.width / n.w;
+		c.drawImage(art.nest, 0, n.y);
+		var leaves = { buds: 4, spring: 14, summer: 34, earlyFall: 30, fall: 24, lateFall: 6 }[foliage()] || 0;
+		for (var look = 0; look < looks; look++) {
+			var rnd = seeded(31); // the same leaves in every look
+			for (var i = 0; i < leaves; i++) dot(R, look * n.w + rnd() * (n.w - 1), n.y + rnd() * rnd() * 13, colors[Math.floor(rnd() * colors.length)]);
+		}
 	}
 
 	// the bending coneflower: upright, then the three steps down to the grass
@@ -872,22 +885,34 @@
 		tips.forEach(function (tp) {
 			for (var j = 0; j < 3; j++) lineF(R, tp[0], tp[1], tp[0] - 5 + Math.floor(rnd() * 15), tp[1] - 3 - Math.floor(rnd() * 7), bark[Math.floor(rnd() * bark.length)]);
 		});
-		// a long twig drooping from the upper limb: the oriole's nest hangs at its end
-		var nx = Y.nest.x, ny = Y.nest.y, twig = [[468, 32], [nx - 19, ny - 30], [nx - 10, ny - 21], [nx - 4, ny - 11], [nx + 1, ny + 1]];
-		twig.forEach(function (to, i) {
-			var from = twig[i - 1];
-			if (!from) return;
-			lineF(R, from[0], from[1], to[0], to[1], '#5f4d3e');
-			if (i < 4) lineF(R, from[0] - 1, from[1] + 1, to[0] - 1, to[1] + 1, OUT);
-			if (winter && i < 3) lineF(R, from[0] + 1, from[1] - 1, to[0] + 1, to[1] - 1, SNOW);
+		// a leafy bough droops from the upper limb: the oriole's nest hangs near its end
+		var nx = Y.nest.x, ny = Y.nest.y;
+		var bough = [[466, 31], [nx - 17, ny - 29], [nx - 8, ny - 15], [nx + 1, ny - 3], [nx + 9, ny + 2], [nx + 17, ny + 3], [nx + 24, ny + 9]];
+		var sprays = [
+			[bough[1], [nx - 6, ny - 29], [nx + 2, ny - 24]], [bough[2], [nx - 14, ny - 6], [nx - 15, ny + 1]],
+			[bough[3], [nx + 9, ny - 8], [nx + 17, ny - 7]], [bough[2], [nx + 2, ny - 18], [nx + 9, ny - 17]]
+		];
+		sprays.concat([bough]).forEach(function (twig) {
+			twig.forEach(function (to, i) {
+				var from = twig[i - 1];
+				if (!from) return;
+				var thick = twig === bough && i < 4;
+				if (thick) lineF(R, from[0] - 1, from[1] + 1, to[0] - 1, to[1] + 1, OUT);
+				lineF(R, from[0], from[1], to[0], to[1], '#5f4d3e');
+				if (thick && i < 3) lineF(R, from[0] + 1, from[1], to[0] + 1, to[1], '#7b6853');
+				if (winter) lineF(R, from[0] + 1, from[1] - 1, to[0] + 1, to[1] - 1, SNOW);
+			});
 		});
 		// leaves, as many as the season's oak carries
 		var look = Y.FOLIAGE[foliage()];
 		var n = { buds: 40, spring: 120, summer: 260, earlyFall: 240, fall: 190, lateFall: 70 }[foliage()];
 		if (!n) return;
 		var sprig = seeded(12);
-		twig.slice(1).forEach(function (p) {
-			for (var j = 0; j < n / 8; j++) dot(R, p[0] - 7 + sprig() * 14, p[1] - 7 + sprig() * 10, look.colors[Math.floor(sprig() * look.colors.length)]);
+		bough.slice(1).concat(sprays.map(function (twig) { return twig[2]; })).forEach(function (p) {
+			for (var j = 0; j < n / 3; j++) {
+				var ang = sprig() * 6.28, rad = sprig() * 9;
+				dot(R, p[0] + Math.cos(ang) * rad * 1.3, p[1] + Math.sin(ang) * rad * 0.8 - 2, look.colors[Math.floor(sprig() * look.colors.length)]);
+			}
 		});
 		tips.concat([[370, 6], [390, 8], [420, 10], [380, 2], [460, 12], [400, 92], [430, 90], [455, 98]]).forEach(function (tp) {
 			for (var j = 0; j < n; j++) {
@@ -956,7 +981,7 @@
 		drawTufts(R, winter);
 		if (Y.specialDay() === 'pumpkin') drawPumpkin(R);
 		if (winter) drawSnowman(R);
-		if (Y.orioleSeason()) drawOriolePost(R, c);
+		if (Y.orioleSeason()) drawOrangeFeeder(R, c);
 	}
 
 	// A crabapple reaches in over the left edge: in blossom, with green fruit,
@@ -993,21 +1018,26 @@
 		if (drawn(art.crabapple)) c.drawImage(art.crabapple, look * 44, 0, 44, 20, x, y, 44, 20);
 	}
 
-	// The oriole's post: a cedar perch on an iron pole, with a cup of grape
-	// jelly at one end and a peg for the orange at the other (the orange is a
-	// prop, see drawProps). Canvas coordinates.
-	function drawOriolePost(R, c) {
-		var x = Y.POST_X, y = OY + Y.SPOTS.treatL.y, iron = '#282a30';
-		R(x - 1, y + 3, x, OY + GROUND - 1, iron);
-		R(x - 1, y + 3, x - 1, OY + GROUND - 1, '#4e525c');
-		polygon(R, [[x - 4, OY + GROUND], [x - 2, OY + GROUND - 4], [x + 1, OY + GROUND - 4], [x + 3, OY + GROUND]], iron);
-		R(x - 5, y + 3, x + 4, y + 3, iron); // the bracket
-		R(x - 3, y + 4, x + 2, y + 4, iron);
-		R(x - 24, y, x + 26, y + 2, '#b0764a');
-		R(x - 24, y, x + 26, y, '#cc9664');
-		R(x - 24, y + 2, x + 26, y + 2, '#925e3a');
-		R(x + 27, y - 5, x + 35, y - 4, '#8c9098'); // the peg, behind the orange
-		if (drawn(art.treats)) c.drawImage(art.treats, 30, 0, 15, 15, x - 37, y - 6, 15, 15);
+	// The orange feeder by the pond: a cedar post in the grass with a crossbar
+	// to stand on, a cup of grape jelly at one end of it and half an orange at
+	// the other (the orange is a prop, see drawProps). Canvas coordinates.
+	function drawOrangeFeeder(R, c) {
+		var x = Y.ORANGE_X, y = OY + Y.SPOTS.treatL.y, foot = OY + GROUND + 5;
+		var light = '#cc9664', wood = '#b0764a', dark = '#925e3a';
+		R(x - 3, foot, x + 5, foot, '#4a8038'); // its shadow on the lawn
+		R(x - 1, y + 3, x + 1, foot, wood);
+		R(x - 1, y + 3, x - 1, foot, light);
+		R(x + 1, y + 3, x + 1, foot, dark);
+		[-1, 1].forEach(function (side) { // the braces under the crossbar
+			line(R, x + side * 2, y + 9, x + side * 8, y + 3, dark);
+			line(R, x + side * 2, y + 8, x + side * 7, y + 3, wood);
+		});
+		R(x - 29, y, x + 33, y + 2, wood);
+		R(x - 29, y, x + 33, y, light);
+		R(x - 29, y + 2, x + 33, y + 2, dark);
+		var blades = season() === 'spring' ? ['#4f8f3c', '#78b85a'] : ['#478a34', '#6aa84f'];
+		[-4, -2, 0, 2, 4].forEach(function (dx, i) { R(x + dx, foot - 1 - i % 2, x + dx, foot, blades[i % 2]); });
+		if (drawn(art.treats)) c.drawImage(art.treats, 2 * Y.orange.w, 0, 11, 11, x - 29, y - 11, 11, 11);
 	}
 
 	// Tufts of longer grass on the lawn: [x, y of the foot, size 1 to 3, has seed

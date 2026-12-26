@@ -60,13 +60,13 @@
 	function branchThick(x) { return 3 + Math.round((x - 152) / 105 * 4); }
 	var BATH_X = 44, BATH_RIM = 100;
 	var SNOWMAN = { x: 276, top: 82, nose: true }; // winter only; top: of its hat; nose: whether it still has one
-	var POST_X = 284; // the oriole's post, spring and summer: a cup of jelly and half an orange
 	var CRAB = { x: 12, y: 36 }; // the crabapple twig that reaches in over the left edge: where its fruit starts
 	var BOX_X = W + 318; // the birdhouse pole, behind the garden bed
 	// The garden scene from left to right (scene x): the pond, open grass with
 	// a pile of food on it, and the raised bed running off the right edge.
 	var POND = { x0: 34, x1: 174, y0: 172, y1: 187 }; // the water, canvas y
 	var PILE_X = 220;
+	var ORANGE_X = W + 191; // the orange feeder, spring and summer: a cup of jelly and half an orange
 	var BED_X = 262;
 	// ground where seed-eaters feed, by scene: around the feeder, around the pile
 	var FEED = [[OX + 40, OX + 175], [W + 188, W + 254]];
@@ -115,9 +115,9 @@
 		boxHole: { x: BOX_X + 1, y: 72, kind: 'boxHole', faceRight: true }
 	};
 	['branch0', 'branch1', 'branch2'].forEach(function (k) { SPOTS[k].under = SPOTS[k].y + branchThick(SPOTS[k].x - OX); });
-	// on the oriole's post, by the jelly and by the orange
-	SPOTS.treatL = { x: POST_X - 13, y: 86, kind: 'treat', faceLeft: true };
-	SPOTS.treatR = { x: POST_X + 13, y: 86, kind: 'treat', faceRight: true };
+	// on the orange feeder, by the jelly and by the orange
+	SPOTS.treatL = { x: ORANGE_X - 10, y: 99, kind: 'treat', faceLeft: true };
+	SPOTS.treatR = { x: ORANGE_X + 10, y: 99, kind: 'treat', faceRight: true };
 	// on the crabapple's lower twig, next to the fruit
 	SPOTS.crab = { x: CRAB.x + 8, y: CRAB.y + 12, kind: 'crab', faceRight: true };
 	// The pond's rim, where birds drink (not bathe): both ends and the back edge.
@@ -175,9 +175,10 @@
 	};
 	// Two more props that change while you watch, drawn the same way: a cell of
 	// the picture for each look. The oriole's nest: a few strands, half done,
-	// done, chicks at the top (species/baor.js). The orange: fresh, picked over.
+	// done, chicks at the top (species/baor.js); it's down in winter. The orange:
+	// fresh, picked over. from: where its cells start, clear of the stem's.
 	var nest = { look: 2, x: W + 136, y: OY + 33, w: 20, h: 28 };
-	var orange = { look: 0, x: SPOTS.treatR.x + 15, y: OY + SPOTS.treatR.y - 13, w: 15, h: 15 };
+	var orange = { look: 0, from: 200, x: SPOTS.treatR.x + 14, y: OY + SPOTS.treatR.y - 11, w: 11, h: 11 };
 	var SEED_SEASONS = ['fall', 'winter']; // when the heads hold seed and the galls are worth opening
 	GARDEN.forEach(function (pl, i) {
 		var top = 172 - pl.h - OY; // the head, in yard coordinates
@@ -365,7 +366,7 @@
 		// where things are
 		TRAY_Y: TRAY_Y, FEEDER_X: FEEDER_X, BRANCH_Y: BRANCH_Y, BRANCH_BENDS: BRANCH_BENDS, branchTop: branchTop, branchThick: branchThick,
 		TRUNK_X: OX + 266,
-		BATH_X: BATH_X, BATH_RIM: BATH_RIM, SNOWMAN: SNOWMAN, POST_X: POST_X, CRAB: CRAB, BOX_X: BOX_X, POND: POND, PILE_X: PILE_X, BRUSH_X: BRUSH_X, BRUSH_DOOR: BRUSH_DOOR, BED_X: BED_X,
+		BATH_X: BATH_X, BATH_RIM: BATH_RIM, SNOWMAN: SNOWMAN, ORANGE_X: ORANGE_X, CRAB: CRAB, BOX_X: BOX_X, POND: POND, PILE_X: PILE_X, BRUSH_X: BRUSH_X, BRUSH_DOOR: BRUSH_DOOR, BED_X: BED_X,
 		CHIMNEY: [129, 129 - OY], // where the house's smoke comes out (yard coordinates)
 		// the garden bed's plants
 		GARDEN: GARDEN, NATIVES: NATIVES, CARDINAL_X: CARDINAL_X, BLOOMS: BLOOMS,

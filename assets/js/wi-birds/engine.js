@@ -733,9 +733,17 @@
 		if (layer) ctx.drawImage(layer, cam, 0, W, H, cam, -OY, W, H);
 	}
 
+	// An event's own drawing. Kept to itself: a see-through sparkle left behind
+	// would make the oak see-through too, and Santa fly in front of it.
+	function drawEvent(a) {
+		ctx.save();
+		a.def.draw(ctx, a.state, api);
+		ctx.restore();
+	}
+
 	// a prop that changes while you watch: the cell with the look it has now
 	function drawProp(p, look) {
-		if (Y.layers.props) ctx.drawImage(Y.layers.props, look * p.w, p.y, p.w, p.h, p.x, p.y - OY, p.w, p.h);
+		if (Y.layers.props) ctx.drawImage(Y.layers.props, (p.from || 0) + look * p.w, p.y, p.w, p.h, p.x, p.y - OY, p.w, p.h);
 	}
 
 	// walking on the lawn where the garden bed's plants stand in front
@@ -755,14 +763,14 @@
 		// far-off things (crows on their way somewhere) pass behind the oak
 		var far = activeEvents.filter(function (a) { return a.def.draw && a.def.behindOak; });
 		if (far.length) {
-			far.forEach(function (a) { a.def.draw(ctx, a.state, api); });
+			far.forEach(drawEvent);
 			drawLayer(Y.layers.oak, cam);
 		}
 		if (Y.SNOWMAN.nose) drawLayer(Y.layers.nose, cam);
 		drawProp(Y.nest, Y.nest.look);
 		drawProp(Y.orange, Y.orange.look);
 		ambience.forEach(function (a) { if (a.under) a.under(ctx); });
-		activeEvents.forEach(function (a) { if (a.def.draw && !a.def.behindOak) a.def.draw(ctx, a.state, api); });
+		activeEvents.forEach(function (a) { if (a.def.draw && !a.def.behindOak) drawEvent(a); });
 		for (var i = 0; i < particles.length; i++) {
 			var p = particles[i];
 			ctx.globalAlpha = p.steam ? Math.max(0, Math.min(1, p.life / 1.5)) * 0.8 :
@@ -1140,24 +1148,34 @@
 		return best;
 	}
 
-	// The name tag of the critter under the pointer, or tapped.
-	var hovered = null;
+	// the name of the plant or other part of the yard there (things.js)
+	function thingUnder(clientX, clientY) {
+		var p = toYard(clientX, clientY);
+		return WIB.thingAt ? WIB.thingAt(Math.floor(p.x), Math.floor(p.y)) : null;
+	}
+
+	// The name tag of what's under the pointer, or tapped: a critter, or a
+	// thing in the yard.
+	var hovered = null, thing = null;
 	var pointedAt = null; // where the pointer was, on the page
-	function showTip(c, e, left, top) {
-		hovered = c;
+	function showTip(critter, name, e, left, top) {
+		hovered = critter;
+		thing = critter ? null : name;
 		pointedAt = { x: e.clientX, y: e.clientY };
-		tip.textContent = c.def.name + (c.def.note ? ' \u00b7 ' + c.def.note : '');
-		tip.style.left = left + 'px';
-		tip.style.top = top + 'px';
+		tip.textContent = critter ? critter.def.name + (critter.def.note ? ' \u00b7 ' + critter.def.note : '') : name;
 		tip.hidden = false;
+		tip.style.left = Math.max(4, Math.min(window.innerWidth - tip.offsetWidth - 4, left)) + 'px';
+		tip.style.top = top + 'px';
 	}
 	function hideTip() {
-		hovered = null;
+		hovered = thing = null;
 		tip.hidden = true;
 		canvas.style.cursor = '';
 	}
-	// The tag goes when its critter does, even if the pointer rests.
+	// The tag goes when its critter does, or when the yard changes or slides to
+	// the other scene, even if the pointer rests.
 	function checkTip() {
+		if (thing && thingUnder(pointedAt.x, pointedAt.y) !== thing) hideTip();
 		if (!hovered) return;
 		var far = distance(hovered, toYard(pointedAt.x, pointedAt.y)) > Math.max(hovered.def.w, hovered.def.h);
 		if (hovered.gone || hovered.hidden || far) hideTip();
@@ -1187,11 +1205,10 @@
 
 	canvas.addEventListener('mousemove', function (e) {
 		if (lastPointer === 'touch' || lastPointer === 'pen') return; // taps are handled on click
-		var c = critterAt(e.clientX, e.clientY);
-		if (c) {
-			showTip(c, e, e.clientX + 14, e.clientY - 28);
-			canvas.style.cursor = 'pointer';
-		} else if (hovered) hideTip();
+		var c = critterAt(e.clientX, e.clientY), name = c ? null : thingUnder(e.clientX, e.clientY);
+		if (!c && !name) { hideTip(); return; }
+		showTip(c, name, e, e.clientX + 14, e.clientY - 28);
+		canvas.style.cursor = c ? 'pointer' : '';
 	});
 
 	canvas.addEventListener('mouseleave', function () {
@@ -1222,8 +1239,9 @@
 			visit(c.def);
 			return;
 		}
-		if (!c) { hideTip(); return; }
-		showTip(c, e, Math.max(4, Math.min(window.innerWidth - 180, e.clientX - 60)), e.clientY - 40);
+		var name = c ? null : thingUnder(e.clientX, e.clientY);
+		if (!c && !name) { hideTip(); return; }
+		showTip(c, name, e, e.clientX - 60, e.clientY - 40);
 		tipTimer = setTimeout(hideTip, 3000);
 	});
 
@@ -1262,8 +1280,8 @@
 		if (!hint) return;
 		var anyone = Object.keys(species).some(function (k) { return inSeason(species[k]); });
 		if (!anyone) hint.textContent = 'Everyone is asleep for the night. Try Day to see them.';
-		else if (noHover.matches) hint.textContent = 'Tap a critter for its name, tap again for its card.';
-		else hint.textContent = 'Hover a critter for its name, click it for its card.';
+		else if (noHover.matches) hint.textContent = 'Tap a critter or a plant for its name. Tap a critter again for its card.';
+		else hint.textContent = 'Hover a critter or a plant for its name. Click a critter for its card.';
 	}
 
 	// ------------------------------------------------- season and time buttons

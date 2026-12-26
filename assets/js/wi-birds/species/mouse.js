@@ -2,10 +2,11 @@
  * WI Birds critter: a deer mouse (Peromyscus).
  *
  * Out all year, but only at night. Peeks from behind the oak or scurries in
- * from the edge (or out of the garden's brush pile), in short dashes with long nervous pauses, and nibbles the
- * seed the birds spilled. Now and then it runs up the feeder pole, meets the
- * baffle, and slides back down. If the owl swoops nearby, it bolts, unless
- * it's the one the owl is after (see ghow.js): then it freezes.
+ * from the edge (or out of the garden's brush pile), in short dashes with
+ * long nervous pauses, and nibbles the seed the birds spilled. Now and then
+ * it runs up the feeder pole, meets the baffle, and slides back down, or it
+ * climbs the bird bath for a drink. If the owl swoops nearby, it bolts,
+ * unless it's the one the owl is after (see ghow.js): then it freezes.
  * Not a bird, so no banding code.
  */
 (function () {
@@ -23,6 +24,9 @@
 	var POLE = { left: Y.FEEDER_X - 2, right: Y.FEEDER_X + 2 }; // where the paws grip
 	var FOOT = Y.GROUND - 8, BAFFLE = 112; // y at the bottom of the pole, and with its nose on the baffle
 	var OAK_X = Y.OX + 242; // tucked behind the trunk's left edge
+	// the bird bath: where the paws grip its pedestal, the foot of that, up
+	// under the bowl, and the seat on the rim
+	var BATH = { x: Y.BATH_X + 5, foot: Y.GROUND - 12, bowl: 114, seat: 'bathRim2' };
 
 	function owlNear(c, api) {
 		return api.critters().some(function (o) {
@@ -83,6 +87,42 @@
 		c.push(api.pose('sit', 0.7), api.pose('blink', 0.12), api.pose('sit', 0.6));
 	}
 
+	// Up the bird bath's pedestal, over the edge of the bowl, a few sips, and
+	// down again in one jump.
+	function goDrink(c, api) {
+		var rim = Y.SPOTS[BATH.seat];
+		api.claim(c, BATH.seat);
+		scurry(c, api, c.x, BATH.x + 12);
+		c.push(api.faceTo(-1), api.pose('sniff', rand(0.5, 0.9)), leap(BATH.x, BATH.foot, 'climb_a', 6),
+			api.climb(BATH.bowl - BATH.foot, ['climb_a', 'climb_b'], 2), api.pose('climb_a', 0.4),
+			leap(rim.x - 3, rim.y, 'climb_b', 5), api.pose('freeze', rand(0.4, 0.8)), api.pose('sniff', rand(0.4, 0.8)));
+		for (var i = 0, n = Math.floor(rand(3, 6)); i < n; i++) {
+			c.push(api.set('hopY', 2), api.pose('freeze', rand(0.7, 1.3)), api.set('hopY', 0), api.pose('sit', rand(0.4, 0.9)));
+			if (chance(0.4)) c.push(api.pose('blink', 0.12), api.pose('sit', rand(0.2, 0.5)));
+		}
+		c.push(api.faceTo(1), api.pose('freeze', 0.3), leap(rim.x + 22, Y.GROUND, 'run_a', 5), api.call(function (b) { api.claim(b, null); }), api.pose('freeze', rand(0.5, 1)));
+	}
+
+	// a jump to x, y, going up a little first
+	function leap(x, y, frame, up) {
+		var sx, sy, dur;
+		return {
+			start: function (c) {
+				sx = c.x;
+				sy = c.y;
+				dur = Math.max(0.22, Math.abs(y - sy) / 95);
+			},
+			run: function (c, t) {
+				var p = Math.min(1, t / dur);
+				c.x = sx + (x - sx) * p;
+				c.y = sy + (y - sy) * p * (y > sy ? p : 1) - Math.sin(Math.PI * p) * up;
+				c.frame = frame;
+				return p >= 1;
+			}
+		};
+	}
+	function canGoDrink(c, api) { return !c.garden && !api.isTaken(BATH.seat) && !api.isTaken('bathIn'); }
+
 	// Look out from behind the oak, think better of it, look again.
 	function peek(c, api) {
 		c.x = OAK_X;
@@ -96,17 +136,18 @@
 		c.prey = false;
 		if (!c.landed) {
 			c.landed = true;
-			c.garden = !c.wantPole && Y.view.scene === 1;
-			if (!c.garden && (c.wantPole || chance(0.5))) { peek(c, api); return; }
+			c.garden = !c.wants && Y.view.scene === 1;
+			if (!c.garden && (c.wants || chance(0.5))) { peek(c, api); return; }
 		}
-		if (c.wantPole) {
-			c.wantPole = false;
-			goPole(c, api);
-			return;
+		if (c.wants) {
+			var go = c.wants;
+			c.wants = null;
+			if (go === goPole || canGoDrink(c, api)) { go(c, api); return; }
 		}
 		c.visits--;
 		if (c.visits < 0) { api.leave(c); return; }
 		if (!c.garden && chance(0.3)) { goPole(c, api); return; }
+		if (canGoDrink(c, api) && chance(0.15)) { goDrink(c, api); return; }
 		var range = !c.garden ? SEED_X : c.bold ? PILE_X : GARDEN_X;
 		var to = rand(range[0], range[1]);
 		scurry(c, api, c.x, to);
@@ -142,7 +183,9 @@
 			if (Y.view.scene === 1 && chance(0.5)) WIB.api.fromBrush(c);
 			c.visits = Math.floor(rand(3, 7));
 		},
-		onFlush: function (c, api) { // off the pole first, in a hurry
+		onFlush: function (c, api) { // off the pole or the bath first, in a hurry
+			api.claim(c, null);
+			c.hopY = 0;
 			if (c.y < Y.GROUND) c.push(slide(400), api.call(function (b) { b.y = Y.GROUND; }));
 			c.pole = 0;
 		},
@@ -164,23 +207,28 @@
 		}
 	});
 
-	WIB.addEvent({
-		name: 'Mouse vs. baffle',
-		critter: 'mouse',
-		scene: 0,
-		when: { times: ['night'] },
-		every: [180, 480],
-		start: function (api) {
-			var def = api.species('mouse');
-			if (!def) return {};
-			// send one that's already here, or call one in
-			var here = api.critters().filter(function (m) { return m.def === def && !m.leaving && m.landed; });
-			var c = here.filter(function (m) { return !m.garden; })[0];
-			if (!c && api.countOf(def) < api.maxOf(def)) c = api.spawn(def);
-			if (!c) c = here[0]; // both are in the garden: one makes the trip
-			if (c) { c.wantPole = true; c.garden = false; }
-			return {};
-		},
-		update: function () { return true; }
-	});
+	// A scene is one mouse sent on its way.
+	function addOuting(name, go, every) {
+		WIB.addEvent({
+			name: name,
+			critter: 'mouse',
+			scene: 0,
+			when: { times: ['night'] },
+			every: every,
+			start: function (api) {
+				var def = api.species('mouse');
+				if (!def) return {};
+				// send one that's already here, or call one in
+				var here = api.critters().filter(function (m) { return m.def === def && !m.leaving && m.landed; });
+				var c = here.filter(function (m) { return !m.garden && !m.wants; })[0];
+				if (!c && api.countOf(def) < api.maxOf(def)) c = api.spawn(def);
+				if (!c) c = here[0]; // both are in the garden: one makes the trip
+				if (c) { c.wants = go; c.garden = false; }
+				return {};
+			},
+			update: function () { return true; }
+		});
+	}
+	addOuting('Mouse vs. baffle', goPole, [180, 480]);
+	addOuting('Mouse gets a drink', goDrink, [240, 600]);
 })();

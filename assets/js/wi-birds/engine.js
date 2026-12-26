@@ -20,16 +20,21 @@
  *     kit: 'flier' | 'walker' | 'climber',      // how it arrives and leaves
  *     bird: false,         // optional: not a bird, so no banding code in the list
  *     when: { seasons: [...], times: [...], weight: 1, max: 3 }, // max at once, default 3
- *           // optional byTime: { dawn: 2 } overrides weight at that time of day
+ *           // optional byTime: { dawn: 2 } overrides weight at that time of
+ *           // day; bySeason: { summer: 0.5 } makes it that many times as likely
  *     init(c), decide(c, api), drawExtra(ctx, c, box, api), drawUnder(ctx, c, box, api),
  *     // a critter with c.hidden set isn't drawn (a wren inside its nest box);
- *     // c.upright stands it on end, feet to the right (a caterpillar on a stem)
+ *     // c.upright stands it on end, feet to the right (a caterpillar on a stem);
+ *     // of one with c.within, a list of boxes, only what falls inside them
+ *     // shows (a swallow looking out of the nest box)
  *     leave(c, api),       // optional: its own way out, instead of the kit's
  *     flee(c, api),        // optional: its own way to bolt (a frog dives in)
  *     scene: 1,            // optional: the only scene it lives in; Call one in goes there
  *     haunts: 0,           // optional: where it spends nearly all its time (woodpeckers
  *                          // and their oak), so no company for the other scene
  *     broad: 40,           // optional: how close to its spot (px) nobody else fits
+ *     avoids: ['cago'],    // optional: kinds it doesn't drop in on, nor they on it
+ *     behindOak: true,     // optional: only ever flies over, behind the oak
  *     residents() -> [...], // optional: always there while in season (the cows on
  *                          // the hill); its file moves and draws them itself
  *     still(api) -> critters
@@ -503,15 +508,17 @@
 
 	function countOf(def) { return membersOf(def).length; }
 
-	// how likely it is to be the next one in, at this time of day
+	// how likely it is to be the next one in, at this time of day and year
 	function arrivalWeight(def) {
-		var b = def.when.byTime, t = Y.timeOfDay();
-		return b && b[t] != null ? b[t] : def.when.weight || 1;
+		var w = def.when, t = Y.timeOfDay(), s = Y.season();
+		var weight = w.byTime && w.byTime[t] != null ? w.byTime[t] : w.weight || 1;
+		return w.bySeason && w.bySeason[s] != null ? weight * w.bySeason[s] : weight;
 	}
 
-	// some don't share: a def names the one it avoids, and that goes both ways
+	// some don't share: a def names the ones it avoids, and that goes both ways
+	function avoids(a, b) { return !!a.avoids && a.avoids.indexOf(b.code) >= 0; }
 	function avoided(def) {
-		return critters.some(function (c) { return c.def.avoids === def.code || (def.avoids && def.avoids === c.def.code); });
+		return critters.some(function (c) { return avoids(c.def, def) || avoids(def, c.def); });
 	}
 
 	// the kinds that could turn up by themselves in this season and time of day
@@ -711,18 +718,23 @@
 			ctx.rect(c.doorX, -Y.OY, W, H);
 			ctx.clip();
 		}
+		if (c.within) {
+			ctx.beginPath();
+			c.within.forEach(function (b) { ctx.rect(b[0], b[1], b[2], b[3]); });
+			ctx.clip();
+		}
 		if (c.upright) {
 			var a = def.anchor[c.frame];
 			ctx.translate(Math.round(c.x), Math.round(c.y));
 			ctx.rotate(-Math.PI / 2);
 			ctx.scale(c.face, 1);
-			ctx.drawImage(def.sprite.image, i * w, c.row * h, w, h, -a[0], -a[1], w, h);
+			ctx.drawImage(def.sprite.image, i * w, c.row * def.h, w, h, -a[0], -a[1], w, h);
 		} else if (c.face < 0) {
 			ctx.translate(box.x + w, box.y);
 			ctx.scale(-1, 1);
-			ctx.drawImage(def.sprite.image, i * w, c.row * h, w, h, 0, 0, w, h);
+			ctx.drawImage(def.sprite.image, i * w, c.row * def.h, w, h, 0, 0, w, h);
 		} else {
-			ctx.drawImage(def.sprite.image, i * w, c.row * h, w, h, box.x, box.y, w, h);
+			ctx.drawImage(def.sprite.image, i * w, c.row * def.h, w, h, box.x, box.y, w, h);
 		}
 		ctx.restore();
 		if (def.drawExtra) def.drawExtra(ctx, c, box, api);
@@ -760,10 +772,12 @@
 		ctx.drawImage(scenery, cam, 0, W, H, 0, 0, W, H);
 		ctx.save();
 		ctx.translate(-cam, OY);
-		// far-off things (crows on their way somewhere) pass behind the oak
+		// far-off things (crows on their way somewhere, pelicans) pass behind the oak
 		var far = activeEvents.filter(function (a) { return a.def.draw && a.def.behindOak; });
-		if (far.length) {
+		var passing = critters.filter(function (c) { return c.def.behindOak; });
+		if (far.length || passing.length) {
 			far.forEach(drawEvent);
+			passing.forEach(drawCritter);
 			drawLayer(Y.layers.oak, cam);
 		}
 		if (Y.SNOWMAN.nose) drawLayer(Y.layers.nose, cam);
@@ -780,7 +794,7 @@
 			ctx.globalAlpha = 1;
 		}
 		// lower on screen = closer = drawn last
-		var order = critters.slice().sort(function (a, b) { return (a.def.layer || 0) - (b.def.layer || 0) || a.y - b.y; });
+		var order = critters.filter(function (c) { return !c.def.behindOak; }).sort(function (a, b) { return (a.def.layer || 0) - (b.def.layer || 0) || a.y - b.y; });
 		order.filter(behind).forEach(drawCritter);
 		drawLayer(Y.layers.bed, cam);
 		drawProp(Y.stem, Y.stem.bend);

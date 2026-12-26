@@ -5,8 +5,8 @@
  * about for spilled corn and acorns, scratch in the leaves and walk out
  * again. In spring a tom fans his tail for a hen, who goes on eating. In
  * summer a hen brings her poults; in fall and winter a few of a sex go
- * around together. When something spooks them (a hawk, or nothing much) they
- * run for it. At dusk they fly up to the oak's big limb over the pond and
+ * around together. When something spooks them (a hawk, or a rustle in the brush
+ * pile) they run for it. At dusk they fly up to the oak's big limb over the pond and
  * sleep there till morning.
  */
 (function () {
@@ -21,7 +21,7 @@
 	var LAWN = [[84, 205], [W + 140, W + 248]]; // where they feed, by scene
 	var ELBOW = 48; // room between two of them
 	var STEPS = ['walk_a', 'walk_b'], STEP = 0.36, SPEED = 28; // 10 px a step: a planted foot stays put
-	var DASH = 0.12, DASHING = 116; // the same legs at a run: a stride takes them further, with a bounce
+	var RUN = ['run_a', 'run_b', 'run_c', 'run_b'], DASH = 0.09, DASHING = 135; // flat out, both feet off the ground in between
 	var BED = ['limb1', 'limb3']; // thick enough, with room above for a tom
 	var BEAT = ['up', 'mid', 'down', 'mid'];
 	var BODY = 22; // how far the body is above the feet
@@ -259,12 +259,13 @@
 
 	// ------------------------------------------------------------- spooked
 
-	// Head up, "putt!", and off by the way they came, as fast as they can go.
+	// Neck up, "putt!", and off by the way they came, as fast as they can go.
+	// Not all at the same moment.
 	function bolt(c, api) {
 		api.claim(c, null);
 		c.errand = null;
 		if (c.y !== GROUND) c.push(flight(rand(LAWN[c.scene][0], LAWN[c.scene][1]), GROUND)); // it was on its way down
-		c.push(api.set('says', 'putt'), api.pose('alert', rand(0.35, 0.8)), api.set('says', null), dash(outside(c.scene)), api.call(api.gone));
+		c.push(api.set('says', 'putt'), api.pose('spook', rand(0.35, 0.8)), api.set('says', null), dash(outside(c.scene)), api.call(api.gone));
 	}
 
 	function dash(x) {
@@ -278,10 +279,9 @@
 				dur = Math.abs(x - sx) / DASHING;
 			},
 			run: function (c, t) {
-				var p = dur ? Math.min(1, t / dur) : 1, step = t / DASH;
+				var p = dur ? Math.min(1, t / dur) : 1;
 				c.x = c.goal = sx + (x - sx) * p;
-				c.frame = STEPS[Math.floor(step) % 2];
-				c.hopY = -Math.round(Math.sin(step % 1 * Math.PI) * 2);
+				c.frame = RUN[Math.floor(t / DASH) % RUN.length];
 				return p >= 1;
 			}
 		};
@@ -315,11 +315,12 @@
 		// the corner of the cell, are only in the first row
 		frames: ['stand', 'blink', 'alert', 'walk_a', 'walk_b', 'gobble', 'peck_a', 'peck_b', 'scratch',
 			'strut_a', 'strut_b', 'strut_front', 'strut_blink', 'roost', 'sleep', 'up', 'mid', 'down', 'glide', 'land',
-			'poult_walk_a', 'poult_walk_b', 'poult_peck'],
+			'poult_walk_a', 'poult_walk_b', 'poult_peck', 'spook', 'run_a', 'run_b', 'run_c'],
 		// feet on the ground; mid-body in the air
 		anchor: {
 			stand: FEET, blink: FEET, alert: FEET, walk_a: FEET, walk_b: FEET, gobble: FEET, peck_a: FEET, peck_b: FEET, scratch: FEET,
 			strut_a: FEET, strut_b: FEET, strut_front: FEET, strut_blink: FEET, roost: FEET, sleep: FEET,
+			spook: FEET, run_a: FEET, run_b: FEET, run_c: FEET,
 			up: [32, 46], mid: [32, 44], down: [32, 20], glide: [32, 28], land: [44, 54],
 			poult_walk_a: [9, 14], poult_walk_b: [9, 14], poult_peck: [9, 14]
 		},
@@ -415,25 +416,56 @@
 		}
 	});
 
-	// Everything's fine, and then it isn't. They don't need much of a reason.
+	// Everything's fine, and then it isn't. By the pond it's something in the
+	// brush pile; near the feeder they don't need much of a reason. A tom in the
+	// middle of his strut wouldn't notice, and a hen stays with her poults.
+	function jumpy(c) { return c.def === def && !c.abed && !c.brood && c.errand !== 'strut' && !c.gone && !c.leaving; }
+
+	// leaves and twigs hop up off the pile
+	function rustle(api) {
+		var from = W + Y.BRUSH_X;
+		for (var i = 0; i < 7; i++) {
+			var x = rand(8, 54);
+			api.particle({
+				x: from + x, y: GROUND - 6 - 18 * Math.sin(x / 62 * Math.PI), vx: rand(-16, 16), vy: -rand(14, 30),
+				color: pick(LITTER), w: i % 3 ? 2 : 1, floor: GROUND - 1, life: rand(0.8, 1.4)
+			});
+		}
+	}
+
 	WIB.addEvent({
 		name: 'Something spooks the turkeys',
 		critter: 'witu',
 		when: { times: ['dawn', 'day'] },
 		every: [400, 900],
 		start: function (api) {
-			var c = api.cast(api.species('witu'), function (o) { return !o.abed; });
+			var c = api.cast(api.species('witu'), jumpy);
 			if (!c) return { over: true };
+			if (Y.season() === 'summer') c.settled = true; // she left the poults at home
 			c.visits = Math.max(c.visits, 3);
-			return { bird: c, t: 0, calm: rand(2, 4) };
+			return { bird: c, t: 0, calm: rand(2, 4), rustles: 0 };
 		},
 		update: function (s, dt, api) {
 			s.t += dt;
-			if (s.over || s.bird.gone || s.bird.leaving || s.t > 30) return true;
+			if (s.over || !jumpy(s.bird) || s.t > 30) return true;
 			// let them get to where they're going, and settle down to eat
 			if (!s.bird.landed || Math.abs(s.bird.x - s.bird.goal) > 4) return false;
 			if ((s.calm -= dt) > 0) return false;
-			api.critters().forEach(function (c) { if (c.def === def && c.scene === s.bird.scene) api.scare(c); });
+			var flock = api.critters().filter(function (c) { return jumpy(c) && c.scene === s.bird.scene; });
+			if (s.bird.scene === 1 && s.rustles < 3) {
+				// they look up at the first one, and wait
+				if (!s.rustles++) {
+					flock.forEach(function (c) {
+						c.clear();
+						c.goal = c.x;
+						c.push(api.pose('alert', 0.3), api.faceTo(-1), api.pose('alert', 4));
+					});
+				}
+				rustle(api);
+				s.calm = rand(0.35, 0.6);
+				return false;
+			}
+			flock.forEach(api.scare);
 			return true;
 		}
 	});

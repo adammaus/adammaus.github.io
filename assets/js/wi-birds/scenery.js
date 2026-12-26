@@ -662,6 +662,15 @@
 		R(x, y - 1, x, y - 1, '#fadc5a');
 	}
 
+	// every lily on the pond: only the big pad is left in fall (scene x)
+	function drawLilies(R, s) {
+		if (s !== 'fall') {
+			[[116, 182], [128, 180], [56, 179]].forEach(function (l) { drawLilyPad(R, l[0], l[1]); });
+		}
+		drawBigPad(R, 66, 183, s);
+		if (s === 'summer') drawLilyFlower(R, 128, 180);
+	}
+
 	function drawCattail(R, x, i, s) {
 		var h = (s === 'spring' ? 14 : 22) + (i * 7) % 9, tx = x + (i % 2);
 		line(R, x, 182, tx, 182 - h, s === 'spring' || s === 'summer' ? '#708046' : '#96825a');
@@ -721,11 +730,7 @@
 			ellipse(R, px0, py0, px1, py1, '#346084');
 			ellipse(R, px0 + 8, py0 + 2, px1 - 8, py1 - 4, '#40749a');
 			[[64, 177], [104, 180], [134, 176], [86, 183]].forEach(function (r) { R(r[0], r[1], r[0] + 8, r[1], '#84b6d6'); });
-			if (s !== 'fall') {
-				[[116, 182], [128, 180], [56, 179]].forEach(function (l) { drawLilyPad(R, l[0], l[1]); });
-			}
-			drawBigPad(R, 66, 183, s);
-			if (s === 'summer') drawLilyFlower(R, 128, 180);
+			drawLilies(R, s);
 			if (s === 'fall') [[94, 178], [122, 182], [144, 176]].forEach(function (l) { R(l[0], l[1], l[0] + 1, l[1], '#d68c46'); });
 		}
 		// the brush pile: in leaf, oak leaves caught in it, bare, or under snow
@@ -1253,6 +1258,26 @@
 		R(x - 1, y + 2, x - 1, y + 2, '#7c4a2a');
 		R(x + 1, y + 2, x + 1, y + 2, '#7c4a2a');
 	}
+	// The big branch's twigs, which follow the bends of the branch they grow
+	// from, and where the galls sit on them. Tree coordinates.
+	var TWIGS = (function () {
+		var shiftAt = {};
+		return [
+			[164, 42, 158, 33], [158, 33, 154, 28], [158, 33, 160, 26],
+			[176, 43, 172, 36], [172, 36, 170, 31],
+			[214, 43, 218, 35], [218, 35, 216, 30], [218, 35, 222, 31],
+			[238, 47, 242, 53]
+		].map(function (tw) {
+			var dy = tw[1] >= BRANCH_Y - 2 ? Y.branchTop(tw[0]) - BRANCH_Y : (shiftAt[tw[0] + ',' + tw[1]] || 0);
+			shiftAt[tw[2] + ',' + tw[3]] = dy;
+			return [tw[0], tw[1] + dy, tw[2], tw[3] + dy];
+		});
+	})();
+	var GALLS = [[TWIGS[0], 0.7], [TWIGS[3], 0.8], [TWIGS[5], 0.4]].map(function (g) {
+		var tw = g[0];
+		return [Math.round(tw[0] + (tw[2] - tw[0]) * g[1]), Math.round(tw[1] + (tw[3] - tw[1]) * g[1])];
+	});
+
 	function drawTree(R, winter) {
 		var cx = 266;
 		var x, y;
@@ -1322,21 +1347,7 @@
 		R(cx - 12, BRANCH_Y - 1, cx - 9, BRANCH_Y + 6, BARK);
 		R(cx - 12, BRANCH_Y + 6, cx - 9, BRANCH_Y + 6, SHADE);
 
-		// twigs
-		var twigs = [
-			[164, 42, 158, 33], [158, 33, 154, 28], [158, 33, 160, 26],
-			[176, 43, 172, 36], [172, 36, 170, 31],
-			[214, 43, 218, 35], [218, 35, 216, 30], [218, 35, 222, 31],
-			[238, 47, 242, 53]
-		];
-		// twigs follow the bends of the branch they grow from
-		var shiftAt = {};
-		twigs = twigs.map(function (tw) {
-			var dy = tw[1] >= BRANCH_Y - 2 ? Y.branchTop(tw[0]) - BRANCH_Y : (shiftAt[tw[0] + ',' + tw[1]] || 0);
-			shiftAt[tw[2] + ',' + tw[3]] = dy;
-			return [tw[0], tw[1] + dy, tw[2], tw[3] + dy];
-		});
-		twigs.forEach(function (tw) {
+		TWIGS.forEach(function (tw) {
 			line(R, tw[0], tw[1], tw[2], tw[3], SHADE);
 			if (winter) R(tw[2], tw[3] - 1, tw[2], tw[3] - 1, '#f4f7fa');
 		});
@@ -1364,11 +1375,7 @@
 
 		drawLeaves(R);
 
-		// galls on the twigs
-		[[twigs[0], 0.7], [twigs[3], 0.8], [twigs[5], 0.4]].forEach(function (g) {
-			var tw = g[0];
-			drawGall(R, Math.round(tw[0] + (tw[2] - tw[0]) * g[1]), Math.round(tw[1] + (tw[3] - tw[1]) * g[1]));
-		});
+		GALLS.forEach(function (g) { drawGall(R, g[0], g[1]); });
 		// a dog-day cicada's empty husk, still gripping the bark
 		if (Y.lateSummer()) {
 			R(272, 57, 274, 63, '#c88a3a');
@@ -1470,11 +1477,11 @@
 		drawScenery: drawScenery, layers: layers, art: art, SKY: SKY, hillFade: HILL_FADE,
 		painter: painter, line: line, spell: spell, drawCrown: drawCrown,
 		// the oak's trunk and leaves (yard coordinates)
-		trunkLeft: trunkLeft, trunkRight: trunkRight, CROWN: CROWN, TWIG_TUFTS: TWIG_TUFTS,
-		// single pieces of scenery, for the list under the yard (things.js); canvas coordinates
+		trunkLeft: trunkLeft, trunkRight: trunkRight, CROWN: CROWN, TWIG_TUFTS: TWIG_TUFTS, GALLS: GALLS,
+		// single pieces of scenery, for the names and pictures in things.js; canvas coordinates
 		draw: {
 			native: drawNative, oakGall: drawGall, plant: drawPlant, cardinal: drawCardinalFlower, cattail: drawCattail, crabapple: drawCrabapple,
-			lilyPad: drawLilyPad, lilyFlower: drawLilyFlower, foodPile: drawFoodPile
+			lilyPad: drawLilyPad, lilyFlower: drawLilyFlower, lilies: drawLilies, foodPile: drawFoodPile
 		}
 	});
 })();

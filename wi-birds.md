@@ -18,7 +18,7 @@ yard_scripts: >-
 ---
 
 <p class="wi-birds-intro">Welcome to Madison, Wisconsin. Pick a season or time to see who shows up, or stay a while: every five minutes the yard picks new ones by itself.</p>
-<p id="birdfeeder-hint" class="birdfeeder-hint">Hover a critter for its name, click it for its card.</p>
+<p id="birdfeeder-hint" class="birdfeeder-hint">Hover a critter or a plant for its name. Click a critter for its card.</p>
 
 <div class="wi-birds">
 	<div class="birdfeeder-stage">

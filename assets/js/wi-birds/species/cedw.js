@@ -18,11 +18,7 @@
 	var rand = Y.rand, chance = Y.chance, pick = Y.pick;
 
 	var FLOCK = 3;
-	// where they line up, in either scene
-	var ROW = [
-		['branch0', 'branch1', 'branch2'].map(function (k) { return { spot: k, x: SPOTS[k].x, y: SPOTS[k].y }; }),
-		[{ spot: 'limb1', x: W + 50, y: 54 }, { spot: 'limb2', x: W + 73, y: 56 }, { spot: 'limb3', x: W + 96, y: 59 }]
-	];
+	var ROW = Y.ROWS; // where they line up, in either scene
 	var REACH = 29; // how far apart two stand to pass a berry
 	var TURN = 1.1; // seconds a berry stays in one bill
 	var TWIG = { x: Y.CRAB.x + 14, y: Y.CRAB.y + 5 }; // where one hangs to pick

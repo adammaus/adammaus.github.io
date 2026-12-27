@@ -126,6 +126,9 @@
 		return dx * dx + dy * dy <= 1;
 	}
 
+	// a ring spreading over the water from x, y (yard coordinates)
+	WIB.ripple = function (x, y) { ripples.push({ x: x, y: y, t: 0 }); };
+
 	WIB.addAmbience({
 		reset: function () { leaves = []; ripples = []; },
 		update: function (dt) {
@@ -145,7 +148,7 @@
 					if (l.y >= l.floor) {
 						l.y = l.floor;
 						l.afloat = true;
-						ripples.push({ x: l.x, y: l.y, t: 0 });
+						WIB.ripple(l.x, l.y);
 					}
 				} else {
 					l.life -= dt;

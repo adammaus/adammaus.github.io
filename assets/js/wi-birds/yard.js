@@ -138,6 +138,12 @@
 	SPOTS.snowArmR = { x: SNOWMAN.x + 17, y: 99, kind: 'snowman', faceLeft: true };
 	SPOTS.snowFootL = { x: SNOWMAN.x - 24, y: GROUND, kind: 'snowman', faceRight: true };
 	SPOTS.snowFootR = { x: SNOWMAN.x + 24, y: GROUND, kind: 'snowman', faceLeft: true };
+	// Room for three side by side, in either scene: along the low branch, and
+	// along the limb over the pond.
+	var ROWS = [
+		['branch0', 'branch1', 'branch2'].map(function (k) { return { spot: k, x: SPOTS[k].x, y: SPOTS[k].y }; }),
+		[{ spot: 'limb1', x: W + 50, y: 54 }, { spot: 'limb2', x: W + 73, y: 56 }, { spot: 'limb3', x: W + 96, y: 59 }]
+	];
 	// a limb of the oak, not the feeder's roof. For api.freeSpots.
 	function onTree(s) { return s.kind === 'branch' && !s.roof; }
 	// Rims worth landing on for a drink: the pond freezes over in winter,
@@ -373,7 +379,7 @@
 		// props that change while you watch
 		stem: stem, nest: nest, orange: orange,
 		// spots for critters
-		SPOTS: SPOTS, FEED: FEED, feedRange: feedRange, onTree: onTree, toWater: toWater, canDrink: canDrink,
+		SPOTS: SPOTS, ROWS: ROWS, FEED: FEED, feedRange: feedRange, onTree: onTree, toWater: toWater, canDrink: canDrink,
 		// the two scenes and the camera
 		view: view, camera: camera, sceneOf: sceneOf, SCENES: SCENES,
 		// the calendar and the clock

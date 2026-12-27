@@ -2,7 +2,7 @@
  * WI Birds species: American White Pelican (AWPE).
  *
  * Never comes near: a line of them passes over on the way between the lakes,
- * small and far off behind the oak, each one flapping just after the one in
+ * small and far off behind the yard, each one flapping just after the one in
  * front. The line is a single critter, the pelican in the lead, with the
  * others drawn along.
  */
@@ -58,7 +58,7 @@
 		code: 'awpe',
 		name: 'American White Pelican',
 		url: 'https://www.inaturalist.org/taxa/4334-Pelecanus-erythrorhynchos',
-		note: 'in a line, far off behind the oak',
+		note: 'in a line, far off',
 		sheet: 'awpe.png',
 		w: 80, h: 66,
 		// close up for the list; the far-off ones are small, in the corner of the cell
@@ -67,7 +67,7 @@
 		anchor: { near: [42, 28], far_up: [12, 11], far_mid: [12, 11], far_down: [12, 6], far_glide: [12, 11] },
 		thumb: 'near',
 		kit: 'flier',
-		behindOak: true,
+		distant: true,
 		fearless: true,
 		when: { seasons: ['spring', 'summer'], times: ['dawn', 'day', 'dusk'], weight: 0.4, bySeason: { summer: 0.5 }, max: 1 },
 		init: function (c) {

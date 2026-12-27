@@ -162,7 +162,7 @@
 		if (hat) b.y0 = Math.max(0, b.y0 - hat.above);
 		var c = copy(def.sprite.image, frame * def.w + b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0);
 		if (hat) hat.draw(c.getContext('2d'), { def: def, frame: def.frames[frame], face: 1 }, { x: -b.x0, y: -b.y0 });
-		return def.residents ? outlined(c) : c;
+		return def.haze ? outlined(c) : c;
 	}
 
 	// Critters in the distance are drawn small and without an outline, and a
@@ -196,7 +196,7 @@
 			return img;
 		}
 		var c = it.def ? sideView(it.def) : copy(it.canvas, 0, 0, it.canvas.width, it.canvas.height);
-		if (it.def && it.def.residents) most *= 2;
+		if (it.def && it.def.haze) most *= 2;
 		var k = Math.min(most, w / c.width, h / c.height);
 		if (k > 2) k = Math.floor(k);
 		c.style.width = Math.round(c.width * k) + 'px';

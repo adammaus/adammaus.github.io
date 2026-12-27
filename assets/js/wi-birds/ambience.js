@@ -8,9 +8,10 @@
  *   - string lights on the birdhouse in late December
  *   - a rare shooting star (an event, with a button under "Plants and yard")
  *
- * Each one is { update(dt, api), under(ctx), over(ctx), reset() }, all
- * optional: under draws behind the critters and over in front of them, in yard
- * coordinates; reset runs when the season or time of day changes.
+ * Each one is { update(dt, api), far(ctx), under(ctx), over(ctx), reset() }, all
+ * optional: far draws behind the whole yard, under behind the critters and over
+ * in front of them, in yard coordinates; reset runs when the season or time of
+ * day changes.
  */
 (function () {
 	'use strict';

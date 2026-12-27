@@ -35,30 +35,12 @@
 		anchor: {},
 		when: { seasons: ['spring', 'summer', 'fall'] },
 		scene: 1,
+		haze: function () { return Y.isNight() ? 0.65 : Y.hillFade; }, // like the hill
 		residents: function () { return Y.isWinter() ? [] : HERD; }
 	};
 	FRAMES.forEach(function (f) { def.anchor[f] = [5, CH]; });
 	HERD.forEach(function (cow) { cow.def = def; });
 	WIB.addSpecies(def);
-
-	var faded = document.createElement('canvas'), fadedFor = '';
-
-	// the atlas in this hour's haze
-	function herdSheet() {
-		var time = Y.timeOfDay(), sheet = def.sprite.image;
-		if (!def.sprite.alpha) return null; // not here yet
-		if (fadedFor === time) return faded;
-		fadedFor = time;
-		faded.width = sheet.naturalWidth;
-		faded.height = sheet.naturalHeight;
-		var c = faded.getContext('2d'), bands = Y.SKY[time].bands;
-		c.drawImage(sheet, 0, 0);
-		c.globalCompositeOperation = 'source-atop';
-		c.globalAlpha = time === 'night' ? 0.65 : Y.hillFade;
-		c.fillStyle = bands[bands.length - 1];
-		c.fillRect(0, 0, faded.width, faded.height);
-		return faded;
-	}
 
 	function next(cow) {
 		if (cow.calf) {
@@ -101,16 +83,10 @@
 				if (cow.wait <= 0) next(cow);
 			});
 		},
-		under: function (ctx) {
-			var img = Y.isWinter() ? null : herdSheet();
-			if (!img) return;
+		far: function (ctx) {
+			if (Y.isWinter() || !def.sprite.alpha) return;
 			HERD.forEach(function (cow) {
-				var i = FRAMES.indexOf(Y.isNight() && !cow.calf ? 'lie' : cow.frame);
-				ctx.save();
-				ctx.translate(cow.x, cow.y - CH);
-				ctx.scale(cow.face, 1);
-				ctx.drawImage(img, i * CW, cow.row * CH, CW, CH, -5, 0, CW, CH);
-				ctx.restore();
+				WIB.api.drawFrame(ctx, def, Y.isNight() && !cow.calf ? 'lie' : cow.frame, cow.x, cow.y, cow.face, 1, cow.row);
 			});
 		}
 	});

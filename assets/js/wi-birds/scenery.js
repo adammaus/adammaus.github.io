@@ -40,7 +40,7 @@
 	var art = { garden: null, brush: null, stem: null, nest: null, treats: null, crabapple: null }; // pictures, set by the engine
 	// drawn over critters behind them; the snowman's nose, which may go missing;
 	// and props, every look of the things that change while you watch (see engine.js)
-	var layers = { oak: null, bed: null, props: null, reeds: null, nose: null };
+	var layers = { yard: null, oak: null, bed: null, props: null, reeds: null, nose: null };
 
 	// a canvas the size of the world with something drawn on it
 	function drawnOn(draw) {
@@ -90,9 +90,11 @@
 		drawBackdrop(R, look);
 		c.translate(0, -OY);
 
-		// The yard is drawn apart from the sky and washed with the light of the
-		// hour. The oak and the garden bed get a layer each as well, so that far
-		// crows can pass behind the one and a mouse behind the other.
+		// The house, the farm and the yard are drawn apart from the sky and washed
+		// with the light of the hour. The yard is a layer of its own, for cows and
+		// cranes in the distance behind it. The oak and the garden bed get a layer
+		// each as well, so that far crows can pass behind the one and a mouse
+		// behind the other.
 		function wash(cv) {
 			if (!look.tint) return cv;
 			var lc = cv.getContext('2d');
@@ -103,16 +105,21 @@
 		}
 		var oak = unlitOak();
 		layers.oak = wash(drawnOn(function (lc) { lc.drawImage(oak, 0, 0); }));
-		var yard = drawnOn(function (lc) { drawYard(lc, oak); });
+		layers.yard = wash(drawnOn(function (lc) { drawYard(lc, oak); }));
+		if (Y.specialDay() === 'pumpkin') drawPumpkinFace(painter(layers.yard.getContext('2d')), time === 'night' || time === 'dusk');
 		layers.bed = wash(drawnOn(function (lc) { drawBed(painter(lc), isWinter(), lc); }));
 		layers.props = wash(drawnOn(drawProps));
 		layers.reeds = wash(drawnOn(function (lc) { drawReeds(painter(lc)); }));
 		layers.nose = wash(drawnOn(function (lc) { if (isWinter()) drawCarrot(painter(lc)); }));
-		c.drawImage(wash(yard), 0, 0);
+		c.drawImage(wash(drawnOn(function (lc) {
+			var far = painter(lc);
+			drawHouse(far, look);
+			drawFarmHill(far, look);
+		})), 0, 0);
+		drawHouseLights(R, time);
+		c.drawImage(layers.yard, 0, 0);
 		c.drawImage(layers.bed, 0, 0);
 		c.drawImage(layers.reeds, 0, 0);
-		drawHouseLights(R, time);
-		if (Y.specialDay() === 'pumpkin') drawPumpkinFace(R, time === 'night' || time === 'dusk');
 	}
 
 	function drawNightSky(R) {
@@ -241,7 +248,8 @@
 		h: ['1..', '1..', '111', '1.1', '1.1'], o: ['...', '...', '111', '1.1', '111'],
 		g: ['...', '...', '111', '1.1', '111', '..1', '11.'], b: ['1..', '1..', '111', '1.1', '111'],
 		l: ['1', '1', '1', '1', '1'], e: ['...', '...', '111', '11.', '.11'],
-		p: ['...', '...', '111', '1.1', '111', '1..', '1..'], u: ['...', '...', '1.1', '1.1', '111'], t: ['1.', '11', '1.', '1.', '11']
+		p: ['...', '...', '111', '1.1', '111', '1..', '1..'], u: ['...', '...', '1.1', '1.1', '111'], t: ['1.', '11', '1.', '1.', '11'],
+		a: ['...', '...', '11.', '.11', '111'], r: ['..', '..', '11', '1.', '1.']
 	};
 	function spell(ctx, word, x, y, color) {
 		ctx.fillStyle = color;
@@ -940,8 +948,6 @@
 		var R = painter(c);
 		var x, y, i;
 		var winter = isWinter();
-		drawHouse(R, SKY[timeOfDay()]);
-		drawFarmHill(R, SKY[timeOfDay()]);
 		c.translate(0, OY);
 
 		// ground, edge to edge

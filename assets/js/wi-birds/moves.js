@@ -137,14 +137,14 @@
 	};
 
 	// One frame straight from a species' atlas, for whatever isn't a critter of
-	// its own: goslings, poults, birds far off.
-	api.drawFrame = function (ctx, def, frame, x, y, face, alpha) {
+	// its own: goslings, poults, birds far off. alpha and row can be left out.
+	api.drawFrame = function (ctx, def, frame, x, y, face, alpha, row) {
 		var w = def.w, h = def.h, i = def.frames.indexOf(frame), a = def.anchor[frame];
 		ctx.save();
 		ctx.globalAlpha = alpha || 1;
 		ctx.translate(Math.round(x), Math.round(y));
 		ctx.scale(face, 1);
-		ctx.drawImage(def.sprite.image, i * w, 0, w, h, -a[0], -a[1], w, h);
+		ctx.drawImage(api.pictureOf(def), i * w, (row || 0) * h, w, h, -a[0], -a[1], w, h);
 		ctx.restore();
 	};
 

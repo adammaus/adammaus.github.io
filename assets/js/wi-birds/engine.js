@@ -33,7 +33,10 @@
  *     haunts: 0,           // optional: where it spends nearly all its time (woodpeckers
  *                          // and their oak), so no company for the other scene
  *     broad: 40,           // optional: how close to its spot (px) nobody else fits
- *     behindOak: true,     // optional: only ever flies over, behind the oak
+ *     distant: true,       // optional: far off, behind everything in the yard, so
+ *                          // it's no company for the birds in it
+ *     haze(),              // optional: how far it fades toward the sky (0 to 1) this
+ *                          // hour. For what is drawn small and without an outline
  *     residents() -> [...], // optional: always there while in season (the cows on
  *                          // the hill); its file moves and draws them itself
  *     still(api) -> critters
@@ -574,6 +577,7 @@
 		critters: function () { return critters; },
 		species: function (code) { return species[code] && loaded(species[code]) ? species[code] : null; },
 		full: crowded, packed: packed, countOf: countOf, maxOf: maxOf,
+		pictureOf: pictureOf,
 		setSex: function (c, sex) {
 			c.row = Math.max(0, c.def.sexes.indexOf(sex));
 			c.sex = c.def.sexes[c.row];
@@ -690,6 +694,24 @@
 		if (fade.t >= fade.secs) fade = null;
 	}
 
+	// A kind's atlas, in this hour's haze if it's in the distance.
+	function pictureOf(def) {
+		if (!def.haze) return def.sprite.image;
+		var time = Y.timeOfDay(), sheet = def.sprite.image;
+		if (def.hazyAt === time) return def.hazy;
+		def.hazyAt = time;
+		def.hazy = document.createElement('canvas');
+		def.hazy.width = sheet.naturalWidth;
+		def.hazy.height = sheet.naturalHeight;
+		var g = def.hazy.getContext('2d'), bands = Y.SKY[time].bands;
+		g.drawImage(sheet, 0, 0);
+		g.globalCompositeOperation = 'source-atop';
+		g.globalAlpha = def.haze();
+		g.fillStyle = bands[bands.length - 1];
+		g.fillRect(0, 0, def.hazy.width, def.hazy.height);
+		return def.hazy;
+	}
+
 	function frameBox(c) {
 		var w = c.def.w, h = c.def.h;
 		var a = c.def.anchor[c.frame] || [w / 2, h];
@@ -701,7 +723,7 @@
 	function drawCritter(c) {
 		var def = c.def, w = def.w;
 		if (!def.sprite.alpha || c.hidden) return; // hidden: inside a nest box, say
-		var i = def.frames.indexOf(c.frame);
+		var i = def.frames.indexOf(c.frame), picture = pictureOf(def);
 		var box = frameBox(c);
 		// a wader's feet are under the water
 		var h = def.waterline ? Math.max(1, Math.min(def.h, def.waterline - box.y)) : def.h;
@@ -726,13 +748,13 @@
 			ctx.translate(Math.round(c.x), Math.round(c.y));
 			ctx.rotate(-Math.PI / 2);
 			ctx.scale(c.face, 1);
-			ctx.drawImage(def.sprite.image, i * w, c.row * def.h, w, h, -a[0], -a[1], w, h);
+			ctx.drawImage(picture, i * w, c.row * def.h, w, h, -a[0], -a[1], w, h);
 		} else if (c.face < 0) {
 			ctx.translate(box.x + w, box.y);
 			ctx.scale(-1, 1);
-			ctx.drawImage(def.sprite.image, i * w, c.row * def.h, w, h, 0, 0, w, h);
+			ctx.drawImage(picture, i * w, c.row * def.h, w, h, 0, 0, w, h);
 		} else {
-			ctx.drawImage(def.sprite.image, i * w, c.row * def.h, w, h, box.x, box.y, w, h);
+			ctx.drawImage(picture, i * w, c.row * def.h, w, h, box.x, box.y, w, h);
 		}
 		ctx.restore();
 		if (def.drawExtra) def.drawExtra(ctx, c, box, api);
@@ -762,6 +784,8 @@
 	function behindReeds(c) { return c.y > GROUND - 12 && c.y < GROUND + 14 && c.x > W && c.x < W + 70; }
 	function behind(c) { return behindBed(c) || behindReeds(c); }
 
+	function isDistant(c) { return !!c.def.distant; }
+
 	var showSpots = false;
 
 	function draw() {
@@ -770,12 +794,14 @@
 		ctx.drawImage(scenery, cam, 0, W, H, 0, 0, W, H);
 		ctx.save();
 		ctx.translate(-cam, OY);
-		// far-off things (crows on their way somewhere, pelicans) pass behind the oak
+		// in the distance, behind everything in the yard
+		ambience.forEach(function (a) { if (a.far) a.far(ctx); });
+		critters.filter(isDistant).forEach(drawCritter);
+		drawLayer(Y.layers.yard, cam);
+		// others on their way somewhere, like crows, pass behind the oak
 		var far = activeEvents.filter(function (a) { return a.def.draw && a.def.behindOak; });
-		var passing = critters.filter(function (c) { return c.def.behindOak; });
-		if (far.length || passing.length) {
+		if (far.length) {
 			far.forEach(drawEvent);
-			passing.forEach(drawCritter);
 			drawLayer(Y.layers.oak, cam);
 		}
 		if (Y.SNOWMAN.nose) drawLayer(Y.layers.nose, cam);
@@ -792,7 +818,7 @@
 			ctx.globalAlpha = 1;
 		}
 		// lower on screen = closer = drawn last
-		var order = critters.filter(function (c) { return !c.def.behindOak; }).sort(function (a, b) { return (a.def.layer || 0) - (b.def.layer || 0) || a.y - b.y; });
+		var order = critters.filter(function (c) { return !isDistant(c); }).sort(function (a, b) { return (a.def.layer || 0) - (b.def.layer || 0) || a.y - b.y; });
 		order.filter(behind).forEach(drawCritter);
 		drawLayer(Y.layers.bed, cam);
 		drawProp(Y.stem, Y.stem.bend);
@@ -869,7 +895,7 @@
 		var here = Y.view.scene;
 		var def = pickOne(function (d) {
 			var at = d.scene != null ? d.scene : d.haunts;
-			return d.bird !== false && (at == null || at === here);
+			return d.bird !== false && !d.distant && (at == null || at === here);
 		});
 		if (def) spawn(def);
 		else comeOver(here);
@@ -878,7 +904,7 @@
 	// a bird on screen that isn't about to leave
 	function inSight(c) {
 		var x = c.x - Y.view.scene * W;
-		return c.def.bird !== false && !c.gone && !c.leaving && !c.hidden && c.frame !== 'hole' && x > 4 && x < W - 4 && c.y > 4 - OY;
+		return c.def.bird !== false && !c.def.distant && !c.gone && !c.leaving && !c.hidden && c.frame !== 'hole' && x > 4 && x < W - 4 && c.y > 4 - OY;
 	}
 
 	// All who are out tonight are here already, in the other scene: one of

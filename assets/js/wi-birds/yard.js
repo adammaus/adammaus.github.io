@@ -128,10 +128,13 @@
 	var BRUSH_X = 46;
 	SPOTS.brushTop = { x: W + BRUSH_X + 31, y: 102, kind: 'brush' };
 	var BRUSH_DOOR = W + BRUSH_X + 16;
-	// where a critter in the doorway shows: the lawn in front, right of the
-	// doorway's near side, and the lit part of the opening (yard boxes)
-	var BRUSH_JAMB = BRUSH_DOOR + 13;
-	var DOORWAY = [[BRUSH_JAMB, -OY, W, H], [BRUSH_DOOR + 5, GROUND - 9, 8, 9]];
+	// The doorway for a critter on its right or its left. jamb: the side of the
+	// opening nearest to it; out: which way the lawn is from there; shows: where
+	// it can be seen (yard boxes), on the lawn and in the lit part of the opening.
+	var DOORWAY = {
+		right: { jamb: BRUSH_DOOR + 13, out: 1, shows: [[BRUSH_DOOR + 13, -OY, W, H], [BRUSH_DOOR + 5, GROUND - 9, 8, 9]] },
+		left: { jamb: BRUSH_DOOR + 2, out: -1, shows: [[BRUSH_DOOR + 2 - W, -OY, W, H], [BRUSH_DOOR + 2, GROUND - 9, 8, 9]] }
+	};
 	SPOTS.pondBack = { x: W + 96, y: 133, kind: 'rim', pond: true, faceRight: true };
 	// the big lily pad, wide enough for a bullfrog (off the pond in winter)
 	SPOTS.lilyPad = { x: W + 66, y: 143, kind: 'lilyPad', faceRight: true };
@@ -377,7 +380,7 @@
 		// where things are
 		TRAY_Y: TRAY_Y, FEEDER_X: FEEDER_X, BRANCH_Y: BRANCH_Y, BRANCH_BENDS: BRANCH_BENDS, branchTop: branchTop, branchThick: branchThick,
 		TRUNK_X: OX + 266,
-		BATH_X: BATH_X, BATH_RIM: BATH_RIM, SNOWMAN: SNOWMAN, ORANGE_X: ORANGE_X, CRAB: CRAB, BOX_X: BOX_X, POND: POND, PILE_X: PILE_X, BRUSH_X: BRUSH_X, BRUSH_DOOR: BRUSH_DOOR, BRUSH_JAMB: BRUSH_JAMB, DOORWAY: DOORWAY, BED_X: BED_X,
+		BATH_X: BATH_X, BATH_RIM: BATH_RIM, SNOWMAN: SNOWMAN, ORANGE_X: ORANGE_X, CRAB: CRAB, BOX_X: BOX_X, POND: POND, PILE_X: PILE_X, BRUSH_X: BRUSH_X, BRUSH_DOOR: BRUSH_DOOR, DOORWAY: DOORWAY, BED_X: BED_X,
 		CHIMNEY: [129, 129 - OY], // where the house's smoke comes out (yard coordinates)
 		// the garden bed's plants
 		GARDEN: GARDEN, NATIVES: NATIVES, CARDINAL_X: CARDINAL_X, BLOOMS: BLOOMS,

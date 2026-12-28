@@ -193,7 +193,7 @@
 		this.t += dt;
 		if (this.task.run(this, this.t, dt)) this.task = null;
 		// all the way out of the brush pile (or off some other way)
-		if (this.doorX && !this.leaving && (this.face < 0 || frameBox(this).x >= Y.BRUSH_JAMB)) this.doorX = null;
+		if (this.doorway && !this.leaving && (this.face < 0 || frameBox(this).x >= this.doorway.jamb)) this.doorway = null;
 	};
 
 	// ---------------------------------------------------------------- tasks
@@ -382,16 +382,15 @@
 
 	// Out through the doorway of the brush pile, for a critter on foot just
 	// arriving in the garden: it starts inside and walks out to the right.
-	// Or home into it, from the right.
+	// Or home into it, from the side of the doorway it's on (api.squeezeIn).
 	function fromBrush(c) {
 		c.x = Y.BRUSH_DOOR - c.def.w / 2;
 		c.face = 1;
-		c.doorX = Y.BRUSH_DOOR;
+		c.doorway = Y.DOORWAY.right;
 	}
-	function intoBrush(c) {
+	function intoBrush(c, doorway) {
 		c.leaving = true;
-		c.doorX = Y.BRUSH_DOOR;
-		return Y.BRUSH_DOOR - c.def.w / 2; // where it's out of sight
+		c.doorway = doorway;
 	}
 
 	// Hitch up (dy < 0) or down the trunk in little jerks. Kit for climbers.
@@ -753,11 +752,11 @@
 	}
 
 	// whoever is in the brush pile's doorway fades into the dark
-	function shadeDoorway() {
-		var inside = Y.DOORWAY[1];
+	function shadeDoorway(doorway) {
+		var inside = doorway.shows[1], deepest = doorway.out > 0 ? inside[0] : inside[0] + inside[2] - 1;
 		for (var i = 0; i < 4; i++) {
 			ctx.fillStyle = 'rgba(22, 17, 15, ' + (0.8 - i * 0.2) + ')';
-			ctx.fillRect(inside[0] + i, inside[1], 1, inside[3]);
+			ctx.fillRect(deepest + i * doorway.out, inside[1], 1, inside[3]);
 		}
 	}
 
@@ -774,7 +773,7 @@
 		}
 		if (def.drawUnder) def.drawUnder(ctx, c, box, api);
 		ctx.save();
-		if (c.doorX) clipTo(Y.DOORWAY); // the rest of it is in the brush pile
+		if (c.doorway) clipTo(c.doorway.shows); // the rest of it is in the brush pile
 		if (c.within) clipTo(c.within);
 		if (c.upright) {
 			var a = def.anchor[c.frame];
@@ -790,7 +789,7 @@
 			ctx.drawImage(picture, i * w, c.row * def.h, w, h, box.x, box.y, w, h);
 		}
 		ctx.restore();
-		if (c.doorX) shadeDoorway();
+		if (c.doorway) shadeDoorway(c.doorway);
 		if (def.drawExtra) def.drawExtra(ctx, c, box, api);
 	}
 
@@ -1173,6 +1172,10 @@
 		return { x: (clientX - r.left) / r.width * W + Y.camera(), y: (clientY - r.top) / r.height * H - OY, r: r };
 	}
 
+	function within(boxes, x, y) {
+		return boxes.some(function (b) { return x >= b[0] && x < b[0] + b[2] && y >= b[1] && y < b[1] + b[3]; });
+	}
+
 	function critterAt(clientX, clientY) {
 		var p = toYard(clientX, clientY);
 		if (clientX < p.r.left || clientX >= p.r.right || clientY < p.r.top || clientY >= p.r.bottom) return null;
@@ -1181,7 +1184,7 @@
 		var order = critters.concat.apply(critters, residents).sort(function (a, b) { return (b.def.layer || 0) - (a.def.layer || 0) || b.y - a.y; });
 		for (var i = 0; i < order.length; i++) {
 			var c = order[i], w = c.def.w, h = c.def.h;
-			if (!loaded(c.def) || c.hidden || (c.doorX && x < c.doorX)) continue;
+			if (!loaded(c.def) || c.hidden || (c.doorway && !within(c.doorway.shows, x, y))) continue;
 			var s = inFrame(c, x, y);
 			if (s.x < 0 || s.y < 0 || s.x >= w || s.y >= h) continue;
 			var fi = c.def.frames.indexOf(c.frame);

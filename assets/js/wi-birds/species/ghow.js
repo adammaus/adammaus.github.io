@@ -195,7 +195,7 @@
 	// the garden's plants), in the same scene, and far enough off for a proper
 	// glide.
 	function canTake(c, m) {
-		return !m.gone && !m.leaving && !m.hidden && !m.pole && !m.doorX && m.landed && m.y === Y.GROUND &&
+		return !m.gone && !m.leaving && !m.hidden && !m.pole && !m.doorway && m.landed && m.y === Y.GROUND &&
 			Y.sceneOf(m.x) === Y.sceneOf(c.x) && Math.abs(m.x - c.x) >= 45 && m.x < Y.W + Y.BED_X - 8;
 	}
 

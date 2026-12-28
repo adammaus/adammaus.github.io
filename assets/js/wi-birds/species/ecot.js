@@ -126,9 +126,9 @@
 		},
 		leave: function (c, api) {
 			// into the brush pile, or off past the edge
-			if (c.scene && c.x > Y.BRUSH_JAMB + DOOR.near && chance(0.4)) {
-				hopTo(c, api, Y.BRUSH_JAMB + DOOR.near);
-				api.squeezeIn(c, DOOR);
+			if (c.scene && c.x > Y.DOORWAY.right.jamb + DOOR.near && chance(0.4)) {
+				hopTo(c, api, Y.DOORWAY.right.jamb + DOOR.near);
+				api.squeezeIn(c, Y.DOORWAY.right, DOOR);
 			} else {
 				hopTo(c, api, edge(c));
 				c.push(api.call(api.gone));

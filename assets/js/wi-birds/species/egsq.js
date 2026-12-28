@@ -412,17 +412,18 @@
 		c.push(run(to), api.call(api.gone));
 	}
 
-	// Home into the brush pile, for one on the lawn to the right of it.
+	// Home into the brush pile, for one on the lawn to either side of it.
 	var DOOR = { near: 21, half: 2, in: -30, sniff: 'crouch', stuck: ['dig_a', 'dig_b'], crawl: 'flop' };
-	function homeToBrush(c, api) {
-		boundTo(c, api, c.x, Y.BRUSH_JAMB + DOOR.near);
-		c.push(api.faceTo(-1));
-		api.squeezeIn(c, DOOR);
+	function toDoor(doorway) { return doorway.jamb + DOOR.near * doorway.out; } // where it stops first
+	function homeToBrush(c, api, doorway) {
+		boundTo(c, api, c.x, toDoor(doorway));
+		c.push(api.faceTo(-doorway.out));
+		api.squeezeIn(c, doorway, DOOR);
 	}
 
 	function leave(c, api) {
 		if (c.limb) { downTrunk(c, api); c.push(api.call(function (b) { offEdge(b, api); })); return; }
-		if (c.x > Y.BRUSH_JAMB + DOOR.near && chance(0.6)) { homeToBrush(c, api); return; }
+		if (c.x > toDoor(Y.DOORWAY.right) && chance(0.6)) { homeToBrush(c, api, Y.DOORWAY.right); return; }
 		if (!hunter(api) && chance(0.5)) {
 			ontoTrunk(c, treeFor(c), 96);
 			upAndAway(c, api);
@@ -448,6 +449,11 @@
 	}
 
 	function decide(c, api) {
+		if (!c.landed) {
+			c.landed = true;
+			// just in from the oak's side of the garden: often it's only on its way home
+			if (c.face > 0 && Y.sceneOf(c.x + 30) === 1 && c.x < toDoor(Y.DOORWAY.left) && chance(0.4)) { homeToBrush(c, api, Y.DOORWAY.left); return; }
+		}
 		if (c.limb) { onLimb(c, api); return; }
 		var scene = Y.sceneOf(Math.max(1, Math.min(Y.WW - 1, c.x + c.face * 30))), s = Y.season();
 		if (c.wantPole) {

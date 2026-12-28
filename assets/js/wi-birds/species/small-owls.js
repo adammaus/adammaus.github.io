@@ -27,6 +27,31 @@
 
 	// ------------------------------------------------------------ in the hole
 
+	// The hollow, in rows of pixels: an owl moving up or down inside it only
+	// shows in there.
+	var HOLE = [6, 8, 12, 14, 14, 16, 16, 16, 16, 16, 14, 14, 12, 8, 6].map(function (w, i) {
+		return [SPOTS.knot.x - w / 2, SPOTS.knot.y - 7 + i, w, 1];
+	});
+	var DEEP = 15; // this far down it's out of sight
+
+	function slide(frame, from, to, secs) {
+		return {
+			start: function (c) { c.within = HOLE; c.hidden = false; },
+			run: function (c, t) {
+				var p = Math.min(1, t / secs);
+				c.frame = frame;
+				c.hopY = Math.round(from + (to - from) * Y.ease(p));
+				if (p < 1) return false;
+				c.hopY = 0;
+				c.within = null;
+				c.hidden = to === DEEP;
+				return true;
+			}
+		};
+	}
+	function rise(c) { c.push(slide('peek', DEEP, 0, 0.45)); }
+	function sink(c, frame) { c.push(slide(frame || 'peek', 0, DEEP, 0.4)); }
+
 	function peek(c, api) {
 		c.push(api.pose('peek', rand(1, 2.5)));
 		var n = Math.floor(rand(1, 4));
@@ -37,15 +62,19 @@
 		}
 	}
 
-	function duck(c, api, secs) { c.push(api.pose('hole', secs), api.faceTo(pick([-1, 1]))); }
+	function duck(c, api, secs) {
+		sink(c);
+		c.push(api.wait(secs), api.faceTo(pick([-1, 1])));
+		rise(c);
+	}
 
 	function doze(c, api) {
 		c.push(api.pose('peek_blink', rand(4, 9)), api.pose('peek', rand(0.5, 1.2)), api.pose('peek_blink', rand(3, 6)));
 	}
 
 	function atHome(c, api) {
-		if (c.leaveSoon) { api.leave(c); return; }
-		if (c.visits-- <= 0) { c.leaveSoon = true; duck(c, api, 0.5); return; }
+		if (c.hidden) { rise(c); return; }
+		if (c.visits-- <= 0) { api.leave(c); return; }
 		if (biggerOwl(c, api)) {
 			// not coming out, but it can't help checking
 			duck(c, api, rand(2, 4));
@@ -58,7 +87,7 @@
 		else if (r < 0.7) duck(c, api, rand(1.5, 4));
 		else {
 			c.push(api.pose('peek', rand(0.4, 0.8)), api.pose('half_out', rand(1, 2)));
-			var spots = branches(api);
+			var spots = branches(c, api);
 			if (spots.length && chance(0.75)) c.push(api.fly(pick(spots)), api.faceTo(1));
 			else c.push(api.pose('peek', rand(0.5, 1)));
 		}
@@ -67,8 +96,8 @@
 	// ----------------------------------------------------------- on a branch
 
 	// in the scene on screen: the limb over the pond is part of the same oak
-	function branches(api) {
-		return api.freeSpots(function (s) { return Y.onTree(s) && Y.sceneOf(s.x) === Y.view.scene; });
+	function branches(c, api) {
+		return api.freeSpots(function (s) { return Y.onTree(s) && api.apart(c, s) && Y.sceneOf(s.x) === Y.view.scene; });
 	}
 
 	function sit(c, api) {
@@ -88,21 +117,28 @@
 		else c.push(api.faceTo(pick([-1, 1])), api.pose('side', rand(1, 2)), api.pose('side_blink', 0.18), api.pose('side', rand(0.5, 1.2)), api.faceTo(1));
 	}
 
+	// It lands on the rim, turns its back and climbs down inside.
 	function goHome(c, api) {
-		c.push(api.fly('knot'), api.pose('enter', 0.45), api.pose('hole', rand(1, 2.5)));
+		c.push(api.fly('knot', SPOTS.knot.x + 7, SPOTS.knot.y + 8), api.pose('land', 0.12), api.call(function (b) {
+			b.x = SPOTS.knot.x;
+			b.y = SPOTS.knot.y;
+		}), api.pose('enter', 0.3));
+		sink(c, 'enter');
+		c.push(api.wait(rand(1, 2.5)));
 	}
 
 	function decide(c, api) {
 		if (!c.landed) {
 			c.landed = true;
 			c.sits = Math.floor(rand(2, 5));
-			var spots = branches(api);
+			var spots = branches(c, api);
 			// already at home, or flying in
 			if (!api.isTaken('knot') && (!dark() || !spots.length || (Y.view.scene === 0 && (biggerOwl(c, api) || chance(0.6))))) {
 				api.claim(c, 'knot');
 				c.x = SPOTS.knot.x;
 				c.y = SPOTS.knot.y;
-				c.push(api.pose('hole', 0.6));
+				c.hidden = true;
+				c.push(api.wait(0.6));
 			} else if (spots.length) c.push(api.fly(pick(spots)), api.faceTo(1));
 			else api.leave(c);
 			return;
@@ -119,7 +155,10 @@
 
 	// From the hole it just drops out of sight; from a branch it flies off.
 	function away(c, api) {
-		if (c.spot === 'knot') c.push(api.pose('hole', 0.4), api.call(api.gone));
+		if (c.spot === 'knot') {
+			if (!c.hidden) sink(c);
+			c.push(api.call(api.gone));
+		}
 		else c.push(api.fly(null, Y.camera() - 25, rand(-20, 30)), api.call(api.gone));
 	}
 
@@ -131,13 +170,14 @@
 			thumb: 'perch',
 			fearless: true,
 			kit: 'flier',
+			owl: true,
 			get haunts() { return dark() ? null : 0; }, // by day it's in the hollow
 			leave: away,
 			flight: {
 				frames: o.flap,
 				glide: 'land',
 				speed: 80,
-				landFrame: function (kind) { return kind === 'knot' ? 'enter' : 'perch'; }
+				landFrame: function (kind) { return kind === 'knot' ? 'land' : 'perch'; }
 			},
 			init: function (c) {
 				c.frame = 'glide';

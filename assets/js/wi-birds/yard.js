@@ -183,7 +183,8 @@
 	// the picture for each look. The oriole's nest: a few strands, half done,
 	// done, chicks at the top (species/baor.js); it's down in winter. The orange:
 	// fresh, picked over. from: where its cells start, clear of the stem's.
-	var nest = { look: 2, x: W + 136, y: OY + 33, w: 20, h: 28 };
+	// up: whether there is a nest at all. Taken down for now, too distracting.
+	var nest = { up: false, look: 2, x: W + 136, y: OY + 33, w: 20, h: 28 };
 	var orange = { look: 0, from: 200, x: SPOTS.treatR.x + 14, y: OY + SPOTS.treatR.y - 11, w: 11, h: 11 };
 	var SEED_SEASONS = ['fall', 'winter']; // when the heads hold seed and the galls are worth opening
 	GARDEN.forEach(function (pl, i) {

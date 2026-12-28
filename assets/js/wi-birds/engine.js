@@ -33,6 +33,9 @@
  *     haunts: 0,           // optional: where it spends nearly all its time (woodpeckers
  *                          // and their oak), so no company for the other scene
  *     broad: 40,           // optional: how close to its spot (px) nobody else fits
+ *     big: true,           // optional: stands large in the foreground, so only one of
+ *                          // these per scene: the one before it moves on
+ *     owl: true,           // optional: keeps its distance from other owls (api.apart)
  *     distant: true,       // optional: far off, behind everything in the yard, so
  *                          // it's no company for the birds in it
  *     haze(),              // optional: how far it fades toward the sky (0 to 1) this
@@ -123,6 +126,14 @@
 		return critters.some(function (c) {
 			var at = c.def.broad && SPOTS[c.spot];
 			return at && Math.abs(at.x - s.x) < c.def.broad && Math.abs(at.y - s.y) < 12;
+		});
+	}
+
+	// whether an owl on this spot has the limb to itself; no matter to other birds
+	function apart(c, s) {
+		return !c.def.owl || !critters.some(function (o) {
+			var at = o !== c && o.def.owl && !o.gone && SPOTS[o.spot];
+			return at && Y.onTree(at) && Math.abs(at.x - s.x) < 44 && Math.abs(at.y - s.y) < 30;
 		});
 	}
 
@@ -463,6 +474,7 @@
 		c.frozen = 0;
 		c.leaving = true;
 		c.hidden = false;
+		c.within = null;
 		c.bug = null;
 		if (c.def.onFlush) c.def.onFlush(c, api);
 		if (c.def.flee) c.def.flee(c, api);
@@ -481,9 +493,21 @@
 			})[0];
 			if (oldest) scare(oldest);
 		}
+		if (def.big) {
+			// after what it's doing right now
+			bigOnes(homeOf(def)).forEach(function (o) { if (!o.leaving) { o.tasks = []; leave(o); } });
+		}
 		var c = new Critter(def);
 		critters.push(c);
 		return c;
+	}
+
+	// the scene a newcomer goes to
+	function homeOf(def) { return def.scene != null ? def.scene : Y.view.scene; }
+
+	// the big critters in a scene (they stick to one, c.scene)
+	function bigOnes(scene) {
+		return critters.filter(function (c) { return c.def.big && !c.gone && (c.def.scene != null ? c.def.scene : c.scene) === scene; });
 	}
 
 	function maxOf(def) {
@@ -517,8 +541,10 @@
 		return w.bySeason && w.bySeason[s] != null ? weight * w.bySeason[s] : weight;
 	}
 
-	// some don't share: a def names the one it avoids, and that goes both ways
+	// some don't share: a def names the one it avoids, and that goes both ways.
+	// A big one waits for the one before it to go
 	function avoided(def) {
+		if (def.big && bigOnes(homeOf(def)).length) return true;
 		return critters.some(function (c) { return c.def.avoids === def.code || (def.avoids && def.avoids === c.def.code); });
 	}
 
@@ -567,7 +593,7 @@
 		fly: fly, hop: hop, walk: walk, step: pace, climb: climb,
 		sally: sally, // queues a whole trip by itself
 		// spots
-		claim: claim, freeSpots: freeSpots, groupBusy: groupBusy,
+		claim: claim, freeSpots: freeSpots, apart: apart, bigOnes: bigOnes, groupBusy: groupBusy,
 		isTaken: function (name) { return !!taken[name]; },
 		// coming and going
 		spawn: spawn, leave: leave, gone: gone, fromBrush: fromBrush, intoBrush: intoBrush, scare: scare, flush: flush,
@@ -912,7 +938,7 @@
 	function comeOver(here) {
 		function away(name) { return name && Y.onTree(SPOTS[name]) && Y.sceneOf(SPOTS[name].x) !== here; }
 		var c = critters.filter(function (o) { return o.def.bird !== false && !o.gone && !o.leaving && !o.def.broad && !o.mob && !o.quarry && !o.answer && away(o.spot); })[0];
-		var seats = freeSpots(function (p, name) { return Y.onTree(p) && !away(name); });
+		var seats = freeSpots(function (p, name) { return Y.onTree(p) && !away(name) && (!c || apart(c, p)); });
 		if (!c || !seats.length) return;
 		c.clear();
 		c.push(fly(pick(seats)));

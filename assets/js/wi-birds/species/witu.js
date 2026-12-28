@@ -3,11 +3,10 @@
  *
  * Here all year, now and then. They walk in from the edge of the yard, peck
  * about for spilled corn and acorns, scratch in the leaves and walk out
- * again. In spring a tom fans his tail for a hen, who goes on eating. In
- * summer a hen brings her poults; in fall and winter a few of a sex go
- * around together. When something spooks them (a hawk, or a rustle in the brush
- * pile) they run for it. At dusk they fly up to the oak's big limb over the pond and
- * sleep there till morning.
+ * again, one at a time. In spring a tom fans his tail; in summer a hen brings
+ * her poults. When something spooks one (a hawk, or a rustle in the brush pile)
+ * it runs for it. At dusk it flies up to the oak's big limb over the pond and
+ * sleeps there till morning.
  */
 (function () {
 	'use strict';
@@ -19,7 +18,6 @@
 	var rand = Y.rand, chance = Y.chance, pick = Y.pick;
 
 	var LAWN = [[84, 205], [W + 140, W + 248]]; // where they feed, by scene
-	var ELBOW = 48; // room between two of them
 	var STEPS = ['walk_a', 'walk_b'], STEP = 0.36, SPEED = 28; // 10 px a step: a planted foot stays put
 	var RUN = ['run_a', 'run_b', 'run_c', 'run_b'], DASH = 0.09, DASHING = 135; // flat out, both feet off the ground in between
 	var BED = ['limb1', 'limb3']; // thick enough, with room above for a tom
@@ -29,7 +27,6 @@
 
 	function tom(c) { return c.sex === 'tom'; }
 	function bedtime() { return Y.timeOfDay() === 'dusk' || Y.isNight(); }
-	function others(c, api) { return api.critters().filter(function (o) { return o !== c && o.def === def && !o.gone; }); }
 	function outside(scene) { return scene ? WW + 34 : -34; } // they come and go by the yard's outer edges
 
 	// ---------------------------------------------------------- on the lawn
@@ -40,18 +37,7 @@
 		c.push(api.pose('stand', rand(0.3, 0.8)));
 	}
 
-	// Somewhere to feed that leaves the others some elbow room. When it's
-	// crowded one stays where it is, and a newcomer takes what it can get.
-	function goodPlace(c, api) {
-		var lawn = LAWN[c.scene], best = null, most = 0;
-		var flock = others(c, api).filter(function (o) { return o.y === GROUND && o.scene === c.scene; });
-		for (var i = 0; i < 12; i++) {
-			var x = rand(lawn[0], lawn[1]);
-			var room = flock.reduce(function (least, o) { return Math.min(least, Math.abs(o.goal - x)); }, 999);
-			if (room > most) { best = x; most = room; }
-		}
-		return most >= ELBOW || !c.landed ? best : null;
-	}
+	function goodPlace(c) { return rand(LAWN[c.scene][0], LAWN[c.scene][1]); }
 
 	function look(c, api) {
 		c.push(api.pose('alert', rand(0.8, 1.8)), api.pose('stand', rand(0.4, 1)), api.pose('blink', 0.13), api.pose('stand', rand(0.3, 0.8)));
@@ -85,13 +71,12 @@
 
 	// ------------------------------------------------------------- the strut
 
-	// Fanned out, wings dragging, a small slow step at a time past the hen,
-	// with a turn to the front so that she gets the full picture.
-	function strut(c, hen, api) {
-		var lawn = LAWN[c.scene], side = c.x < hen.x ? -1 : 1, x = hen.x + side * (ELBOW + 14);
-		if (x < lawn[0] - 20 || x > lawn[1] + 10) x = hen.x - side * (ELBOW + 14);
-		walkTo(c, x, api);
-		c.push(api.call(function (b) { b.face = hen.x > b.x ? 1 : -1; }));
+	// Fanned out, wings dragging, a small slow step at a time, with a turn to
+	// the front so that everybody gets the full picture.
+	function strut(c, api) {
+		var lawn = LAWN[c.scene];
+		walkTo(c, (lawn[0] + lawn[1]) / 2 + rand(-15, 15), api);
+		c.push(api.faceTo(pick([-1, 1])));
 		for (var round = 0; round < 2; round++) {
 			for (var i = 0, n = Math.floor(rand(4, 7)); i < n; i++) c.push(shuffle(round ? -1 : 1, i % 2 ? 'strut_b' : 'strut_a'));
 			c.push(api.pose('strut_a', 0.4), api.pose('strut_front', rand(1.2, 2)), api.pose('strut_blink', 0.14), api.pose('strut_front', rand(0.8, 1.4)), api.pose('strut_a', 0.4));
@@ -144,6 +129,7 @@
 
 	// the limb, if there's a free place and nobody up there who'd mind
 	function freeBed(c, api) {
+		if (api.bigOnes(1).some(function (o) { return o !== c; })) return null; // a goose, say
 		return BED.filter(function (name) {
 			return !api.critters().some(function (o) {
 				var at = o !== c && !o.gone && SPOTS[o.spot];
@@ -157,6 +143,7 @@
 		var at = SPOTS[name];
 		api.claim(c, name);
 		c.abed = true;
+		c.scene = 1; // that limb is over the pond
 		c.naps = Math.floor(rand(18, 28));
 		// the small birds up there make room
 		api.critters().forEach(function (o) { if (o !== c && o.spot && !o.def.broad && near(SPOTS[o.spot], at)) api.scare(o); });
@@ -182,35 +169,17 @@
 
 	// ----------------------------------------------------- who comes along
 
-	// By season: a tom with a hen, a hen with her poults, or a few of a kind.
-	function bringCompany(c, api) {
+	// In summer a hen usually has her poults with her.
+	function bringPoults(c) {
 		c.settled = true;
-		var s = Y.season();
-		if (c.abed || others(c, api).length) return;
-		if (s === 'summer') {
-			if (!tom(c) && !api.full(1) && !bedtime()) c.brood = newBrood(c);
-			return;
-		}
-		if (s === 'spring') { if (chance(0.7)) bring(c, tom(c) ? 'hen' : 'tom', 1, api); return; }
-		bring(c, c.sex, Math.floor(rand(0, 3)), api); // toms with toms, hens with hens
-	}
-
-	function bring(c, sex, n, api) {
-		for (var i = 1; i <= n; i++) {
-			if (api.full(-1) || api.countOf(def) >= api.maxOf(def)) return;
-			var m = api.spawn(def);
-			api.setSex(m, sex);
-			enter(m, c.scene, i * ELBOW + rand(0, 12));
-			m.settled = true;
-			m.visits = c.visits;
-		}
+		if (Y.season() === 'summer' && !tom(c) && !c.abed && !bedtime()) c.brood = newBrood(c);
 	}
 
 	// off stage, ready to walk on
-	function enter(c, scene, back) {
+	function enter(c, scene) {
 		c.scene = scene;
 		c.face = scene ? -1 : 1;
-		c.x = c.goal = outside(scene) - c.face * (back || 0);
+		c.x = c.goal = outside(scene);
 		c.y = GROUND;
 	}
 
@@ -221,7 +190,7 @@
 	}
 
 	function decide(c, api) {
-		if (!c.settled) bringCompany(c, api);
+		if (!c.settled) bringPoults(c);
 		if (c.abed) {
 			if (bedtime() && c.naps-- > 0) sleepOn(c, api);
 			else wake(c, api);
@@ -229,19 +198,17 @@
 		}
 		var bed = bedtime() && !c.brood && !c.rested && (c.errand === 'bed' || (c.landed && chance(0.5))) && freeBed(c, api);
 		if (bed) { toBed(c, bed, api); return; }
-		if (c.y !== GROUND) enter(c, Y.view.scene, 0); // no room up there after all: on foot
+		if (c.y !== GROUND) enter(c, Y.view.scene); // no room up there after all: on foot
 		if (c.landed && c.visits-- <= 0) { api.leave(c); return; }
 		if (tom(c) && c.landed && Y.season() === 'spring') {
-			var hen = others(c, api).filter(function (o) { return !tom(o) && o.landed && !o.abed && !o.leaving && o.scene === c.scene; })[0];
-			if (hen && (c.errand === 'strut' || (!c.strutted && chance(0.6)))) {
+			if (c.errand === 'strut' || (!c.strutted && chance(0.6))) {
 				c.strutted = true;
-				hen.visits = Math.max(hen.visits, 4); // not that she cares
-				strut(c, hen, api);
+				strut(c, api);
 				return;
 			}
 			if (chance(0.15)) gobble(c, api);
 		}
-		var x = !c.landed || chance(0.45) ? goodPlace(c, api) : null;
+		var x = !c.landed || chance(0.45) ? goodPlace(c) : null;
 		c.landed = true;
 		if (x != null) walkTo(c, x, api);
 		api.doOne(c, [[4, feed], [1.5, scratch], [1.5, look]]);
@@ -329,10 +296,11 @@
 		holdStill: function (c) { return c.abed; }, // up on the limb nothing can touch it
 		flee: bolt,
 		broad: 40,
+		big: true,
 		layer: -1, // the small ones go in front
-		when: { weight: 0.5, byTime: { night: 0.2 }, max: 3 },
+		when: { weight: 0.5, byTime: { night: 0.2 }, max: 2 },
 		init: function (c) {
-			enter(c, Y.view.scene, 0);
+			enter(c, Y.view.scene);
 			c.visits = Math.floor(rand(6, 11));
 			if (!Y.isNight()) return;
 			// late to bed: in from the fields
@@ -371,7 +339,7 @@
 		var c = api.cast(api.species('witu'), function (o) { return (!sex || o.sex === sex) && !o.brood; });
 		if (!c) return null;
 		if (sex && c.sex !== sex) api.setSex(c, sex);
-		c.settled = true; // nobody else comes along
+		c.settled = true; // she left the poults at home
 		c.visits = Math.max(c.visits, 5);
 		return c;
 	}
@@ -382,10 +350,8 @@
 		when: { seasons: ['spring'], times: ['dawn', 'day', 'dusk'] },
 		every: [300, 700],
 		start: function (api) {
-			var hen = cast('hen', api), him = hen && cast('tom', api);
-			if (!him || hen.abed || him.abed) return { over: true };
-			if (!hen.landed) enter(hen, Y.view.scene, 0);
-			if (!him.landed) enter(him, hen.scene, ELBOW);
+			var him = cast('tom', api);
+			if (!him || him.abed) return { over: true };
 			him.errand = 'strut';
 			return { tom: him, t: 0 };
 		},
@@ -417,7 +383,7 @@
 	});
 
 	// Everything's fine, and then it isn't. By the pond it's something in the
-	// brush pile; near the feeder they don't need much of a reason. A tom in the
+	// brush pile; near the feeder it doesn't need much of a reason. A tom in the
 	// middle of his strut wouldn't notice, and a hen stays with her poults.
 	function jumpy(c) { return c.def === def && !c.abed && !c.brood && c.errand !== 'strut' && !c.gone && !c.leaving; }
 
@@ -434,14 +400,14 @@
 	}
 
 	WIB.addEvent({
-		name: 'Something spooks the turkeys',
+		name: 'Something spooks the turkey',
 		critter: 'witu',
 		when: { times: ['dawn', 'day'] },
 		every: [400, 900],
 		start: function (api) {
 			var c = api.cast(api.species('witu'), jumpy);
 			if (!c) return { over: true };
-			if (Y.season() === 'summer') c.settled = true; // she left the poults at home
+			c.settled = true; // she left the poults at home
 			c.visits = Math.max(c.visits, 3);
 			return { bird: c, t: 0, calm: rand(2, 4), rustles: 0 };
 		},
@@ -471,28 +437,22 @@
 	});
 
 	WIB.addEvent({
-		name: 'Turkeys go to bed',
+		name: 'A turkey goes to bed',
 		critter: 'witu',
 		scene: 1,
 		when: { times: ['dusk'] },
 		every: [90, 240],
 		start: function (api) {
-			var sex = pick(def.sexes), birds = [];
-			for (var i = 0; i < 2; i++) {
-				var c = cast(null, api);
-				if (!c || c.abed || birds.indexOf(c) >= 0) c = api.species('witu') && api.countOf(def) < api.maxOf(def) ? api.spawn(def) : null;
-				if (!c) continue;
-				c.settled = true;
-				if (!c.landed) { api.setSex(c, sex); enter(c, 1, birds.length * ELBOW); }
-				birds.push(c);
-			}
-			return { birds: birds, t: 0 };
+			var c = cast(null, api);
+			if (!c) return { over: true };
+			if (!c.landed) enter(c, 1);
+			return { bird: c, t: 0 };
 		},
 		update: function (s, dt) {
 			s.t += dt;
-			// a bite to eat first, then up they go, one after the other
-			s.birds.forEach(function (c, i) { if (s.t > 9 + i * 6 && !c.abed && !c.sent) { c.sent = true; c.errand = 'bed'; } });
-			return s.t > 70 || s.birds.every(function (c) { return c.gone || (c.abed && !c.errand); });
+			// a bite to eat first
+			if (!s.over && s.t > 9 && !s.sent) { s.sent = true; if (!s.bird.abed) s.bird.errand = 'bed'; }
+			return s.over || s.t > 70 || s.bird.gone || (s.bird.abed && !s.bird.errand);
 		}
 	});
 })();

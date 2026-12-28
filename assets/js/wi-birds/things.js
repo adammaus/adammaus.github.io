@@ -116,7 +116,7 @@
 			R(270, 56, 276, 64, '#c88a3a');
 		}));
 
-		if (!winter) add('Oriole nest', '9346-Icterus-galbula', {
+		if (Y.nest.up && !winter) add('Oriole nest', '9346-Icterus-galbula', {
 			spring: 'Over the pond, one strand of grass at a time', summer: 'Over the pond, with chicks in it'
 		}[s] || 'Over the pond, empty now', picture(20, 28, 0, 0, function (R, ctx) {
 			R(0, 2, 19, 3, '#685446');

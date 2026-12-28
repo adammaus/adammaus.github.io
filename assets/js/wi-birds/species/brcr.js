@@ -46,6 +46,30 @@
 		return api.call(function (c) { c.x = x; c.y = y; c.face = face; });
 	}
 
+	// Out of sight around the back of the trunk, or into view from there, an
+	// edge at a time. side: 1 for the right edge.
+	var BEHIND = 18; // this far in from the edge nothing shows
+	function slip(y, side, back) {
+		var edge = side > 0 ? rightEdge(y) : LEFT, inside = edge - side * BEHIND;
+		var from = back ? edge : inside, move = creep(back ? inside : edge, y - 4, ['cling', 'cling_step']);
+		return {
+			start: function (c) {
+				c.x = from;
+				c.y = y;
+				c.face = -side;
+				c.hidden = false;
+				c.within = side > 0 ? [[edge - 1, -Y.OY, 60, Y.H]] : [[edge - 60, -Y.OY, 62, Y.H]]; // off the trunk
+				move.start(c);
+			},
+			run: function (c, t) {
+				if (!move.run(c, t)) return false;
+				c.within = null;
+				c.hidden = back;
+				return true;
+			}
+		};
+	}
+
 	function rest(c, api) {
 		if (chance(0.5)) c.push(api.pose('cling_probe', rand(0.25, 0.5)), api.pose('cling', rand(0.2, 0.5)));
 		if (chance(0.3)) c.push(api.pose('cling_blink', 0.12), api.pose('cling', rand(0.2, 0.6)));
@@ -62,7 +86,7 @@
 		c.push(place(api, rightEdge(y - 18), y - 18, -1), creep(rightEdge(y - 26), y - 26, edge));
 		rest(c, api);
 		// around the back
-		c.push(api.call(function (b) { b.hidden = true; }), api.wait(rand(0.9, 1.6)), place(api, LEFT, y - 40, 1), api.call(function (b) { b.hidden = false; }));
+		c.push(slip(y - 26, 1, true), api.wait(rand(0.5, 1)), slip(y - 36, -1, false));
 	}
 
 	function climb(c, api) {
@@ -77,9 +101,8 @@
 	// A hawk! Slip onto the bark in front, clear of the hollow, and flatten.
 	function holdStill(c, api) {
 		if (c.spot !== 'trunk' || c.def.flight.frames.indexOf(c.frame) >= 0 || c.frame === 'glide' || c.frame === 'tuck') return false;
-		if (c.frozenFlat) return true;
+		if (c.frozenFlat || c.hidden || c.within) return true; // or it's safe behind the trunk
 		c.clear();
-		c.hidden = false;
 		c.frozenFlat = true;
 		var y = c.y > 78 ? Math.max(c.y, 103) : Math.min(c.y, 56);
 		var x = Math.max(FRONT[0] + 6, Math.min(FRONT[1] - 8, c.x));

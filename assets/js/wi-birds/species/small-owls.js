@@ -49,8 +49,8 @@
 			}
 		};
 	}
-	function rise(c) { c.push(slide('peek', DEEP, 0, 0.45)); }
-	function sink(c, frame) { c.push(slide(frame || 'peek', 0, DEEP, 0.4)); }
+	function rise(c) { c.push(slide('peek', DEEP, 0, 0.9)); }
+	function sink(c, frame) { c.push(slide(frame || 'peek', 0, DEEP, 0.8)); }
 
 	function peek(c, api) {
 		c.push(api.pose('peek', rand(1, 2.5)));
@@ -83,8 +83,7 @@
 		}
 		if (!dark()) { doze(c, api); return; }
 		var r = Math.random();
-		if (r < 0.55) peek(c, api);
-		else if (r < 0.7) duck(c, api, rand(1.5, 4));
+		if (r < 0.7) peek(c, api);
 		else {
 			c.push(api.pose('peek', rand(0.4, 0.8)), api.pose('half_out', rand(1, 2)));
 			var spots = branches(c, api);
@@ -102,18 +101,16 @@
 
 	function sit(c, api) {
 		if (biggerOwl(c, api)) { c.push(api.pose('freeze', rand(2.5, 5))); return; }
-		if (c.def.frames.indexOf('head_bob') >= 0 && chance(0.4)) {
-			// the saw-whet's extras: judging a distance, or fluffed up against the cold
-			if (Y.isWinter() && chance(0.4)) c.push(api.pose('puff', rand(1.5, 3)), api.pose('perch', 0.4));
-			else if (chance(0.5)) {
-				for (var i = 0; i < 3; i++) c.push(api.pose('head_bob', 0.28), api.pose('perch', 0.24));
-			} else c.push(api.faceTo(pick([-1, 1])), api.pose('side', rand(0.6, 1.2)), api.pose('side_look', rand(1, 2)), api.pose('side', 0.4), api.faceTo(1));
+		if (c.def.frames.indexOf('puff') >= 0 && chance(0.4)) {
+			// the saw-whet's extras: fluffed up into a ball, or a look over its shoulder
+			if (chance(0.5)) c.push(api.pose('puff', rand(1.5, 3)), api.pose('perch', 0.4));
+			else c.push(api.faceTo(pick([-1, 1])), api.pose('side', rand(0.6, 1.2)), api.pose('side_look', rand(1, 2)), api.pose('side', 0.4), api.faceTo(1));
 			return;
 		}
 		var r = Math.random();
 		if (r < 0.3) c.push(api.pose('perch', rand(1, 2.5)), api.pose('blink', 0.18), api.pose('perch', rand(0.5, 1.5)));
 		else if (r < 0.65) c.push(api.pose('look_l', rand(0.6, 1.3)), api.pose('look_r', rand(0.6, 1.3)), api.pose('perch', rand(0.5, 1)));
-		else if (r < 0.8) c.push(api.pose('sleepy', rand(1.2, 2.5)), api.pose('blink', 0.18), api.pose('perch', 0.5));
+		else if (r < 0.8) c.push(api.pose('blink', rand(1.5, 3)), api.pose('perch', rand(0.6, 1.2))); // a nap; half-shut eyes look cross
 		else c.push(api.faceTo(pick([-1, 1])), api.pose('side', rand(1, 2)), api.pose('side_blink', 0.18), api.pose('side', rand(0.5, 1.2)), api.faceTo(1));
 	}
 

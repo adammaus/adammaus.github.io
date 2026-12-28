@@ -193,7 +193,7 @@
 		this.t += dt;
 		if (this.task.run(this, this.t, dt)) this.task = null;
 		// all the way out of the brush pile (or off some other way)
-		if (this.doorX && !this.leaving && (this.face < 0 || frameBox(this).x >= this.doorX)) this.doorX = null;
+		if (this.doorX && !this.leaving && (this.face < 0 || frameBox(this).x >= Y.BRUSH_JAMB)) this.doorX = null;
 	};
 
 	// ---------------------------------------------------------------- tasks
@@ -746,6 +746,21 @@
 		return { x: x, y: y };
 	}
 
+	function clipTo(boxes) {
+		ctx.beginPath();
+		boxes.forEach(function (b) { ctx.rect(b[0], b[1], b[2], b[3]); });
+		ctx.clip();
+	}
+
+	// whoever is in the brush pile's doorway fades into the dark
+	function shadeDoorway() {
+		var inside = Y.DOORWAY[1];
+		for (var i = 0; i < 4; i++) {
+			ctx.fillStyle = 'rgba(22, 17, 15, ' + (0.8 - i * 0.2) + ')';
+			ctx.fillRect(inside[0] + i, inside[1], 1, inside[3]);
+		}
+	}
+
 	function drawCritter(c) {
 		var def = c.def, w = def.w;
 		if (!def.sprite.alpha || c.hidden) return; // hidden: inside a nest box, say
@@ -759,16 +774,8 @@
 		}
 		if (def.drawUnder) def.drawUnder(ctx, c, box, api);
 		ctx.save();
-		if (c.doorX) { // only what has come out of the doorway shows
-			ctx.beginPath();
-			ctx.rect(c.doorX, -Y.OY, W, H);
-			ctx.clip();
-		}
-		if (c.within) {
-			ctx.beginPath();
-			c.within.forEach(function (b) { ctx.rect(b[0], b[1], b[2], b[3]); });
-			ctx.clip();
-		}
+		if (c.doorX) clipTo(Y.DOORWAY); // the rest of it is in the brush pile
+		if (c.within) clipTo(c.within);
 		if (c.upright) {
 			var a = def.anchor[c.frame];
 			ctx.translate(Math.round(c.x), Math.round(c.y));
@@ -783,6 +790,7 @@
 			ctx.drawImage(picture, i * w, c.row * def.h, w, h, box.x, box.y, w, h);
 		}
 		ctx.restore();
+		if (c.doorX) shadeDoorway();
 		if (def.drawExtra) def.drawExtra(ctx, c, box, api);
 	}
 
@@ -806,8 +814,9 @@
 
 	// walking on the lawn where the garden bed's plants stand in front
 	function behindBed(c) { return c.y === GROUND && !c.spot && Math.max(c.x, c.tail || 0) > W + Y.BED_X - Math.max(6, c.def.w / 2 - 6); }
-	// on the lawn, or just off it in a bound, back of the pond's cattails
-	function behindReeds(c) { return c.y > GROUND - 12 && c.y < GROUND + 14 && c.x > W && c.x < W + 70; }
+	// on the lawn, or just off it in a bound, back of the pond's cattails; not
+	// on the pond's rim, where they would hide a drinking bird's head
+	function behindReeds(c) { return !(c.spot && SPOTS[c.spot].pond) && c.y > GROUND - 12 && c.y < GROUND + 14 && c.x > W && c.x < W + 70; }
 	function behind(c) { return behindBed(c) || behindReeds(c); }
 
 	function isDistant(c) { return !!c.def.distant; }

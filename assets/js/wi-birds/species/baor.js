@@ -7,6 +7,7 @@
  * her. She weaves the hanging nest on the leafy bough over the pond all by
  * herself, a strand of dry grass at a time. In summer there are chicks in it,
  * and both parents bring caterpillars. The empty nest hangs on through fall.
+ * (No nest while Y.nest.up is off, and nothing about it either.)
  */
 (function () {
 	'use strict';
@@ -168,7 +169,7 @@
 		if (!c.paired) { c.paired = true; bringMate(c, api); }
 		c.load = null;
 		var kind = c.spot ? SPOTS[c.spot].kind : null;
-		var free = !api.isTaken('nest') && !api.critters().some(function (o) { return o.def === def && o !== c && o.errand; }); // one at a time
+		var free = NEST.up && !api.isTaken('nest') && !api.critters().some(function (o) { return o.def === def && o !== c && o.errand; }); // one at a time
 		if (free && c.errand === 'weave') { weave(c, api); return; }
 		if (free && c.errand === 'dinner' && dinner(c, api)) return;
 		if (kind && kind !== 'nest' && !c.busy) {
@@ -292,7 +293,8 @@
 			api.setSex(he, 'male');
 			api.setSex(she, 'female');
 			he.x = SPOTS.treatR.x; he.y = SPOTS.treatR.y; he.frame = 'pulp'; he.face = 1;
-			she.x = SPOTS.nest.x; she.y = SPOTS.nest.y; she.frame = spring() ? 'weave_a' : 'cater'; she.face = 1;
+			var at = NEST.up ? SPOTS.nest : SPOTS.limb3;
+			she.x = at.x; she.y = at.y; she.frame = NEST.up && spring() ? 'weave_a' : 'cater'; she.face = 1;
 			NEST.look = spring() ? 1 : CHICKS;
 			return [he, she];
 		}
@@ -325,24 +327,26 @@
 	}
 
 	var weaving = errand('weave', 'female'), feeding = errand('dinner');
-	WIB.addEvent({
-		name: 'Oriole weaves her nest',
-		critter: 'baor',
-		scene: 1,
-		when: { seasons: ['spring'], times: ['dawn', 'day', 'dusk'] },
-		every: [240, 600],
-		start: weaving.start,
-		update: weaving.update
-	});
-	WIB.addEvent({
-		name: 'Dinner for the oriole chicks',
-		critter: 'baor',
-		scene: 1,
-		when: { seasons: ['summer'], times: ['dawn', 'day', 'dusk'] },
-		every: [180, 420],
-		start: feeding.start,
-		update: feeding.update
-	});
+	if (NEST.up) {
+		WIB.addEvent({
+			name: 'Oriole weaves her nest',
+			critter: 'baor',
+			scene: 1,
+			when: { seasons: ['spring'], times: ['dawn', 'day', 'dusk'] },
+			every: [240, 600],
+			start: weaving.start,
+			update: weaving.update
+		});
+		WIB.addEvent({
+			name: 'Dinner for the oriole chicks',
+			critter: 'baor',
+			scene: 1,
+			when: { seasons: ['summer'], times: ['dawn', 'day', 'dusk'] },
+			every: [180, 420],
+			start: feeding.start,
+			update: feeding.update
+		});
+	}
 	WIB.addEvent({
 		name: 'The oriole takes a bow',
 		critter: 'baor',

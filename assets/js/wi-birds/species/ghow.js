@@ -8,9 +8,7 @@
  * bobs its head side to side to judge distance, and hoots with the white
  * throat puffing out (more often in the December to February courtship
  * season). It puffs up on cold nights. Sometimes it drops off the branch,
- * glides down to the snow, pounces talons first, mantles over its catch
- * for a moment with its wings draped like a cape, then flies back up or
- * off. Other times it swoops through without landing: talons out, a
+ * glides down to the snow, pounces talons first, then flies back up or off. Other times it swoops through without landing: talons out, a
  * snatch off the snow, and on it flies. And if a mouse is out in the open,
  * it may go for that, and carry it off into the night. It hunts in both
  * scenes: under the feeder, and by the pond from the limb above it.
@@ -113,23 +111,27 @@
 		ctx.globalAlpha = 1;
 	}
 
+	// free places in the oak (not the feeder roof) away from the small owls, in
+	// one scene if given
+	function seats(c, api, scene) {
+		return api.freeSpots(function (s) { return Y.onTree(s) && api.apart(c, s) && (scene == null || Y.sceneOf(s.x) === scene); });
+	}
+
 	function goBranch(c, api) {
-		var spots = api.freeSpots(Y.onTree); // not the feeder roof
+		var spots = seats(c, api);
 		if (!spots.length) return false;
 		c.push(api.fly(pick(spots)), api.faceTo(1));
 		return true;
 	}
 
-	// Drop off the branch, glide down to the snow, pounce talons first, then
-	// mantle: hunch over the catch (or an empty patch) with the wings draped.
+	// Drop off the branch, glide down to the snow and pounce talons first. The
+	// ground is no place to linger.
 	function hunt(c, api) {
 		var open = HUNT_X[Y.sceneOf(c.x)], x = rand(open[0], open[1]);
 		c.push(
 			api.pose('bob_l', 0.22), api.pose('bob_r', 0.22), api.pose('bob_l', 0.22), api.pose('perch', 0.3),
 			api.fly(null, x, Y.GROUND, { frames: ['glide'], glide: 'pounce', speed: 110, landFrame: function () { return 'pounce'; } }),
-			api.pose('pounce', 0.25),
-			api.pose('mantle', rand(0.5, 0.9)), // quick: the ground is no place to linger
-			api.pose('pounce', 0.15)
+			api.pose('pounce', 0.4)
 		);
 	}
 
@@ -193,7 +195,7 @@
 	// the garden's plants), in the same scene, and far enough off for a proper
 	// glide.
 	function canTake(c, m) {
-		return !m.gone && !m.leaving && !m.hidden && !m.pole && !m.doorX && m.landed && m.y === Y.GROUND &&
+		return !m.gone && !m.leaving && !m.hidden && !m.pole && !m.doorway && m.landed && m.y === Y.GROUND &&
 			Y.sceneOf(m.x) === Y.sceneOf(c.x) && Math.abs(m.x - c.x) >= 45 && m.x < Y.W + Y.BED_X - 8;
 	}
 
@@ -280,7 +282,7 @@
 	function stalk(c, api) {
 		var m = c.quarry;
 		if (Y.sceneOf(c.x) !== Y.sceneOf(m.x) && m.landed) {
-			var spots = api.freeSpots(function (s) { return Y.onTree(s) && Y.sceneOf(s.x) === Y.sceneOf(m.x); });
+			var spots = seats(c, api, Y.sceneOf(m.x));
 			if (spots.length) { c.push(api.fly(pick(spots)), api.faceTo(1)); return; }
 		}
 		if (canTake(c, m)) goAfter(c, m, false, api);
@@ -341,7 +343,7 @@
 		var seat = c.spot && SPOTS[c.spot];
 		if (!seat || seat.kind !== 'branch' || seat.roof || Y.sceneOf(seat.x) !== 0) {
 			// over the lawn, not the pond
-			var spots = api.freeSpots(function (s) { return Y.onTree(s) && Y.sceneOf(s.x) === 0; });
+			var spots = seats(c, api, 0);
 			if (!spots.length) { c.push(api.pose('perch', 1)); return; }
 			c.push(api.fly(pick(spots)), api.faceTo(1), api.pose('perch', rand(1, 2)));
 			return;
@@ -409,7 +411,7 @@
 			// side on, coughing up a pellet
 			'side', 'side_blink', 'queasy', 'lean', 'gape', 'pellet', 'spit', 'phew'],
 		// perched frames stand on their talons; flight frames hang from the body;
-		// pounce lands on its outstretched talons; mantle sits on the snow
+		// pounce lands on its outstretched talons (mantle isn't used)
 		anchor: {
 			perch: [28, 52], blink: [28, 52], sleepy: [28, 52], look_l: [28, 52], look_r: [28, 52], back: [28, 52],
 			bob_l: [28, 52], bob_r: [28, 52], hoot_a: [28, 52], hoot_b: [28, 52], puff: [28, 52],
@@ -419,6 +421,7 @@
 			lean: [20, 52], gape: [20, 52], pellet: [20, 52], spit: [20, 52]
 		},
 		kit: 'flier',
+		owl: true,
 		fearless: true,
 		flight: {
 			frames: FLAPS,

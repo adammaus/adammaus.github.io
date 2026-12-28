@@ -118,6 +118,33 @@
 		return true;
 	};
 
+	// Queues the way into the brush pile through a doorway (Y.DOORWAY.right or
+	// left), from the lawn right in front of it: head and shoulders in, a wriggle with its rump sticking out,
+	// and through. o: near, half and in, how far its middle (c.x) is from the
+	// doorway's near side when it sniffs at it, is stuck and is out of sight;
+	// sniff, stuck (two frames) and crawl, the frames for each.
+	api.squeezeIn = function (c, doorway, o) {
+		function at(far) { return doorway.jamb + far * doorway.out; }
+		function creep(from, to, frame, secs) {
+			return { run: function (b, t) {
+				var p = Math.min(1, t / secs);
+				b.frame = frame;
+				b.x = at(from + (to - from) * p);
+				return p >= 1;
+			} };
+		}
+		c.push(api.call(function (b) {
+			api.intoBrush(b, doorway);
+			b.x = at(o.near);
+			b.face = -doorway.out;
+			b.hopY = 0;
+		}), api.pose(o.sniff, rand(0.4, 0.9)), creep(o.near, o.half, o.stuck[0], 0.35));
+		for (var i = 0, n = Math.floor(rand(3, 6)); i < n; i++) {
+			c.push(api.pose(o.stuck[1], 0.13), api.set('x', at(o.half - 2)), api.pose(o.stuck[0], 0.13), api.set('x', at(o.half)));
+		}
+		c.push(api.pose(o.stuck[0], rand(0.3, 0.6)), creep(o.half, o.in, o.crawl, 0.55), api.call(api.gone));
+	};
+
 	// Little ones in single file behind c, each keeping up with the one in
 	// front: to be called with every update. gaps: how far the first and the
 	// others stay behind (px); speed: px a second.

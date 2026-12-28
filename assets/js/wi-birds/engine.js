@@ -33,6 +33,9 @@
  *     haunts: 0,           // optional: where it spends nearly all its time (woodpeckers
  *                          // and their oak), so no company for the other scene
  *     broad: 40,           // optional: how close to its spot (px) nobody else fits
+ *     big: true,           // optional: stands large in the foreground, so only one of
+ *                          // these per scene: the one before it moves on
+ *     owl: true,           // optional: keeps its distance from other owls (api.apart)
  *     distant: true,       // optional: far off, behind everything in the yard, so
  *                          // it's no company for the birds in it
  *     haze(),              // optional: how far it fades toward the sky (0 to 1) this
@@ -126,6 +129,14 @@
 		});
 	}
 
+	// whether an owl on this spot has the limb to itself; no matter to other birds
+	function apart(c, s) {
+		return !c.def.owl || !critters.some(function (o) {
+			var at = o !== c && o.def.owl && !o.gone && SPOTS[o.spot];
+			return at && Y.onTree(at) && Math.abs(at.x - s.x) < 44 && Math.abs(at.y - s.y) < 30;
+		});
+	}
+
 	function groupBusy(group, me) {
 		return Object.keys(taken).some(function (k) {
 			return taken[k] && taken[k] !== me && SPOTS[k].group === group;
@@ -182,7 +193,7 @@
 		this.t += dt;
 		if (this.task.run(this, this.t, dt)) this.task = null;
 		// all the way out of the brush pile (or off some other way)
-		if (this.doorX && !this.leaving && (this.face < 0 || frameBox(this).x >= this.doorX)) this.doorX = null;
+		if (this.doorway && !this.leaving && (this.face < 0 || frameBox(this).x >= this.doorway.jamb)) this.doorway = null;
 	};
 
 	// ---------------------------------------------------------------- tasks
@@ -371,16 +382,15 @@
 
 	// Out through the doorway of the brush pile, for a critter on foot just
 	// arriving in the garden: it starts inside and walks out to the right.
-	// Or home into it, from the right.
+	// Or home into it, from the side of the doorway it's on (api.squeezeIn).
 	function fromBrush(c) {
 		c.x = Y.BRUSH_DOOR - c.def.w / 2;
 		c.face = 1;
-		c.doorX = Y.BRUSH_DOOR;
+		c.doorway = Y.DOORWAY.right;
 	}
-	function intoBrush(c) {
+	function intoBrush(c, doorway) {
 		c.leaving = true;
-		c.doorX = Y.BRUSH_DOOR;
-		return Y.BRUSH_DOOR - c.def.w / 2; // where it's out of sight
+		c.doorway = doorway;
 	}
 
 	// Hitch up (dy < 0) or down the trunk in little jerks. Kit for climbers.
@@ -463,6 +473,7 @@
 		c.frozen = 0;
 		c.leaving = true;
 		c.hidden = false;
+		c.within = null;
 		c.bug = null;
 		if (c.def.onFlush) c.def.onFlush(c, api);
 		if (c.def.flee) c.def.flee(c, api);
@@ -481,9 +492,21 @@
 			})[0];
 			if (oldest) scare(oldest);
 		}
+		if (def.big) {
+			// after what it's doing right now
+			bigOnes(homeOf(def)).forEach(function (o) { if (!o.leaving) { o.tasks = []; leave(o); } });
+		}
 		var c = new Critter(def);
 		critters.push(c);
 		return c;
+	}
+
+	// the scene a newcomer goes to
+	function homeOf(def) { return def.scene != null ? def.scene : Y.view.scene; }
+
+	// the big critters in a scene (they stick to one, c.scene)
+	function bigOnes(scene) {
+		return critters.filter(function (c) { return c.def.big && !c.gone && (c.def.scene != null ? c.def.scene : c.scene) === scene; });
 	}
 
 	function maxOf(def) {
@@ -517,8 +540,10 @@
 		return w.bySeason && w.bySeason[s] != null ? weight * w.bySeason[s] : weight;
 	}
 
-	// some don't share: a def names the one it avoids, and that goes both ways
+	// some don't share: a def names the one it avoids, and that goes both ways.
+	// A big one waits for the one before it to go
 	function avoided(def) {
+		if (def.big && bigOnes(homeOf(def)).length) return true;
 		return critters.some(function (c) { return c.def.avoids === def.code || (def.avoids && def.avoids === c.def.code); });
 	}
 
@@ -567,7 +592,7 @@
 		fly: fly, hop: hop, walk: walk, step: pace, climb: climb,
 		sally: sally, // queues a whole trip by itself
 		// spots
-		claim: claim, freeSpots: freeSpots, groupBusy: groupBusy,
+		claim: claim, freeSpots: freeSpots, apart: apart, bigOnes: bigOnes, groupBusy: groupBusy,
 		isTaken: function (name) { return !!taken[name]; },
 		// coming and going
 		spawn: spawn, leave: leave, gone: gone, fromBrush: fromBrush, intoBrush: intoBrush, scare: scare, flush: flush,
@@ -720,6 +745,21 @@
 		return { x: x, y: y };
 	}
 
+	function clipTo(boxes) {
+		ctx.beginPath();
+		boxes.forEach(function (b) { ctx.rect(b[0], b[1], b[2], b[3]); });
+		ctx.clip();
+	}
+
+	// whoever is in the brush pile's doorway fades into the dark
+	function shadeDoorway(doorway) {
+		var inside = doorway.shows[1], deepest = doorway.out > 0 ? inside[0] : inside[0] + inside[2] - 1;
+		for (var i = 0; i < 4; i++) {
+			ctx.fillStyle = 'rgba(22, 17, 15, ' + (0.8 - i * 0.2) + ')';
+			ctx.fillRect(deepest + i * doorway.out, inside[1], 1, inside[3]);
+		}
+	}
+
 	function drawCritter(c) {
 		var def = c.def, w = def.w;
 		if (!def.sprite.alpha || c.hidden) return; // hidden: inside a nest box, say
@@ -733,16 +773,8 @@
 		}
 		if (def.drawUnder) def.drawUnder(ctx, c, box, api);
 		ctx.save();
-		if (c.doorX) { // only what has come out of the doorway shows
-			ctx.beginPath();
-			ctx.rect(c.doorX, -Y.OY, W, H);
-			ctx.clip();
-		}
-		if (c.within) {
-			ctx.beginPath();
-			c.within.forEach(function (b) { ctx.rect(b[0], b[1], b[2], b[3]); });
-			ctx.clip();
-		}
+		if (c.doorway) clipTo(c.doorway.shows); // the rest of it is in the brush pile
+		if (c.within) clipTo(c.within);
 		if (c.upright) {
 			var a = def.anchor[c.frame];
 			ctx.translate(Math.round(c.x), Math.round(c.y));
@@ -757,6 +789,7 @@
 			ctx.drawImage(picture, i * w, c.row * def.h, w, h, box.x, box.y, w, h);
 		}
 		ctx.restore();
+		if (c.doorway) shadeDoorway(c.doorway);
 		if (def.drawExtra) def.drawExtra(ctx, c, box, api);
 	}
 
@@ -780,8 +813,9 @@
 
 	// walking on the lawn where the garden bed's plants stand in front
 	function behindBed(c) { return c.y === GROUND && !c.spot && Math.max(c.x, c.tail || 0) > W + Y.BED_X - Math.max(6, c.def.w / 2 - 6); }
-	// on the lawn, or just off it in a bound, back of the pond's cattails
-	function behindReeds(c) { return c.y > GROUND - 12 && c.y < GROUND + 14 && c.x > W && c.x < W + 70; }
+	// on the lawn, or just off it in a bound, back of the pond's cattails; not
+	// on the pond's rim, where they would hide a drinking bird's head
+	function behindReeds(c) { return !(c.spot && SPOTS[c.spot].pond) && c.y > GROUND - 12 && c.y < GROUND + 14 && c.x > W && c.x < W + 70; }
 	function behind(c) { return behindBed(c) || behindReeds(c); }
 
 	function isDistant(c) { return !!c.def.distant; }
@@ -912,7 +946,7 @@
 	function comeOver(here) {
 		function away(name) { return name && Y.onTree(SPOTS[name]) && Y.sceneOf(SPOTS[name].x) !== here; }
 		var c = critters.filter(function (o) { return o.def.bird !== false && !o.gone && !o.leaving && !o.def.broad && !o.mob && !o.quarry && !o.answer && away(o.spot); })[0];
-		var seats = freeSpots(function (p, name) { return Y.onTree(p) && !away(name); });
+		var seats = freeSpots(function (p, name) { return Y.onTree(p) && !away(name) && (!c || apart(c, p)); });
 		if (!c || !seats.length) return;
 		c.clear();
 		c.push(fly(pick(seats)));
@@ -1138,6 +1172,10 @@
 		return { x: (clientX - r.left) / r.width * W + Y.camera(), y: (clientY - r.top) / r.height * H - OY, r: r };
 	}
 
+	function within(boxes, x, y) {
+		return boxes.some(function (b) { return x >= b[0] && x < b[0] + b[2] && y >= b[1] && y < b[1] + b[3]; });
+	}
+
 	function critterAt(clientX, clientY) {
 		var p = toYard(clientX, clientY);
 		if (clientX < p.r.left || clientX >= p.r.right || clientY < p.r.top || clientY >= p.r.bottom) return null;
@@ -1146,7 +1184,7 @@
 		var order = critters.concat.apply(critters, residents).sort(function (a, b) { return (b.def.layer || 0) - (a.def.layer || 0) || b.y - a.y; });
 		for (var i = 0; i < order.length; i++) {
 			var c = order[i], w = c.def.w, h = c.def.h;
-			if (!loaded(c.def) || c.hidden || (c.doorX && x < c.doorX)) continue;
+			if (!loaded(c.def) || c.hidden || (c.doorway && !within(c.doorway.shows, x, y))) continue;
 			var s = inFrame(c, x, y);
 			if (s.x < 0 || s.y < 0 || s.x >= w || s.y >= h) continue;
 			var fi = c.def.frames.indexOf(c.frame);

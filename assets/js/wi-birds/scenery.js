@@ -782,7 +782,7 @@
 	// rows (or, for the orange, columns) of its own.
 	function drawProps(c) {
 		drawStem(c);
-		if (drawn(art.nest) && !isWinter()) drawNests(c);
+		if (Y.nest.up && drawn(art.nest) && !isWinter()) drawNests(c);
 		var o = Y.orange;
 		if (drawn(art.treats) && Y.orioleSeason()) c.drawImage(art.treats, 0, 0, 2 * o.w, o.h, o.from, o.y, 2 * o.w, o.h);
 	}

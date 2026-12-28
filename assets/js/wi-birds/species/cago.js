@@ -17,7 +17,7 @@
 	var W = Y.W, GROUND = Y.GROUND;
 	var rand = Y.rand, chance = Y.chance, pick = Y.pick;
 
-	var LANES = [138, 142]; // water lines, one goose to each
+	var LANES = [138, 142]; // water lines, a goose picks one
 	var SWIM = [[W + 62, W + 146], [W + 108, W + 140]]; // the nearer lane stays clear of the frog's lily pad
 	var BANK = W + 188, SHORE = W + 148; // where it steps out, and the water in front of that
 	var GRASS = [W + 190, W + 250];
@@ -154,9 +154,6 @@
 
 	function onPond(c, api) {
 		var lane = SWIM[c.lane], x = rand(lane[0], lane[1]), r = Math.random();
-		// leave the other goose some room
-		var other = api.critters().filter(function (o) { return o !== c && o.def === c.def && onWater(o.x); })[0];
-		if (other && Math.abs(x - other.x) < 40) x = lane[0] + lane[1] - x;
 		c.push(swim(x, LANES[c.lane]));
 		if (r < 0.35) c.push(api.pose('swim_low', rand(0.8, 1.6)), api.pose('swim', rand(0.6, 1.5)));
 		else if (r < 0.65) c.push(api.pose('preen', rand(1.4, 3)), api.pose('swim', rand(0.4, 1)));
@@ -189,14 +186,6 @@
 			}
 			var lane = SWIM[c.lane];
 			c.push(splashDown(api, c.face < 0 ? rand(lane[0], lane[0] + 20) : rand(W + 108, lane[1]), LANES[c.lane]), api.pose('swim', rand(0.6, 1.4)));
-			if (!c.mate && !api.full() && api.countOf(c.def) < api.maxOf(c.def) && chance(0.5)) {
-				var m = api.spawn(c.def); // they usually come in twos
-				m.mate = true;
-				m.brood = null;
-				m.x = c.x - c.face * 60;
-				m.y = c.y - 12;
-				m.face = c.face;
-			}
 			return;
 		}
 		if (--c.visits < 0) { api.leave(c); return; }
@@ -260,18 +249,18 @@
 		},
 		kit: 'flier',
 		scene: 1,
+		big: true,
 		fearless: true, // nothing in this yard argues with a goose
-		when: { seasons: ['spring', 'fall'], times: ['dawn', 'day', 'dusk'], weight: 0.6, max: 2 },
+		when: { seasons: ['spring', 'fall'], times: ['dawn', 'day', 'dusk'], weight: 0.6, max: 1 },
 		init: function (c) {
-			var other = WIB.api.critters().filter(function (o) { return o !== c && o.def === c.def && !o.gone; })[0];
 			c.swims = 0;
-			c.lane = other ? 1 - other.lane : 0;
+			c.lane = pick([0, 1]);
 			c.visits = Math.floor(rand(4, 9));
 			c.face = chance(0.7) ? -1 : 1;
 			c.x = c.face < 0 ? Y.WW + 30 : W - 30;
 			c.y = rand(-20, 10);
 			c.frame = 'up';
-			if (Y.season() === 'spring' && !(other && other.brood) && chance(0.4)) {
+			if (Y.season() === 'spring' && chance(0.4)) {
 				c.x = Y.WW + 30;
 				c.y = GROUND;
 				c.face = -1;

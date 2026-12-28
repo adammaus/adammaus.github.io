@@ -42,8 +42,33 @@
 		};
 	}
 
-	function place(api, x, y, face) {
-		return api.call(function (c) { c.x = x; c.y = y; c.face = face; });
+	function place(api, x, y, face, frame) {
+		return api.call(function (c) { c.x = x; c.y = y; c.face = face; c.frame = frame; });
+	}
+
+	// Out of sight around the back of the trunk, or into view from there. Its
+	// belly is against the bark, so from here its white front shows past the
+	// trunk's edge. side: 1 for the right edge.
+	var BESIDE = 4, BEHIND = -8; // its middle from the edge: most of it in view, and none
+	function slip(y, side, back) {
+		var edge = side > 0 ? rightEdge(y) : LEFT, beside = edge + side * BESIDE, behind = edge + side * BEHIND;
+		var from = back ? beside : behind, move = creep(back ? behind : beside, y - 4, ['belly', 'belly_step']);
+		return {
+			start: function (c) {
+				c.x = from;
+				c.y = y;
+				c.face = -side;
+				c.hidden = false;
+				c.within = side > 0 ? [[edge - 1, -Y.OY, 60, Y.H]] : [[edge - 60, -Y.OY, 62, Y.H]]; // off the trunk
+				move.start(c);
+			},
+			run: function (c, t) {
+				if (!move.run(c, t)) return false;
+				c.within = null;
+				c.hidden = back;
+				return true;
+			}
+		};
 	}
 
 	function rest(c, api) {
@@ -57,12 +82,12 @@
 		var edge = ['cling', 'cling_step'], bark = ['back', 'back_step'];
 		c.push(creep(LEFT, y - 4, edge));
 		rest(c, api);
-		c.push(creep(LEFT, y - 8, edge), place(api, FRONT[0], y - 8, 1), creep(FRONT[1], y - 18, bark));
+		c.push(creep(LEFT, y - 8, edge), place(api, FRONT[0], y - 8, 1, 'back'), creep(FRONT[1], y - 18, bark));
 		if (chance(0.5)) c.push(api.pose('back_look', rand(0.4, 0.8)), api.pose('back', 0.2));
-		c.push(place(api, rightEdge(y - 18), y - 18, -1), creep(rightEdge(y - 26), y - 26, edge));
+		c.push(place(api, rightEdge(y - 18), y - 18, -1, 'cling'), creep(rightEdge(y - 26), y - 26, edge));
 		rest(c, api);
 		// around the back
-		c.push(api.call(function (b) { b.hidden = true; }), api.wait(rand(0.9, 1.6)), place(api, LEFT, y - 40, 1), api.call(function (b) { b.hidden = false; }));
+		c.push(slip(y - 26, 1, true), api.wait(rand(0.5, 1)), slip(y - 36, -1, false), place(api, LEFT, y - 40, 1, 'cling'));
 	}
 
 	function climb(c, api) {
@@ -77,9 +102,8 @@
 	// A hawk! Slip onto the bark in front, clear of the hollow, and flatten.
 	function holdStill(c, api) {
 		if (c.spot !== 'trunk' || c.def.flight.frames.indexOf(c.frame) >= 0 || c.frame === 'glide' || c.frame === 'tuck') return false;
-		if (c.frozenFlat) return true;
+		if (c.frozenFlat || c.hidden || c.within) return true; // or it's safe behind the trunk
 		c.clear();
-		c.hidden = false;
 		c.frozenFlat = true;
 		var y = c.y > 78 ? Math.max(c.y, 103) : Math.min(c.y, 56);
 		var x = Math.max(FRONT[0] + 6, Math.min(FRONT[1] - 8, c.x));
@@ -116,12 +140,13 @@
 		w: 28, h: 28,
 		thumb: 'cling',
 		frames: ['cling', 'cling_blink', 'cling_step', 'cling_probe', 'back', 'back_step', 'back_look', 'freeze',
-			'perch', 'perch_blink', 'up', 'down', 'glide', 'tuck'],
-		// the edge of the trunk for cling; the middle of the bird on the bark for back and freeze
+			'perch', 'perch_blink', 'up', 'down', 'glide', 'tuck', 'belly', 'belly_step'],
+		// the edge of the trunk for cling; the middle of the bird on the bark for back, freeze and belly
 		anchor: {
 			cling: [23, 12], cling_blink: [23, 12], cling_step: [23, 12], cling_probe: [23, 12],
 			back: [14, 13], back_step: [14, 13], back_look: [14, 13], freeze: [14, 13],
-			perch: [14, 28], perch_blink: [14, 28], up: [14, 21], down: [14, 8], glide: [14, 21], tuck: [14, 21]
+			perch: [14, 28], perch_blink: [14, 28], up: [14, 21], down: [14, 8], glide: [14, 21], tuck: [14, 21],
+			belly: [14, 13], belly_step: [14, 13]
 		},
 		kit: 'climber',
 		haunts: 0,

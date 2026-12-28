@@ -8,7 +8,7 @@
  * eats the seed off the snowman's hat, or runs off with its carrot nose. It
  * goes up the oak and out along the low limb, where the birds make way for
  * it, and comes back down head first. Two of them chase each other along the
- * limb.
+ * limb. In the garden it often goes home into the brush pile, rump last.
  * Not a bird, so no banding code.
  */
 (function () {
@@ -407,12 +407,23 @@
 	}
 
 	function offEdge(c, api) {
-		var cam = Y.sceneOf(c.x) * W, to = c.x < cam + W / 2 ? cam - 30 : cam + W + 30;
+		// in the garden always to the right: the brush pile is in the way on the left
+		var garden = Y.sceneOf(c.x) === 1, to = garden ? Y.WW + 30 : c.x < W / 2 ? -30 : W + 30;
 		c.push(run(to), api.call(api.gone));
+	}
+
+	// Home into the brush pile, for one on the lawn to either side of it.
+	var DOOR = { near: 21, half: 2, in: -30, sniff: 'crouch', stuck: ['dig_a', 'dig_b'], crawl: 'flop' };
+	function toDoor(doorway) { return doorway.jamb + DOOR.near * doorway.out; } // where it stops first
+	function homeToBrush(c, api, doorway) {
+		boundTo(c, api, c.x, toDoor(doorway));
+		c.push(api.faceTo(-doorway.out));
+		api.squeezeIn(c, doorway, DOOR);
 	}
 
 	function leave(c, api) {
 		if (c.limb) { downTrunk(c, api); c.push(api.call(function (b) { offEdge(b, api); })); return; }
+		if (c.x > toDoor(Y.DOORWAY.right) && chance(0.6)) { homeToBrush(c, api, Y.DOORWAY.right); return; }
 		if (!hunter(api) && chance(0.5)) {
 			ontoTrunk(c, treeFor(c), 96);
 			upAndAway(c, api);
@@ -438,6 +449,11 @@
 	}
 
 	function decide(c, api) {
+		if (!c.landed) {
+			c.landed = true;
+			// just in from the oak's side of the garden: often it's only on its way home
+			if (c.face > 0 && Y.sceneOf(c.x + 30) === 1 && c.x < toDoor(Y.DOORWAY.left) && chance(0.4)) { homeToBrush(c, api, Y.DOORWAY.left); return; }
+		}
 		if (c.limb) { onLimb(c, api); return; }
 		var scene = Y.sceneOf(Math.max(1, Math.min(Y.WW - 1, c.x + c.face * 30))), s = Y.season();
 		if (c.wantPole) {

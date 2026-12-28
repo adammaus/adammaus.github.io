@@ -16,6 +16,9 @@
 
 	var LAWN = [[Y.BATH_X + 26, Y.OX + 230], [W + 190, W + 335]]; // in the garden, in behind the plants too
 
+	// squeezing into the brush pile, see api.squeezeIn
+	var DOOR = { near: 14, half: 1, in: -24, sniff: 'freeze', stuck: ['hop_a', 'freeze'], crawl: 'hop_a' };
+
 	// gather, spring, land
 	function hop(dx) {
 		var sx;
@@ -123,8 +126,13 @@
 		},
 		leave: function (c, api) {
 			// into the brush pile, or off past the edge
-			hopTo(c, api, c.scene && c.x > Y.BRUSH_DOOR + 20 && chance(0.4) ? api.intoBrush(c) : edge(c));
-			c.push(api.call(api.gone));
+			if (c.scene && c.x > Y.DOORWAY.right.jamb + DOOR.near && chance(0.4)) {
+				hopTo(c, api, Y.DOORWAY.right.jamb + DOOR.near);
+				api.squeezeIn(c, Y.DOORWAY.right, DOOR);
+			} else {
+				hopTo(c, api, edge(c));
+				c.push(api.call(api.gone));
+			}
 		},
 		flee: function (c, api) {
 			c.hopY = 0;

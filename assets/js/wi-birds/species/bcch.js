@@ -449,21 +449,9 @@
 		}
 	}
 
-	// ---------------------------------------------- Santa hats, December 24 to January 2
-
-	// Facing right, the tip flopping back. The two white rows are the brim.
-	var HAT = [
-		'.....ooo....',
-		'...oorrRoo..',
-		'..orrrrrrRo.',
-		'.oorrrrrrrro',
-		'oWWoWWWWWWWW',
-		'oWWowwwwwwww',
-		'.oo.........'
-	];
-	var HAT_COLORS = { o: '#6e0f18', r: '#c8202c', R: '#e8505a', W: '#ffffff', w: '#cfd8e2' };
-	// Where the brim sits in each frame: its left end and upper row, in sprite
-	// pixels. Upside down when the bird is (it must be on tight).
+	// Where the brim of its holiday hat (hats.js) sits in each frame: its left
+	// end and upper row, in sprite pixels. Upside down when the bird is (it must
+	// be on tight).
 	var BRIM = {
 		front: [10, 12], blink: [10, 12], look_l: [10, 12], look_r: [10, 12], puff: [10, 13],
 		front_hold: [10, 13], front_bow: [10, 15], front_peck: [10, 16],
@@ -476,30 +464,12 @@
 		hang: [17, 15, true], hang_peck: [17, 10, true]
 	};
 
-	// what it wears today, for the list too; above: rows over the head
-	function hat() { return Y.specialDay() === 'christmas' ? { above: 4, draw: drawHat } : null; }
-
-	function drawHat(ctx, c, box) {
-		var brim = BRIM[c.frame];
-		if (!brim) return;
-		HAT.forEach(function (row, j) {
-			var y = box.y + brim[1] + (brim[2] ? 4 - j : j - 4);
-			for (var i = 0; i < row.length; i++) {
-				if (row[i] === '.') continue;
-				var x = brim[0] - 4 + i;
-				ctx.fillStyle = HAT_COLORS[row[i]];
-				ctx.fillRect(c.face > 0 ? box.x + x : box.x + c.def.w - 1 - x, y, 1, 1);
-			}
-		});
-	}
-
 	// Bathing birds sit in the water; a carried seed shows in the bill.
 	function drawExtra(ctx, c, box, api) {
 		if (c.scold && c.mob) drawDees(ctx, c, c.mob.ev.level);
-		if (hat()) drawHat(ctx, c, box);
 		if (c.crown && (c.frame === 'front' || c.frame === 'blink')) {
-			if (hat()) Y.drawCrown(ctx, Math.round(c.x) - (c.face > 0 ? 4 : 1), Math.round(c.y) - 23); // on top of the hat
-			else Y.drawCrown(ctx, Math.round(c.x) - 2, Math.round(c.y) - 20);
+			var hat = WIB.hats.worn(c) || { crown: 0, lean: [0, 0] }; // it goes on top of that
+			Y.drawCrown(ctx, Math.round(c.x) - 2 - hat.lean[c.face > 0 ? 0 : 1], Math.round(c.y) - 20 - hat.crown);
 		}
 		if (c.frame === 'bathe_dip' || c.frame === 'bathe_flick') {
 			api.drawBathWater(ctx, c, 6, 2);
@@ -545,7 +515,7 @@
 			grab: [15, 28], carry_perch: [17, 28], carry_perch_b: [17, 28],
 			carry_fly: [16, 27], carry_fly_down: [16, 27], carry_tuck: [17, 26]
 		},
-		hat: hat,
+		brim: BRIM, dressesUp: true,
 		kit: 'flier',
 		flight: {
 			frames: ['up', 'down'],

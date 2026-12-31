@@ -302,7 +302,7 @@
 
 	// Up on top, for the seed on the hat.
 	function eatHat(c, api, side) {
-		c.push(leap(MAN.x, MAN.top), api.pose('stand', rand(0.3, 0.6)));
+		c.push(leap(MAN.x, SPOTS.snowHat.y), api.pose('stand', rand(0.3, 0.6)));
 		eat(c, api);
 		if (chance(0.5)) { c.push(api.faceTo(side)); eat(c, api); }
 		c.push(leap(MAN.x + side * 32, GROUND), api.call(function (b) { api.claim(b, null); }));

@@ -42,6 +42,8 @@
  *                          // hour. For what is drawn small and without an outline
  *     residents() -> [...], // optional: always there while in season (the cows on
  *                          // the hill); its file moves and draws them itself
+ *     brim: {...},         // optional: it can wear a hat, see hats.js; dressesUp: true
+ *                          // puts one on it for the holidays
  *     still(api) -> critters
  *   });
  *
@@ -57,6 +59,9 @@
  *     scene: 0,                    // optional: where it happens; its button goes there
  *     when: { seasons: [...], times: [...] }, every: [min, max], // seconds
  *           // optional day: 'christmas' is one of Y.specialDay()'s, and only then
+ *     solo: true,                  // optional: no other event starts by itself while this
+ *                                  // one is on, and it waits for its scene to be on
+ *                                  // screen and the others to be over
  *     start(api) -> state, update(state, dt, api) -> done, draw(ctx, state)
  *   });
  */
@@ -488,7 +493,7 @@
 		if (packed()) {
 			// a scene needs the room: whoever has been here longest flies off
 			var oldest = critters.filter(function (c) {
-				return !c.gone && !c.leaving && !c.mob && !c.battle && !c.chase && !c.ninja && !stays(c) && c.def !== def;
+				return !c.gone && !c.leaving && !c.mob && !c.battle && !c.chase && !c.ninja && !c.partyHat && !stays(c) && c.def !== def;
 			})[0];
 			if (oldest) scare(oldest);
 		}
@@ -790,6 +795,7 @@
 		}
 		ctx.restore();
 		if (c.doorway) shadeDoorway(c.doorway);
+		if (def.brim && WIB.hats) WIB.hats.draw(ctx, c, box);
 		if (def.drawExtra) def.drawExtra(ctx, c, box, api);
 	}
 
@@ -953,10 +959,11 @@
 	}
 
 	function runEvents(dt) {
+		var solo = activeEvents.some(function (a) { return a.def.solo; });
 		events.forEach(function (ev) {
-			if (!inSeason(ev) || isOn(ev)) return;
+			if (!inSeason(ev) || isOn(ev) || solo) return;
 			ev.wait -= dt;
-			if (ev.wait > 0) return;
+			if (ev.wait > 0 || (ev.solo && (activeEvents.length || ev.scene !== Y.view.scene))) return;
 			ev.wait = rand(ev.every[0], ev.every[1]);
 			startEvent(ev);
 		});

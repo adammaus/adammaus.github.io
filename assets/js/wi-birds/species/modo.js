@@ -197,6 +197,12 @@
 		forage(c, api, c.x);
 	}
 
+	// where a party hat (hats.js) sits, for the New Year's party (events/party.js)
+	var BRIM = {
+		front: [18, 15], blink: [18, 15], puff: [18, 18], perch: [28, 16], walk_a: [31, 18], walk_b: [26, 16], coo: [27, 18],
+		up: [28, 28], down: [28, 6], glide: [28, 28], burst: [28, 25], tuck: [28, 28]
+	};
+
 	WIB.addSpecies({
 		code: 'modo',
 		name: 'Mourning Dove',
@@ -217,6 +223,7 @@
 			tuck: [22, 37],
 			preen: [25, 37], preen_b: [25, 37], preen_tail: [25, 37]
 		},
+		brim: BRIM,
 		kit: 'flier',
 		flight: {
 			frames: ['up', 'down'],

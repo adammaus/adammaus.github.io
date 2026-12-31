@@ -194,6 +194,13 @@
 		forage(c, api);
 	}
 
+	// where a party hat (hats.js) sits, for the New Year's party (events/party.js)
+	var BRIM = {
+		front: [14, 10], blink: [14, 10], perch: [17, 10], crest: [19, 9], pass: [18, 12],
+		hop_crouch: [17, 12], hop_air: [17, 9],
+		up: [22, 22], down: [22, 5], glide: [18, 10], tuck: [22, 22]
+	};
+
 	WIB.addSpecies({
 		code: 'noca',
 		name: 'Northern Cardinal',
@@ -210,6 +217,7 @@
 			peck: [15, 31], pass: [16, 31],
 			up: [17, 31], down: [17, 14], tuck: [17, 31], glide: [20, 28]
 		},
+		brim: BRIM,
 		kit: 'flier',
 		haunts: 0,
 		flight: {

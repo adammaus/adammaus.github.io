@@ -483,7 +483,7 @@
 			R(sx, sy - 3, sx + 18, sy - 3, SNOW);
 			R(cx - 6, 120, cx + 5, 120, SNOW);
 		}
-		if (Y.specialDay() === 'christmas') drawWreath(R, cx, 83);
+		if (Y.isDecked()) drawWreath(R, cx, 83);
 	}
 
 	// Hangs on the front of the feeder along with the Santa hats: an evergreen
@@ -1091,6 +1091,73 @@
 		});
 	}
 
+	// Its hats: an old felt one, or one for the day it is. Pixel by pixel, each
+	// with the column over the middle of its head. The second row is where a bird
+	// on top has its feet (Y.SPOTS.snowHat). They all have seed on them.
+	var SNOWMAN_HATS = {
+		felt: {
+			middle: 9,
+			rows: [
+				'....es.dc.sd.ce....',
+				'....fffffffffff....',
+				'....fffffffffff....',
+				'....fffffffffff....',
+				'....rrrrrrrrrrr....',
+				'cse.rrrrrrrrrrr.dcs',
+				'ggggggggggggggggggg',
+				'hhhhhhhhhhhhhhhhhhh'
+			],
+			colors: { f: '#3a4a3c', r: '#a83238', g: '#4c5f4e', h: '#2c392e' }
+		},
+		christmas: {
+			middle: 7,
+			rows: [
+				'.....oooooo.......',
+				'...oorrrrrroo.....',
+				'..orRRrrrrrrroo...',
+				'..orRrrrrrrrrrro..',
+				'.orRrrrrrrrrrorro.',
+				'.orrrrrrrrrrro.oro',
+				'.orrrrrrrrrrro.wWw',
+				'wcsWdeWWsWdcWsw.WWv',
+				'WWWWWWWWWWWWWWv.vv.',
+				'wWwWWWwWWWwWWwv....',
+				'.vvvvvvvvvvvvv.....'
+			],
+			colors: { o: '#6e0f18', r: '#c8202c', R: '#e8505a', W: '#ffffff', w: '#cfd8e2', v: '#9fb2c8' }
+		},
+		newyear: {
+			middle: 7,
+			rows: [
+				'......yYy......',
+				'.....yYYYy.....',
+				'......yyy......',
+				'......ppp......',
+				'......ppp......',
+				'.....bbbbb.....',
+				'.....bbbbb.....',
+				'....ppppppp....',
+				'....ppppppP....',
+				'...bbbbbbbbB...',
+				'...bbbbbbbbB...',
+				'..pppppppppPP..',
+				'..pppppppppPP..',
+				'.bbbbbbbbbbbBB.',
+				'esdcsedcsedcsde'
+			],
+			colors: { y: '#ffe27a', Y: '#fff7d0', p: '#e0407a', P: '#b02c5e', b: '#4fc3e8', B: '#2f93b8' }
+		}
+	};
+	var SEED = { c: '#e3c27a', s: '#3a2a1a', d: '#d6be6e', e: '#c98a3c' };
+	function drawSnowmanHat(R, x) {
+		var hat = SNOWMAN_HATS[Y.specialDay()] || SNOWMAN_HATS.felt, top = OY + Y.SPOTS.snowHat.y - 1;
+		hat.rows.forEach(function (row, j) {
+			for (var i = 0; i < row.length; i++) {
+				if (row[i] !== '.') dot(R, x - hat.middle + i, top + j, hat.colors[row[i]] || SEED[row[i]]);
+			}
+		});
+	}
+
 	// The snowman, dressed for the birds: seed on its hat, a string of popcorn
 	// and cranberries for a scarf, sunflower seeds down its front. Canvas
 	// coordinates.
@@ -1126,16 +1193,7 @@
 			R(x - 1, top + y, x, top + y + 1, '#2b2622');
 			dot(R, x, top + y, '#e8e4da');
 		});
-		// an old felt hat with seed all over the crown and brim
-		R(x - 5, top, x + 5, top + 4, '#3a4a3c');
-		R(x - 5, top + 3, x + 5, top + 4, '#a83238');
-		R(x - 9, top + 5, x + 9, top + 5, '#4c5f4e');
-		R(x - 9, top + 6, x + 9, top + 6, '#2c392e');
-		for (i = -9; i <= 9; i++) {
-			var seed = ['#e3c27a', '#3a2a1a', '#d6be6e', '#c98a3c'][(i * 5 + 45) % 4];
-			if (Math.abs(i) > 5) dot(R, x + i, top + 4, seed);
-			else if (i % 3) dot(R, x + i, top - 1, seed);
-		}
+		drawSnowmanHat(R, x);
 		R(x - 11, top + 47, x + 11, top + 48, SNOW.light); // settled into the lawn
 		R(x - 14, top + 48, x + 14, top + 48, SNOW.body);
 		for (i = 0; i < 14; i++) dot(R, x - 26 + (i * 37) % 53, top + 46 + i % 2, i % 2 ? '#3a2a1a' : '#e3c27a'); // and what they dropped

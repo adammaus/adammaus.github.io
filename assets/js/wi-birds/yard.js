@@ -140,7 +140,8 @@
 	SPOTS.lilyPad = { x: W + 66, y: 143, kind: 'lilyPad', faceRight: true };
 	// the snowman, for whoever fancies a bite (api.goSnowman): on its hat, on
 	// its twig arms, and in the snow at its feet
-	SPOTS.snowHat = { x: SNOWMAN.x, y: SNOWMAN.top, kind: 'snowman' };
+	// (the holidays' hats are taller than its old felt one)
+	SPOTS.snowHat = { x: SNOWMAN.x, get y() { return SNOWMAN.top - ({ christmas: 4, newyear: 7 }[specialDay()] || 0); }, kind: 'snowman' };
 	SPOTS.snowArmL = { x: SNOWMAN.x - 17, y: 99, kind: 'snowman', faceRight: true };
 	SPOTS.snowArmR = { x: SNOWMAN.x + 17, y: 99, kind: 'snowman', faceLeft: true };
 	SPOTS.snowFootL = { x: SNOWMAN.x - 24, y: GROUND, kind: 'snowman', faceRight: true };
@@ -305,16 +306,20 @@
 	function isWinter() { return season() === 'winter'; }
 
 	// Decorations that go with the calendar: 'pumpkin' in October, 'lights' on
-	// the birdhouse from December 15. From December 24 through January 2 it's
-	// 'christmas' whatever season is showing: the lights stay up and Santa hats,
-	// the wreath and the sleigh join them.
+	// the birdhouse from December 15. These come whatever season is showing:
+	// 'christmas', December 23 to 30, for Santa hats and the sleigh; 'newyear',
+	// December 31 and January 1, for party hats and the party; and 'decked',
+	// January 2, when only the wreath and the lights are still up.
 	function specialDay() {
 		var m = madison();
-		if ((m.month === 11 && m.day >= 24) || (m.month === 0 && m.day <= 2)) return 'christmas';
+		if (m.month === 11 && m.day >= 23) return m.day <= 30 ? 'christmas' : 'newyear';
+		if (m.month === 0 && m.day <= 2) return m.day === 1 ? 'newyear' : 'decked';
 		if (m.month === 9 && season() === 'fall') return 'pumpkin';
 		if (m.month === 11 && m.day >= 15 && isWinter()) return 'lights';
 		return '';
 	}
+	// The wreath and the lights are up, December 23 to January 2.
+	function isDecked() { return /^(christmas|newyear|decked)$/.test(specialDay()); }
 	// Cicada season: August into September, or whenever Summer is picked.
 	function lateSummer() {
 		var m = madison().month;
@@ -392,7 +397,7 @@
 		view: view, camera: camera, sceneOf: sceneOf, SCENES: SCENES,
 		// the calendar and the clock
 		madison: madison, sunTimes: sunTimes, season: season, isWinter: isWinter, seedSeason: seedSeason, lateSummer: lateSummer, fruitSeason: fruitSeason, orioleSeason: orioleSeason,
-		specialDay: specialDay, timeOfDay: timeOfDay, isNight: isNight,
+		specialDay: specialDay, isDecked: isDecked, timeOfDay: timeOfDay, isNight: isNight,
 		foliage: foliage, FOLIAGE: FOLIAGE, leafFallRate: leafFallRate,
 		rand: rand, chance: chance, pick: pick, ease: ease, lerp: lerp, seeded: seeded
 	};

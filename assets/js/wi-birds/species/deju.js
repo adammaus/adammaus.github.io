@@ -424,6 +424,15 @@
 		forage(c, api, c.x);
 	}
 
+	// where a party hat (hats.js) sits, for the New Year's party (events/party.js)
+	var BRIM = {
+		front: [12, 11], blink: [12, 11], look_l: [12, 11], look_r: [12, 11], puff: [12, 12],
+		perch: [18, 11], perch_blink: [18, 11], hop_crouch: [18, 13], hop_air: [18, 7],
+		up: [20, 18], down: [20, 3], glide: [20, 18], tuck: [20, 18], flush: [20, 18],
+		hover_front_up: [12, 6], hover_front_down: [12, 6], hover_back_up: [12, 6], hover_back_down: [12, 6],
+		hover_qfront_up: [13, 6], hover_qfront_down: [13, 6], hover_qback_up: [13, 6], hover_qback_down: [13, 6]
+	};
+
 	WIB.addSpecies({
 		code: 'deju',
 		name: 'Dark-eyed Junco',
@@ -454,6 +463,7 @@
 			look_up: [16, 28], cling_stem: [22, 11], foot_peck: [16, 28],
 			chase_up: [16, 26], chase_down: [16, 14], climb_up: [16, 23], climb_down: [16, 19], dive: [16, 23], chase_dive: [16, 23]
 		},
+		brim: BRIM,
 		kit: 'flier',
 		flight: {
 			frames: ['up', 'down'],

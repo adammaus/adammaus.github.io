@@ -7,7 +7,7 @@ stylesheet: /assets/my-styles.css
 # The yard's scripts (assets/js/wi-birds), in the order they load: the yard,
 # its drawing, the engine and what plugs into it, then a file for each critter and scene.
 yard_scripts: >-
-  yard scenery engine moves hats sound ambience things list
+  yard scenery engine moves hats sound ambience midges things list
   species/bcch species/deju species/wtsp species/sparrows species/amgo species/noca species/blja
   species/amro species/modo species/nuthatches species/brcr species/migrants species/dowo species/rbwo
   species/rhwo species/ybsa species/nofl species/howr species/swallows species/rthu species/amcr species/coha

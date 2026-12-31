@@ -168,6 +168,10 @@
 				if (s === 'summer') Y.draw.lilyFlower(R, 9, 10);
 			}), inGarden(function (R) { Y.draw.lilies(R, s); }));
 		}
+		if (WIB.midges && WIB.midges.out()) {
+			// thingAt() finds them by itself: they come and go
+			add('Midges', '53275-Chironomidae', 'Dancing over the pond and the lawn, until a swallow comes by', picture(20, 20, 0, 0, WIB.midges.picture), function () {});
+		}
 		return list;
 	};
 
@@ -206,6 +210,7 @@
 	// yard coordinates
 	WIB.thingAt = function (x, y) {
 		if (!Y.layers.oak) return null;
+		if (WIB.midges && WIB.midges.at(x, y)) return 'Midges';
 		if (map.oak !== Y.layers.oak) drawMap(); // the scenery was drawn again
 		for (var reach = 0; reach <= REACH; reach++) {
 			for (var dy = -reach; dy <= reach; dy++) {

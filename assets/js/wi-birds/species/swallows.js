@@ -8,9 +8,9 @@
  *
  * Otherwise they do the same things, and like each other's company. In the air
  * most of the time: long, low sweeps over the lawn and the pond, up and around
- * at the end of each, snapping up bugs on the way. They even drink in flight,
- * the bill just touching the water. In between they line up on a limb and
- * twitter.
+ * at the end of each, snapping up bugs on the way, and right through the
+ * midges when they dance (midges.js). They even drink in flight, the bill just
+ * touching the water. In between they line up on a limb and twitter.
  */
 (function () {
 	'use strict';
@@ -194,6 +194,31 @@
 		};
 	}
 
+	// ------------------------------------------------------------- midges
+
+	// Down to the swarm and through the middle of it with the bill open. Only
+	// with the room for it: true when it's on its way.
+	function hunt(c, api) {
+		var swarm = WIB.midges && WIB.midges.swarm(c.scene);
+		if (!swarm) return false;
+		var from = swarm.x - c.face * (BILL + 14), far = (from - c.x) * c.face;
+		if (far < 36 || Math.abs(swarm.y - c.y) > far * 0.6) return false;
+		c.push(sweep(api, from, swarm.y + rand(-7, 7)), gulp(28));
+		return true;
+	}
+	function gulp(long) {
+		var sx;
+		return {
+			start: function (c) { sx = c.x; },
+			run: function (c, t) {
+				c.x = sx + c.face * SPEED * t;
+				c.frame = 'snap';
+				WIB.midges.snap(c.x + c.face * BILL, c.y);
+				return SPEED * t >= long;
+			}
+		};
+	}
+
 	// ------------------------------------------------------------- perched
 
 	function twitter(c, api) {
@@ -304,6 +329,12 @@
 			if (drink(c, api)) { c.errand = null; return; }
 		} else if (c.errand === 'mud') {
 			if (gatherMud(c, api)) return;
+		} else if (c.errand === 'midges') {
+			WIB.midges.gather(c.scene);
+			if (hunt(c, api)) {
+				if (--c.bites <= 0) c.errand = null;
+				return;
+			}
 		} else if (c.errand === 'feather') {
 			if (c.carries && furnish(c, api)) return;
 			if (!c.carries && room > 150) {
@@ -320,6 +351,7 @@
 				return;
 			}
 		} else if (chance(0.2) && drink(c, api)) return;
+		else if (chance(0.7) && hunt(c, api)) return;
 		if (c.swept && chance(0.4)) { // around already
 			c.swept = false;
 			c.push(turn());
@@ -445,6 +477,7 @@
 		c.settled = true;
 		c.errand = errand;
 		c.tries = 0;
+		c.bites = 3; // how often it goes through the midges
 		c.visits = Math.max(c.visits, 2);
 		c.laps = Math.max(c.laps, 1);
 		c.sits = 0;
@@ -475,6 +508,8 @@
 	}
 	chore('A drink on the wing', 'bars', 1, 'drink', ['spring', 'summer'], [300, 700]);
 	chore('Mud for a nest', 'bars', 1, 'mud', ['spring', 'summer'], [400, 900]);
+	chore('Midges for lunch', 'bars', 1, 'midges', ['spring', 'summer'], [400, 900]);
+	chore('A mouthful of midges', 'tres', 1, 'midges', ['spring', 'summer'], [400, 900]);
 	chore('A feather for the nest box', 'tres', 1, 'feather', ['spring'], [400, 900]);
 
 	WIB.addEvent({

@@ -7,7 +7,7 @@ stylesheet: /assets/my-styles.css
 # The yard's scripts (assets/js/wi-birds), in the order they load: the yard,
 # its drawing, the engine and what plugs into it, then a file for each critter and scene.
 yard_scripts: >-
-  yard scenery engine moves hats ambience things list
+  yard scenery engine moves hats sound ambience things list
   species/bcch species/deju species/wtsp species/sparrows species/amgo species/noca species/blja
   species/amro species/modo species/nuthatches species/brcr species/migrants species/dowo species/rbwo
   species/rhwo species/ybsa species/nofl species/howr species/swallows species/rthu species/amcr species/coha
@@ -56,6 +56,7 @@ yard_scripts: >-
 		<div id="birdfeeder-controls" class="birdfeeder-controls">
 			<button type="button" id="birdfeeder-toggle" class="birdfeeder-single" hidden aria-label="Pause" title="Pause"><span class="birdfeeder-icon" style="--icon: 11"></span><span class="birdfeeder-name">Pause</span></button>
 			<button type="button" id="birdfeeder-speed" class="birdfeeder-single" hidden aria-label="Speed 1x" title="Speed 1x"><span class="birdfeeder-icon" style="--icon: 13"></span><span class="birdfeeder-name">1x</span></button>
+			<button type="button" id="birdfeeder-sound" class="birdfeeder-single" hidden aria-label="Sound off" title="Sound off"><span class="birdfeeder-icon" style="--icon: 21"></span><span class="birdfeeder-name">Muted</span></button>
 			<button type="button" id="birdfeeder-full" class="birdfeeder-single" hidden aria-label="Full screen" title="Full screen"><span class="birdfeeder-icon" style="--icon: 16"></span><span class="birdfeeder-name">Full screen</span></button>
 		</div>
 	</div>

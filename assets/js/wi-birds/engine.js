@@ -59,9 +59,11 @@
  *     scene: 0,                    // optional: where it happens; its button goes there
  *     when: { seasons: [...], times: [...] }, every: [min, max], // seconds
  *           // optional day: 'christmas' is one of Y.specialDay()'s, and only then
+ *     first: [min, max],           // optional: how long until the first one, if not every
  *     solo: true,                  // optional: no other event starts by itself while this
- *                                  // one is on, and it waits for its scene to be on
- *                                  // screen and the others to be over
+ *                                  // one is on, and it waits for the others to be over
+ *                                  // and its scene to be on screen (the yard goes there
+ *                                  // by itself if it was left alone)
  *     sound: true,                 // optional: has sound, see sound.js
  *     start(api) -> state, update(state, dt, api) -> done, draw(ctx, state)
  *   });
@@ -98,7 +100,7 @@
 	};
 
 	WIB.addEvent = function (ev) {
-		ev.wait = rand(ev.every[0], ev.every[1]);
+		ev.wait = rand.apply(null, ev.first || ev.every);
 		events.push(ev);
 	};
 
@@ -964,8 +966,11 @@
 		events.forEach(function (ev) {
 			if (!inSeason(ev) || isOn(ev) || solo) return;
 			ev.wait -= dt;
-			if (ev.wait > 0 || (ev.solo && (activeEvents.length || ev.scene !== Y.view.scene))) return;
-			ev.wait = rand(ev.every[0], ev.every[1]);
+			if (ev.wait > 0 || (ev.solo && activeEvents.length)) return;
+			if (ev.solo && ev.scene !== Y.view.scene) {
+				if (!wandered) return; // somebody is looking at the other one
+				setScene(ev.scene, 2000);
+			}
 			startEvent(ev);
 		});
 		activeEvents.forEach(function (a) { a.done = a.def.update(a.state, dt, api); });
@@ -1035,6 +1040,7 @@
 	function isOn(ev) { return activeEvents.some(function (a) { return a.def === ev; }); }
 
 	function startEvent(ev) {
+		ev.wait = rand(ev.every[0], ev.every[1]); // from when this one is over, also if a button started it
 		activeEvents.push({ def: ev, state: ev.start(api) || {}, done: false });
 	}
 
@@ -1065,7 +1071,7 @@
 
 	// Left alone, the yard now and then drifts over to its other scene.
 	var IDLE = 90, WANDER = [60, 120]; // seconds
-	var wanderIn = IDLE, mouseAt = '';
+	var wanderIn = IDLE, wandered = false, mouseAt = ''; // wandered: since anybody last touched it
 	['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchmove'].forEach(function (type) {
 		window.addEventListener(type, function (e) {
 			if (type === 'pointermove') { // browsers also send these when the page moves under a resting mouse
@@ -1074,12 +1080,14 @@
 				mouseAt = at;
 			}
 			wanderIn = IDLE;
+			wandered = false;
 		}, { passive: true });
 	});
 	function wander(dt) {
 		wanderIn -= dt;
 		if (wanderIn > 0 || activeEvents.length || (WIB.list && !full && WIB.list.cardOpen())) return;
 		wanderIn = rand(WANDER[0], WANDER[1]);
+		wandered = true;
 		setScene((Y.view.scene + 1) % Y.SCENES.length, 2000);
 	}
 

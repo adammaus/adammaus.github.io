@@ -9,6 +9,9 @@
  * everybody dances. Then the couples smooch, the ball goes back up, and all
  * but the chickadees fly home.
  *
+ * With the sound on (sound.js), a voice counts down, they dance to Auld Lang
+ * Syne, and smooch to a slow bit of it.
+ *
  * The scene runs on one clock, s.t, and every guest looks up on it what to do
  * (partying()). A guest that gets scared off is missed, but not waited for.
  */
@@ -337,6 +340,76 @@
 		}
 	}
 
+	// ------------------------------------------------------------- the music
+
+	// Auld Lang Syne (traditional): [half steps from middle C, beats].
+	var TUNE = [
+		[0, 1], [5, 1.5], [5, 0.5], [5, 1], [9, 1], [7, 1.5], [5, 0.5], [7, 1], [9, 1],
+		[5, 1.5], [5, 0.5], [9, 1], [12, 1], [14, 3], [14, 1], [12, 1.5], [9, 0.5], [9, 1], [5, 1],
+		[7, 1.5], [5, 0.5], [7, 1], [9, 1], [5, 1.5], [2, 0.5], [2, 1], [0, 1], [5, 3]
+	];
+	var SLOW_FROM = 14; // the note where the last four bars start
+	// the chord for each two beats after the first note: root, third, fifth
+	var F = [5, 9, 12], C = [0, 4, 7], B_FLAT = [-2, 2, 5];
+	var CHORDS = [F, F, C, C, F, F, B_FLAT, B_FLAT, F, F, C, C, B_FLAT, C, F, F];
+	var INTRO = 11; // beats of drums before the tune comes in
+	var SLOW = 0.58; // seconds to a beat for the smooches
+
+	// Everything there is to hear, as [when, play(seconds from now)], in order.
+	var SCORE = (function () {
+		var S = WIB.sound, score = [];
+		if (!S) return score;
+		function add(at, play) { score.push([at, play]); }
+		function melody(notes, from, beat, o, up) {
+			notes.forEach(function (n) {
+				add(from, function (d) { S.note(d, n[0] + up, Math.max(0.25, n[1] * beat * o.ring), o); });
+				from += n[1] * beat;
+			});
+		}
+		// the count: a voice, over a tick that rises for the last three
+		['ten', 'nine', 'eight', 'seven', 'six', 'five', 'four', 'three', 'two', 'one'].forEach(function (word, i) {
+			add(COUNT + i, function (d) {
+				S.say(word);
+				S.note(d, i > 6 ? 12 + (i - 6) * 2 : 12, 0.12, { wave: 'square', volume: 0.08 });
+			});
+		});
+		add(MIDNIGHT, function (d) {
+			S.say('Happy New Year!');
+			[5, 9, 12, 17, 21, 24].forEach(function (p, i) { S.note(d + i * 0.07, p, 1.2, { volume: 0.25 }); });
+			S.puff(d, 1.4, 0.2, 3000); // confetti
+		});
+		// the dance: kick, snare and shaker, a bass, and the tune over it
+		for (var b = 0; MIDNIGHT + b * BEAT < KISS - BEAT; b++) (function (b) {
+			var at = MIDNIGHT + b * BEAT, bar = b - INTRO - 1, chord = bar >= 0 && CHORDS[bar >> 1] || F;
+			add(at, function (d) {
+				S.note(d, -12, 0.16, { wave: 'sine', volume: 0.7, slideTo: 45 });
+				if (b % 2) S.puff(d, 0.12, 0.25, 1500);
+				S.note(d, chord[0] - 24 + (b % 2 ? 7 : 0), 0.3, { volume: 0.5 });
+			});
+			add(at + BEAT / 2, function (d) {
+				S.puff(d, 0.05, 0.15, 7000);
+				chord.forEach(function (p) { S.note(d, p, 0.14, { wave: 'square', volume: 0.035 }); });
+			});
+		})(b);
+		melody(TUNE, MIDNIGHT + INTRO * BEAT, BEAT, { wave: 'square', volume: 0.12, ring: 0.95 }, 12);
+		// the smooches: a music box
+		melody(TUNE.slice(SLOW_FROM), KISS, SLOW, { wave: 'sine', volume: 0.3, ring: 2.2 }, 12);
+		for (var h = 0; h < 8; h++) (function (chord, at) {
+			chord.forEach(function (p, i) { add(at + i * SLOW / 2, function (d) { S.note(d, p, 1.4, { volume: 0.12 }); }); });
+		})(CHORDS[8 + h], KISS + SLOW * (1 + h * 2));
+		return score.sort(function (a, b) { return a[0] - b[0]; });
+	})();
+
+	// Plays what comes up next, a moment ahead so that it keeps time however
+	// unevenly the yard's frames come.
+	var AHEAD = 0.12;
+	function playAlong(s) {
+		while (s.played < SCORE.length && SCORE[s.played][0] < s.t + AHEAD) {
+			var next = SCORE[s.played++];
+			if (next[0] > s.t - 0.1) next[1](next[0] - s.t); // not what an early end skipped
+		}
+	}
+
 	// ------------------------------------------------------------- the event
 
 	var on = null; // the party going on, for the hearts
@@ -347,8 +420,9 @@
 		when: { day: 'newyear' },
 		every: [60, 300],
 		solo: true,
+		sound: true,
 		start: function (api) {
-			var s = on = { t: 0, year: String(newYear()), list: [], guests: [], hearts: [], left: 0 };
+			var s = on = { t: 0, year: String(newYear()), list: [], guests: [], hearts: [], left: 0, played: 0 };
 			invite(s, api);
 			api.critters().forEach(function (c) {
 				if (c.gone || c.leaving || c.def.distant) return;
@@ -374,6 +448,7 @@
 			if (s.t >= COUNT && s.t < HOME && !s.guests.some(here)) s.t = HOME;
 			// home, one after the other
 			while (s.left < s.guests.length && s.t >= HOME + s.left * 0.3) sendHome(s.guests[s.left++], api);
+			playAlong(s);
 			return s.t >= OVER;
 		},
 		draw: function (ctx, s) {

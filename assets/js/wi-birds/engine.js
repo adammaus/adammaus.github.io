@@ -62,6 +62,7 @@
  *     solo: true,                  // optional: no other event starts by itself while this
  *                                  // one is on, and it waits for its scene to be on
  *                                  // screen and the others to be over
+ *     sound: true,                 // optional: has sound, see sound.js
  *     start(api) -> state, update(state, dt, api) -> done, draw(ctx, state)
  *   });
  */
@@ -1518,7 +1519,8 @@
 		species: species, events: events, reducedMotion: reducedMotion,
 		loaded: loaded, fits: fits, inSeason: inSeason, weight: arrivalWeight, countOf: countOf, maxOf: maxOf,
 		sceneryKey: sceneryKey, frameBox: frameBox, setScene: setScene, setView: setView,
-		packed: packed,
+		packed: packed, relabel: relabel,
+		speed: function () { return speed; },
 		hovered: function () { return hovered && hovered.def; },
 		redraw: function () { if (!running) draw(); },
 		membersOf: membersOf,
@@ -1532,6 +1534,7 @@
 			if (ev.scene != null && ev.scene !== Y.view.scene) setScene(ev.scene);
 			goWhen(ev.when);
 			if (fade) rebuildScenery(); // a shooting star wants its dark sky now
+			if (ev.sound && WIB.sound) WIB.sound.invited();
 			if (!isOn(ev)) startEvent(ev);
 		},
 		goWhen: goWhen

@@ -30,6 +30,7 @@
 	var KISS = MIDNIGHT + 19;
 	var HOME = KISS + 10;
 	var OVER = HOME + 4.5;
+	var EVERY = 600; // from the start of one party to the next
 	var BEAT = 0.42; // of the music only they can hear
 
 	// The couples: where each one dances (left, then right), where the two meet
@@ -418,7 +419,8 @@
 		name: 'New Year\u2019s party',
 		scene: 0,
 		when: { day: 'newyear' },
-		every: [60, 300],
+		first: [60, 300],
+		every: [EVERY - OVER, EVERY - OVER], // from the end of one to the start of the next
 		solo: true,
 		sound: true,
 		start: function (api) {

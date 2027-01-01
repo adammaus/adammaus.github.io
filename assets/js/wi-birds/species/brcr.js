@@ -128,8 +128,7 @@
 			return;
 		}
 		var branches = c.spot ? [] : api.freeSpots(function (s) { return Y.onTree(s) && Y.sceneOf(s.x) === 0; });
-		if (branches.length) c.push(api.fly(Y.pick(branches)));
-		else api.leave(c);
+		if (!api.flyToOne(c, branches)) api.leave(c);
 	}
 
 	WIB.addSpecies({

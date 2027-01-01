@@ -348,7 +348,7 @@
 	pair({
 		name: 'The cranes dance', seasons: ['spring'], every: [250, 600],
 		apart: 30, looks: [1, -1], secs: 16,
-		start: function (c, api) { c.clear(); c.dancing = true; },
+		start: function (c) { c.clear(); c.dancing = true; },
 		after: function (c, api, i) { c.push(api.call(function (b) { unison(b, api, i); })); }
 	});
 	pair({

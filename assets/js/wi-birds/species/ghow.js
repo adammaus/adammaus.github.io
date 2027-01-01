@@ -118,9 +118,8 @@
 	}
 
 	function goBranch(c, api) {
-		var spots = seats(c, api);
-		if (!spots.length) return false;
-		c.push(api.fly(pick(spots)), api.faceTo(1));
+		if (!api.flyToOne(c, seats(c, api))) return false;
+		c.push(api.faceTo(1));
 		return true;
 	}
 
@@ -406,17 +405,15 @@
 		sheet: 'ghow.png',
 		w: 56, h: 54, // the owl is 40 px tall; wide frames for the spread wings
 		frames: ['perch', 'blink', 'sleepy', 'look_l', 'look_r', 'back', 'bob_l', 'bob_r', 'hoot_a', 'hoot_b', 'puff',
-			'flap_up', 'flap_down', 'glide', 'pounce', 'mantle',
-			'tuck',
+			'flap_up', 'flap_down', 'glide', 'pounce', 'tuck',
 			// side on, coughing up a pellet
 			'side', 'side_blink', 'queasy', 'lean', 'gape', 'pellet', 'spit', 'phew'],
 		// perched frames stand on their talons; flight frames hang from the body;
-		// pounce lands on its outstretched talons (mantle isn't used)
+		// pounce lands on its outstretched talons
 		anchor: {
 			perch: [28, 52], blink: [28, 52], sleepy: [28, 52], look_l: [28, 52], look_r: [28, 52], back: [28, 52],
 			bob_l: [28, 52], bob_r: [28, 52], hoot_a: [28, 52], hoot_b: [28, 52], puff: [28, 52],
-			flap_up: [28, 46], flap_down: [28, 13], glide: [28, 46], pounce: [46, 46], mantle: [28, 52],
-			tuck: [28, 46],
+			flap_up: [28, 46], flap_down: [28, 13], glide: [28, 46], pounce: [46, 46], tuck: [28, 46],
 			side: [27, 52], side_blink: [27, 52], queasy: [27, 52], phew: [27, 52],
 			lean: [20, 52], gape: [20, 52], pellet: [20, 52], spit: [20, 52]
 		},

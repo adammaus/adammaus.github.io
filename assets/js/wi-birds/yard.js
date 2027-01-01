@@ -385,7 +385,8 @@
 		// where things are
 		TRAY_Y: TRAY_Y, FEEDER_X: FEEDER_X, BRANCH_Y: BRANCH_Y, BRANCH_BENDS: BRANCH_BENDS, branchTop: branchTop, branchThick: branchThick,
 		TRUNK_X: OX + 266,
-		BATH_X: BATH_X, BATH_RIM: BATH_RIM, SNOWMAN: SNOWMAN, ORANGE_X: ORANGE_X, CRAB: CRAB, BOX_X: BOX_X, POND: POND, PILE_X: PILE_X, BRUSH_X: BRUSH_X, BRUSH_DOOR: BRUSH_DOOR, DOORWAY: DOORWAY, BED_X: BED_X,
+		BATH_X: BATH_X, BATH_RIM: BATH_RIM, SNOWMAN: SNOWMAN, ORANGE_X: ORANGE_X, CRAB: CRAB, BOX_X: BOX_X, POND: POND, PILE_X: PILE_X,
+		BRUSH_X: BRUSH_X, BRUSH_DOOR: BRUSH_DOOR, DOORWAY: DOORWAY, BED_X: BED_X,
 		CHIMNEY: [129, 129 - OY], // where the house's smoke comes out (yard coordinates)
 		// the garden bed's plants
 		GARDEN: GARDEN, NATIVES: NATIVES, CARDINAL_X: CARDINAL_X, BLOOMS: BLOOMS,
@@ -396,7 +397,8 @@
 		// the two scenes and the camera
 		view: view, camera: camera, sceneOf: sceneOf, SCENES: SCENES,
 		// the calendar and the clock
-		madison: madison, sunTimes: sunTimes, season: season, isWinter: isWinter, seedSeason: seedSeason, lateSummer: lateSummer, fruitSeason: fruitSeason, orioleSeason: orioleSeason,
+		madison: madison, season: season, isWinter: isWinter,
+		seedSeason: seedSeason, lateSummer: lateSummer, fruitSeason: fruitSeason, orioleSeason: orioleSeason,
 		specialDay: specialDay, isDecked: isDecked, timeOfDay: timeOfDay, isNight: isNight,
 		foliage: foliage, FOLIAGE: FOLIAGE, leafFallRate: leafFallRate,
 		rand: rand, chance: chance, pick: pick, ease: ease, lerp: lerp, seeded: seeded

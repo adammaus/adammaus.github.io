@@ -77,10 +77,7 @@
 	}
 
 	function goLimb(c, api) {
-		var spots = api.freeSpots(function (s, k) { return k === 'upper0' || k === 'upper1'; });
-		if (!spots.length) return false;
-		c.push(api.fly(pick(spots)));
-		return true;
+		return api.flyToOne(c, api.freeSpots(function (s, k) { return k === 'upper0' || k === 'upper1'; }));
 	}
 
 	function decide(c, api) {

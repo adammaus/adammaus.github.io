@@ -121,12 +121,7 @@
 		return true;
 	}
 
-	function goBranch(c, api) {
-		var spots = api.freeSpots('branch');
-		if (!spots.length) return false;
-		c.push(api.fly(pick(spots)));
-		return true;
-	}
+	function goBranch(c, api) { return api.flyToOne(c, api.freeSpots('branch')); }
 
 	function goGround(c, api, x) {
 		x = clampX(x);

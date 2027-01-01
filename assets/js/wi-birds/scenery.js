@@ -1342,21 +1342,35 @@
 		return [Math.round(tw[0] + (tw[2] - tw[0]) * g[1]), Math.round(tw[1] + (tw[3] - tw[1]) * g[1])];
 	});
 
-	function drawTree(R, winter) {
-		var cx = 266;
-		var x, y;
-		var BARK = '#5f4d3e', RIDGE = '#7b6853', FURROW = '#3a2e25', SHADE = '#4a3c30', EDGE = '#2e241d';
+	var OAK_X = 266; // the middle of the trunk
+	var BARK = '#5f4d3e', RIDGE = '#7b6853', FURROW = '#3a2e25', SHADE = '#4a3c30', EDGE = '#2e241d', FROST = '#f4f7fa';
 
-		for (y = -OY; y < GROUND; y++) {
+	function drawTree(R, winter) {
+		drawTrunk(R);
+		drawHollow(R);
+		drawBigBranch(R, winter);
+		drawLimbs(R, winter);
+		drawLeaves(R);
+		GALLS.forEach(function (g) { drawGall(R, g[0], g[1]); });
+		if (Y.lateSummer()) drawHusk(R);
+
+		// roots meeting the ground
+		R(OAK_X - 22, GROUND - 1, OAK_X - 17, GROUND - 1, SHADE);
+		R(OAK_X + 18 + TRUNK_REACH, GROUND - 1, OAK_X + 23 + TRUNK_REACH, GROUND - 1, EDGE);
+		if (winter) R(OAK_X - 21, GROUND - 2, OAK_X - 16, GROUND - 2, FROST);
+	}
+
+	function drawTrunk(R) {
+		for (var y = -OY; y < GROUND; y++) {
 			// taper from 10 to 13 px half-width, flaring into roots near the ground
 			var hw = 10 + Math.round(3 * Math.max(0, y) / GROUND) - (y < -20 ? 1 : 0);
 			var flare = y > GROUND - 12 ? Math.round(Math.pow((y - (GROUND - 12)) / 12, 2) * 9) : 0;
 			// bark edges are never perfectly straight
-			var left = cx - hw - flare + Math.round(Math.sin(y * 0.21) * 0.8);
+			var left = OAK_X - hw - flare + Math.round(Math.sin(y * 0.21) * 0.8);
 			// the far side bulges past scene 1's right edge, so the big limbs
 			// that reach into scene 2 grow out of it there
-			var right = cx + hw + TRUNK_REACH + flare + Math.round(Math.sin(y * 0.17 + 2) * 0.8);
-			for (x = left; x <= right; x++) {
+			var right = OAK_X + hw + TRUNK_REACH + flare + Math.round(Math.sin(y * 0.17 + 2) * 0.8);
+			for (var x = left; x <= right; x++) {
 				var u = x - left;
 				var f = (u + Math.round(Math.sin(y * 0.18 + u * 0.9) * 1.4) + 50) % 5;
 				var color = f === 0 ? FURROW : f === 2 ? RIDGE : BARK;
@@ -1366,99 +1380,96 @@
 			}
 			R(left, y, left, y, EDGE);
 			R(right, y, right, y, EDGE);
-			// moss creeping up from the roots, thickest at the edges
-			var creep = (y - (GROUND - 20)) / 20;
-			if (creep > 0) {
-				var moss = MOSS[season()];
-				for (x = left; x <= right; x++) {
-					var clump = ((((x >> 1) + 500) * 73856093) ^ (((y >> 1) + 500) * 19349663)) >>> 0;
-					var inFrom = Math.min(x - left, right - x);
-					if (clump % 100 < creep * 105 - inFrom * 5) R(x, y, x, y, moss[(clump >>> 8) % 5 === 0 ? 1 : (x + y) % 3 === 0 ? 2 : 0]);
-				}
-			}
+			drawMoss(R, y, left, right);
 		}
+		// lichen
+		[[258, 22], [261, 23], [259, 61], [272, 96], [257, 104], [264, 7]].forEach(function (p) { R(p[0], p[1], p[0] + 1, p[1], '#9aa781'); });
+	}
 
-		// lichen and a knot hole
-		var lichen = [[258, 22], [261, 23], [259, 61], [272, 96], [257, 104], [264, 7]];
-		lichen.forEach(function (p) { R(p[0], p[1], p[0] + 1, p[1], '#9aa781'); });
-		// a hollow big enough for a small owl (SPOTS.knot is its middle), the
-		// bark swollen around it, light catching the lower lip inside
+	// One row of the moss creeping up from the roots, thickest at the trunk's edges.
+	function drawMoss(R, y, left, right) {
+		var creep = (y - (GROUND - 20)) / 20, moss = MOSS[season()];
+		if (creep <= 0) return;
+		for (var x = left; x <= right; x++) {
+			var clump = ((((x >> 1) + 500) * 73856093) ^ (((y >> 1) + 500) * 19349663)) >>> 0;
+			var inFrom = Math.min(x - left, right - x);
+			if (clump % 100 < creep * 105 - inFrom * 5) R(x, y, x, y, moss[(clump >>> 8) % 5 === 0 ? 1 : (x + y) % 3 === 0 ? 2 : 0]);
+		}
+	}
+
+	// A hollow big enough for a small owl (SPOTS.knot is its middle), the bark
+	// swollen around it, light catching the lower lip inside.
+	function drawHollow(R) {
 		[5, 4, 2, 1, 1, 0, 0, 0, 0, 0, 1, 1, 2, 4, 5].forEach(function (inset, i) {
-			var hy = 73 + i, l = 257 + inset, r = 272 - inset;
-			R(l - 1, hy, r + 1, hy, i < 8 ? RIDGE : SHADE);
-			R(l, hy, r, hy, '#1c1510');
-			if (i > 0 && i < 14) R(l + 1, hy, r - 1, hy, '#0d0a0a');
-			if (i > 10 && i < 14) R(l + 1, hy, r - 1, hy, '#3a2e25');
-			if (i === 11) R(l + 4, hy, r - 4, hy, '#0d0a0a');
+			var y = 73 + i, l = 257 + inset, r = 272 - inset;
+			R(l - 1, y, r + 1, y, i < 8 ? RIDGE : SHADE);
+			R(l, y, r, y, '#1c1510');
+			if (i > 0 && i < 14) R(l + 1, y, r - 1, y, '#0d0a0a');
+			if (i > 10 && i < 14) R(l + 1, y, r - 1, y, '#3a2e25');
+			if (i === 11) R(l + 4, y, r - 4, y, '#0d0a0a');
 		});
 		R(262, 72, 267, 72, RIDGE);
 		R(262, 88, 267, 88, SHADE);
+	}
 
-		// branch: thick at the trunk, thin at the tip, top edge level where birds perch
-		var tip = 152;
-		for (x = tip; x < cx - 9; x++) {
-			var th = Y.branchThick(x);
-			var top = Y.branchTop(x);
+	// The branch by the feeder and its twigs: thick at the trunk, thin at the
+	// tip, top edge level where birds perch.
+	function drawBigBranch(R, winter) {
+		for (var x = 152; x < OAK_X - 9; x++) {
+			var th = Y.branchThick(x), top = Y.branchTop(x);
 			// knuckles where it bends
 			var bend = Y.BRANCH_BENDS.some(function (b) { return Math.abs(b[0] - x) < 2 && b[0] > 160 && b[0] < 250; });
 			if (bend) R(x, top + th, x, top + th, SHADE);
 			R(x, top, x, top + th - 1, BARK);
 			R(x, top, x, top, RIDGE);
 			R(x, top + th - 1, x, top + th - 1, SHADE);
-			if (winter && x % 2 === 0) R(x, top - 1, x, top - 1, '#f4f7fa');
+			if (winter && x % 2 === 0) R(x, top - 1, x, top - 1, FROST);
 		}
-		// collar where the branch meets the trunk
-		R(cx - 12, BRANCH_Y - 1, cx - 9, BRANCH_Y + 6, BARK);
-		R(cx - 12, BRANCH_Y + 6, cx - 9, BRANCH_Y + 6, SHADE);
+		// collar where it meets the trunk
+		R(OAK_X - 12, BRANCH_Y - 1, OAK_X - 9, BRANCH_Y + 6, BARK);
+		R(OAK_X - 12, BRANCH_Y + 6, OAK_X - 9, BRANCH_Y + 6, SHADE);
 
 		TWIGS.forEach(function (tw) {
 			line(R, tw[0], tw[1], tw[2], tw[3], SHADE);
-			if (winter) R(tw[2], tw[3] - 1, tw[2], tw[3] - 1, '#f4f7fa');
+			if (winter) R(tw[2], tw[3] - 1, tw[2], tw[3] - 1, FROST);
 		});
+	}
 
-		// the upper crown: stout, crooked bur oak limbs
+	// The upper crown: stout, crooked bur oak limbs.
+	function drawLimbs(R, winter) {
 		LIMBS.forEach(function (seg) {
-			var steps = Math.max(1, Math.round(Math.sqrt((seg.x1 - seg.x0) * (seg.x1 - seg.x0) + (seg.y1 - seg.y0) * (seg.y1 - seg.y0))));
+			var dx = seg.x1 - seg.x0, dy = seg.y1 - seg.y0;
+			var level = Math.abs(dy) < Math.abs(dx); // enough for snow to lie on
+			var steps = Math.max(1, Math.round(Math.sqrt(dx * dx + dy * dy)));
 			for (var k = 0; k <= steps; k++) {
-				var px = Math.round(seg.x0 + (seg.x1 - seg.x0) * k / steps);
-				var py = Math.round(seg.y0 + (seg.y1 - seg.y0) * k / steps);
+				var x = Math.round(seg.x0 + dx * k / steps), y = Math.round(seg.y0 + dy * k / steps);
 				var thick = seg.t0 + (seg.t1 - seg.t0) * k / steps;
 				var r = Math.max(0, Math.round(thick / 2 - 0.5));
-				R(px - r, py - r + 1, px + r, py + r + 1, SHADE); // underside
-				R(px - r, py - r, px + r, py + r - (r > 0 ? 1 : 0), BARK);
-				if (r > 0) R(px - r, py - r, px + r - 1, py - r, (px + py) % 3 ? RIDGE : BARK); // lit top, rough
-				if (winter && r > 0 && Math.abs(seg.y1 - seg.y0) < Math.abs(seg.x1 - seg.x0) && (px % 3)) {
-					R(px, py - r - 1, px, py - r - 1, '#f4f7fa');
-				}
+				R(x - r, y - r + 1, x + r, y + r + 1, SHADE); // underside
+				R(x - r, y - r, x + r, y + r - (r > 0 ? 1 : 0), BARK);
+				if (r > 0) R(x - r, y - r, x + r - 1, y - r, (x + y) % 3 ? RIDGE : BARK); // lit top, rough
+				if (winter && r > 0 && level && x % 3) R(x, y - r - 1, x, y - r - 1, FROST);
 			}
 		});
 		// craggy knobs where limbs fork
 		LIMBS.forEach(function (seg) {
 			if (seg.t0 >= 3 && seg.knob) R(seg.x0 - 1, seg.y0 - 2, seg.x0, seg.y0 - 2, SHADE);
 		});
+	}
 
-		drawLeaves(R);
-
-		GALLS.forEach(function (g) { drawGall(R, g[0], g[1]); });
-		// a dog-day cicada's empty husk, still gripping the bark
-		if (Y.lateSummer()) {
-			R(272, 57, 274, 63, '#c88a3a');
-			R(272, 56, 274, 56, '#8a5420'); // head
-			R(271, 57, 271, 57, '#8a5420'); // eyes
-			R(275, 57, 275, 57, '#8a5420');
-			R(273, 57, 273, 60, '#5a3412'); // the split it climbed out of
-			R(272, 61, 274, 61, '#a46a28');
-			R(273, 64, 273, 64, '#a46a28');
-			R(270, 59, 271, 59, '#a46a28'); // legs
-			R(275, 59, 276, 59, '#a46a28');
-			R(270, 62, 271, 62, '#a46a28');
-			R(275, 62, 276, 62, '#a46a28');
-		}
-
-		// roots meeting the ground
-		R(cx - 22, GROUND - 1, cx - 17, GROUND - 1, SHADE);
-		R(cx + 18 + TRUNK_REACH, GROUND - 1, cx + 23 + TRUNK_REACH, GROUND - 1, EDGE);
-		if (winter) R(cx - 21, GROUND - 2, cx - 16, GROUND - 2, '#f4f7fa');
+	// A dog-day cicada's empty husk, still gripping the bark.
+	function drawHusk(R) {
+		R(272, 57, 274, 63, '#c88a3a');
+		R(272, 56, 274, 56, '#8a5420'); // head
+		R(271, 57, 271, 57, '#8a5420'); // eyes
+		R(275, 57, 275, 57, '#8a5420');
+		R(273, 57, 273, 60, '#5a3412'); // the split it climbed out of
+		R(272, 61, 274, 61, '#a46a28');
+		R(273, 64, 273, 64, '#a46a28');
+		R(270, 59, 271, 59, '#a46a28'); // legs
+		R(275, 59, 276, 59, '#a46a28');
+		R(270, 62, 271, 62, '#a46a28');
+		R(275, 62, 276, 62, '#a46a28');
 	}
 
 	// Leafy clusters at the twig tips and a crown above, in tree coordinates.

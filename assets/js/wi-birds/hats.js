@@ -73,7 +73,7 @@
 				if (row[i] === '.') continue;
 				var x = at[0] - hat.left + i;
 				ctx.fillStyle = hat.colors[row[i]] || stripes[row[i]];
-				ctx.fillRect(c.face > 0 ? box.x + x : box.x + c.def.w - 1 - x, y, 1, 1);
+				ctx.fillRect(WIB.api.frameX(c, box, x), y, 1, 1);
 			}
 		});
 	}

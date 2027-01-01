@@ -50,10 +50,7 @@
 			api.pose('perch', rand(0.15, 0.3)));
 	}
 
-	function peckAround(c, api) {
-		var n = Math.floor(rand(1, 5));
-		for (var i = 0; i < n; i++) c.push(api.pose('peck', 0.14), api.pose('perch', rand(0.12, 0.35)));
-	}
+	function peckAround(c, api) { api.pecks(c, Math.floor(rand(1, 5))); }
 
 	function lookUp(c, api) {
 		var idle = Y.isWinter() && chance(0.6) ? 'puff' : 'front';
@@ -93,13 +90,9 @@
 	}
 
 	function bringFriends(c, api) {
-		var n = Math.floor(rand(0, c.def.flock));
-		for (var i = 0; i < n && api.countOf(c.def) < api.maxOf(c.def) && !api.full(); i++) {
-			var f = api.spawn(c.def);
+		api.bringFriends(c, Math.floor(rand(0, c.def.flock)), function (f, i) {
 			f.groundX = c.groundX + (i % 2 ? 1 : -1) * rand(18, 30);
-			f.x = c.x - rand(8, 30);
-			f.y = c.y + rand(-10, 10);
-		}
+		});
 	}
 
 	// A clear whistle, then a buzzy tumble of notes.
@@ -152,10 +145,8 @@
 			return;
 		}
 		if (api.goSnowman(c, 0.2)) return;
-		if (chance(c.def.frames.indexOf('sing') >= 0 ? 0.3 : 0.12)) {
-			var branches = api.freeSpots(function (s) { return Y.onTree(s) || s.kind === 'brush'; });
-			if (branches.length) { c.push(api.fly(pick(branches))); return; }
-		}
+		var upOdds = c.def.frames.indexOf('sing') >= 0 ? 0.3 : 0.12;
+		if (chance(upOdds) && api.flyToOne(c, api.freeSpots(function (s) { return Y.onTree(s) || s.kind === 'brush'; }))) return;
 		forage(c, api, c.x);
 	}
 

@@ -60,13 +60,7 @@
 
 	// whoever arrives first may bring a friend or two
 	function bringFriends(c, api) {
-		var n = Math.floor(rand(1, 3));
-		for (var i = 0; i < n && api.countOf(c.def) < api.maxOf(c.def) && !api.full(); i++) {
-			var f = api.spawn(c.def);
-			f.friend = true;
-			f.x = c.x - rand(8, 30);
-			f.y = c.y + rand(-10, 10);
-		}
+		api.bringFriends(c, Math.floor(rand(1, 3)), function (f) { f.friend = true; });
 	}
 
 	function goFeed(c, api) {
@@ -184,7 +178,7 @@
 	function drawChip(ctx, c, box) {
 		if (c.frame !== 'up' && c.frame !== 'down') return;
 		var n = 1 + Math.floor((c.t * 8) % 4);
-		var x = c.face > 0 ? box.x + 29 : box.x + c.def.w - 30, y = box.y + (c.frame === 'down' ? 2 : 17);
+		var x = WIB.api.frameX(c, box, 29), y = box.y + (c.frame === 'down' ? 2 : 17);
 		ctx.fillStyle = '#ffffff';
 		for (var i = 0; i < n; i++) ctx.fillRect(x + c.face * i * 2, y - (i % 2) - 1, 1, 1);
 	}

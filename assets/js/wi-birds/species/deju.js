@@ -29,39 +29,9 @@
 
 	var FEED_X; // ground the bird being decided for feeds on; set at the top of decide
 
-	function bits(api, n, color) {
-		return api.call(function (c) {
-			for (var i = 0; i < n; i++) {
-				api.particle({
-					x: c.x - c.face * rand(3, 8), y: Y.GROUND - 1, vx: -c.face * rand(10, 30), vy: rand(-28, -12),
-					color: color || (Y.isWinter() ? '#ffffff' : pick(['#8a6a44', '#6e5a3a', '#a68a5c'])),
-					floor: Y.GROUND - 1, life: rand(0.3, 0.6)
-				});
-			}
-		});
-	}
+	function peckAround(c, api) { api.pecks(c, Math.floor(rand(1, 4))); }
 
-	// Hop forward and kick back with both feet, twice. Snow or leaves fly.
-	function doubleScratch(c, api, dir) {
-		c.push(api.hop(dir * 3), api.pose('scratch', 0.12), bits(api, 3), api.pose('perch', 0.06),
-			api.pose('scratch', 0.12), bits(api, 3), api.pose('perch', rand(0.15, 0.3)));
-	}
-
-	function peckAround(c, api) {
-		var n = Math.floor(rand(1, 4));
-		for (var i = 0; i < n; i++) c.push(api.pose('peck', 0.14), api.pose('perch', rand(0.12, 0.35)));
-	}
-
-	function lookAround(c, api) {
-		var idle = Y.isWinter() && chance(0.5) ? 'puff' : 'front';
-		c.push(api.pose(idle, rand(0.4, 1)));
-		var n = Math.floor(rand(1, 4));
-		for (var i = 0; i < n; i++) {
-			c.push(pick([api.pose('look_l', rand(0.3, 0.7)), api.pose('look_r', rand(0.3, 0.7)),
-				api.pose('blink', 0.12), api.pose(idle, rand(0.3, 0.8))]));
-		}
-		c.push(api.pose('perch', rand(0.2, 0.5)), api.pose('perch_blink', 0.12), api.pose('perch', 0.15));
-	}
+	function lookAround(c, api) { api.lookAround(c, Y.isWinter() && chance(0.5) ? 'puff' : 'front'); }
 
 	function tailFlick(c, api) {
 		c.push(api.pose('tail_flash', 0.18), api.pose('perch', 0.12), api.pose('tail_flash', 0.14), api.pose('perch', rand(0.2, 0.5)));
@@ -75,7 +45,7 @@
 			var r = Math.random();
 			if (r < 0.4) {
 				if (x + face * 3 < FEED_X[0] || x + face * 3 > FEED_X[1]) face = -face;
-				doubleScratch(c, api, face);
+				api.doubleScratch(c, face);
 				x += 3 * face;
 				peckAround(c, api);
 			} else if (r < 0.75) {
@@ -129,16 +99,9 @@
 		api.leave(c);
 	}
 
-	// Juncos travel in little flocks: whoever arrives first may bring friends,
-	// short of filling the yard.
+	// Juncos travel in little flocks: whoever arrives first may bring friends.
 	function bringFriends(c, api) {
-		var friends = Math.floor(rand(1, 5));
-		for (var i = 0; i < friends && api.countOf(c.def) < api.maxOf(c.def) && !api.full(2); i++) {
-			var f = api.spawn(c.def);
-			f.groundX = c.groundX + pick([-1, 1]) * rand(10, 24);
-			f.x = c.x - rand(8, 30);
-			f.y = c.y + rand(-10, 10);
-		}
+		api.bringFriends(c, Math.floor(rand(1, 5)), function (f) { f.groundX = c.groundX + pick([-1, 1]) * rand(10, 24); }, 2);
 	}
 
 	// ------------------------------------------------ the battle (events/battle.js)
@@ -203,7 +166,7 @@
 	function fight(s, role, api) {
 		var feather = false;
 		return {
-			start: function (c) { bits(api, 6).run(c); }, // snow flies at lift-off
+			start: function (c) { api.kickUp(6).run(c); }, // snow flies at lift-off
 			run: function (c) {
 				var T = s.t - s.fightAt, p = fightPose(s, role, T);
 				if (!feather && role === 'winner' && T >= FEATHER) {
@@ -275,7 +238,7 @@
 			return;
 		}
 		// the winner: up, round, down, and a moment of glory
-		c.push(fight(s, 'winner', api), bits(api, 5), api.pose('perch', 0.2), api.pose('perch', 0.2),
+		c.push(fight(s, 'winner', api), api.kickUp(5), api.pose('perch', 0.2), api.pose('perch', 0.2),
 			api.pose('tail_flash', 0.2), api.pose('tail_flash', 0.2), api.pose('perch', 0.1), api.pose('tail_flash', 0.1),
 			api.pose('perch', 0.3), api.faceTo(1), api.pose('front', 0.2),
 			api.call(function (w) { w.crown = true; s.phase = 'after'; }),
@@ -413,14 +376,8 @@
 		var r = Math.random();
 		if (r > 0.85 && goBath(c, api)) return;
 		if (api.goSnowman(c, 0.2)) return;
-		if (r < 0.15 && !api.groupBusy('feeder', c)) {
-			var trays = api.freeSpots('tray');
-			if (trays.length) { c.push(api.fly(pick(trays))); return; }
-		}
-		if (r < 0.25) {
-			var branches = api.freeSpots(function (s) { return s.kind === 'branch' || s.kind === 'brush'; });
-			if (branches.length) { c.push(api.fly(pick(branches))); return; }
-		}
+		if (r < 0.15 && !api.groupBusy('feeder', c) && api.flyToOne(c, api.freeSpots('tray'))) return;
+		if (r < 0.25 && api.flyToOne(c, api.freeSpots(function (s) { return s.kind === 'branch' || s.kind === 'brush'; }))) return;
 		forage(c, api, c.x);
 	}
 

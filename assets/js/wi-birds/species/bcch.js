@@ -239,12 +239,10 @@
 		return true;
 	}
 
-	function goBranch(c, api) {
-		var spots = api.freeSpots('branch');
-		if (!spots.length) return false;
-		c.push(api.fly(pick(spots)));
-		return true;
-	}
+	function goBranch(c, api) { return api.flyToOne(c, api.freeSpots('branch')); }
+
+	// back to the oak, or home if there's no room
+	function toBranch(c, api) { if (!goBranch(c, api)) api.leave(c); }
 
 	// ------------------------------------------------ mobbing the owl
 	// events/mob.js gives each chickadee c.mob: a seat on the low branch
@@ -391,7 +389,7 @@
 
 		if (c.onGround) {
 			c.onGround = false;
-			if (!goBranch(c, api)) api.leave(c);
+			toBranch(c, api);
 			return;
 		}
 
@@ -406,13 +404,13 @@
 		if (kind === 'seedHead' || kind === 'gall') {
 			c.visits--;
 			if (c.visits > 0 && goGarden(c, api, 0.25)) return;
-			if (!goBranch(c, api)) api.leave(c);
+			toBranch(c, api);
 			return;
 		}
 
 		if (kind === 'rim' || kind === 'bath') {
 			if (c.visits > 0 && chance(0.5) && goFeed(c, api)) return;
-			if (!goBranch(c, api)) api.leave(c);
+			toBranch(c, api);
 			return;
 		}
 
@@ -422,7 +420,7 @@
 				cacheSeed(c, api);
 				return;
 			}
-			if (!goBranch(c, api)) api.leave(c);
+			toBranch(c, api);
 			return;
 		}
 
@@ -432,7 +430,7 @@
 		}
 
 		// the trunk, after caching, or the snowman
-		if (!goBranch(c, api)) api.leave(c);
+		toBranch(c, api);
 	}
 
 	// The scold marks: little zigzag "dee" notes off the bill, more of them
@@ -476,7 +474,7 @@
 		}
 		var beak = BEAK[c.frame];
 		if (c.seed && beak) {
-			var x = c.face > 0 ? box.x + beak[0] : box.x + c.def.w - 1 - beak[0];
+			var x = api.frameX(c, box, beak[0]);
 			ctx.fillStyle = '#3a3a3c';
 			ctx.fillRect(x, box.y + beak[1] + 1, 2, 1);
 			ctx.fillStyle = '#e8e4da';

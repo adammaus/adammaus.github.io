@@ -49,9 +49,8 @@
 	}
 
 	function goTray(c, api) {
-		var trays = api.freeSpots('tray');
-		if (!trays.length) return false;
-		c.push(api.fly(pick(trays)), bully(api), api.pose('crest_up', rand(0.3, 0.6)), api.pose('perch', 0.2));
+		if (!api.flyToOne(c, api.freeSpots('tray'))) return false;
+		c.push(bully(api), api.pose('crest_up', rand(0.3, 0.6)), api.pose('perch', 0.2));
 		var seeds = Math.floor(rand(3, 7));
 		for (var i = 0; i < seeds; i++) {
 			c.push(api.pose('peck', rand(0.12, 0.2)), api.pose('gulp', rand(0.18, 0.3)));
@@ -76,9 +75,8 @@
 	}
 
 	function goBranch(c, api) {
-		var spots = api.freeSpots(Y.onTree);
-		if (!spots.length) return false;
-		c.push(api.fly(pick(spots)), api.faceTo(-1));
+		if (!api.flyToOne(c, api.freeSpots(Y.onTree))) return false;
+		c.push(api.faceTo(-1));
 		return true;
 	}
 

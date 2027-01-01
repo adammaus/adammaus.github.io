@@ -112,11 +112,11 @@
 		fearless: true, // hawks are no threat to it, and it doesn't care about jays
 		w: 16, h: 14,
 		sexes: ['m', 'f'], // row 2 is the female: reddish-brown abdomen
-		frames: ['hover_a', 'hover_b', 'dart', 'turn', 'perch', 'perch_top', 'hang'],
-		// the leg row under the thorax; the thorax for perch_top and hang
+		frames: ['hover_a', 'hover_b', 'dart', 'turn', 'perch', 'hang'],
+		// the leg row under the thorax; the thorax for hang
 		anchor: {
 			hover_a: [10, 12], hover_b: [10, 12], dart: [10, 12], turn: [9, 11],
-			perch: [10, 12], perch_top: [10, 7], hang: [8, 5]
+			perch: [10, 12], hang: [8, 5]
 		},
 		kit: 'flier',
 		flight: { frames: ['dart'], speed: 190, landFrame: function () { return 'hover_a'; } },

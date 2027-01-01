@@ -219,10 +219,10 @@
 		code: 'nswo',
 		name: 'Northern Saw-whet Owl',
 		url: 'https://www.inaturalist.org/taxa/20356-Aegolius-acadicus',
-		frames: ['perch', 'blink', 'sleepy', 'look_l', 'look_r', 'head_bob', 'puff', 'freeze', 'side', 'side_blink', 'side_look',
+		frames: ['perch', 'blink', 'sleepy', 'look_l', 'look_r', 'puff', 'freeze', 'side', 'side_blink', 'side_look',
 			'up', 'mid', 'down', 'glide', 'land', 'enter', 'peek', 'peek_blink', 'peek_look', 'half_out', 'hole'],
 		anchor: {
-			perch: [18, 25], blink: [18, 25], sleepy: [18, 25], look_l: [18, 25], look_r: [18, 25], head_bob: [18, 25], puff: [18, 25], freeze: [18, 25],
+			perch: [18, 25], blink: [18, 25], sleepy: [18, 25], look_l: [18, 25], look_r: [18, 25], puff: [18, 25], freeze: [18, 25],
 			side: [20, 25], side_blink: [20, 25], side_look: [20, 25], up: [18, 22], mid: [18, 9], down: [18, 6], glide: [18, 22], land: [30, 23]
 		},
 		flap: ['up', 'mid', 'down', 'mid'],

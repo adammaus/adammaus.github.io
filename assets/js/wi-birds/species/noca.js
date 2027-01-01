@@ -100,17 +100,13 @@
 
 	function goTray(c, api) {
 		if (api.groupBusy('feeder', c) && chance(0.6)) return false; // cardinals are shy of a crowd
-		var trays = api.freeSpots('tray');
-		if (!trays.length) return false;
-		c.push(api.fly(pick(trays)));
+		if (!api.flyToOne(c, api.freeSpots('tray'))) return false;
 		c.onGround = false;
 		return true;
 	}
 
 	function goBranch(c, api) {
-		var spots = api.freeSpots(Y.onTree);
-		if (!spots.length) return false;
-		c.push(api.fly(pick(spots)));
+		if (!api.flyToOne(c, api.freeSpots(Y.onTree))) return false;
 		c.onGround = false;
 		return true;
 	}

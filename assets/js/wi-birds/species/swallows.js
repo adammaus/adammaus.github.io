@@ -307,59 +307,74 @@
 		return (edge - c.x) * c.face;
 	}
 
-	function decide(c, api) {
-		if (!c.settled) bringMate(c, api);
-		if (c.perched) { sit(c, api); return; }
-		if (c.scene !== Y.view.scene && !c.errand && (Y.view.scene - c.scene) * c.face > 0 && chance(0.5)) c.scene = Y.view.scene; // over to the other side
-		var room = ahead(c);
-		if (room < ROOM) { c.push(turn()); return; }
-		if (c.errand && ++c.tries > 14) { // no luck today
+	// The errands. Each gets on with it if it can from where the bird is now, or
+	// returns false for another lap first.
+	var ERRANDS = {
+		row: function (c, api) { // a seat next to the others
+			var seat = ROW[c.scene][c.seat];
+			if ((seat.x - c.x) * c.face <= 40 || api.isTaken(seat.spot)) return false;
 			c.errand = null;
-			if (c.carries) { api.leave(c); return; }
-		}
-		var row = c.errand === 'row' && ROW[c.scene][c.seat];
-		if (row) {
-			if ((row.x - c.x) * c.face > 40 && !api.isTaken(row.spot)) {
-				c.errand = null;
-				c.sits = Math.floor(rand(5, 8));
-				c.push(alight(api, row.spot, row.x, row.y), api.pose('perch', rand(0.4, 1)));
-				return;
-			}
-		} else if (c.errand === 'drink') {
-			if (drink(c, api)) { c.errand = null; return; }
-		} else if (c.errand === 'mud') {
-			if (gatherMud(c, api)) return;
-		} else if (c.errand === 'midges') {
+			c.sits = Math.floor(rand(5, 8));
+			c.push(alight(api, seat.spot, seat.x, seat.y), api.pose('perch', rand(0.4, 1)));
+			return true;
+		},
+		drink: function (c, api) {
+			if (!drink(c, api)) return false;
+			c.errand = null;
+			return true;
+		},
+		mud: gatherMud,
+		midges: function (c, api) {
 			WIB.midges.gather(c.scene);
-			if (hunt(c, api)) {
-				if (--c.bites <= 0) c.errand = null;
-				return;
-			}
-		} else if (c.errand === 'feather') {
-			if (c.carries && furnish(c, api)) return;
-			if (!c.carries && room > 150) {
-				c.push(sweep(api, c.x + c.face * rand(130, room), rand(70, 96), 'feather'));
-				return;
-			}
-		} else if (--c.laps < 0) {
-			if (c.visits <= 0) { api.leave(c); return; }
-			var limb = perchAhead(c, api);
-			c.visits -= limb ? 1 : 0.25; // it doesn't look for a place forever
-			if (limb) {
-				c.sits = Math.floor(rand(2, 5));
-				c.push(alight(api, limb, SPOTS[limb].x, SPOTS[limb].y), api.pose('perch', rand(0.5, 1.2)));
-				return;
-			}
-		} else if (chance(0.2) && drink(c, api)) return;
-		else if (chance(0.7) && hunt(c, api)) return;
+			if (!hunt(c, api)) return false;
+			if (--c.bites <= 0) c.errand = null;
+			return true;
+		},
+		feather: function (c, api) {
+			if (c.carries) return furnish(c, api);
+			var room = ahead(c);
+			if (room <= 150) return false;
+			c.push(sweep(api, c.x + c.face * rand(130, room), rand(70, 96), 'feather'));
+			return true;
+		}
+	};
+
+	// Its laps are done: to a limb for a rest, or home.
+	function windDown(c, api) {
+		if (c.visits <= 0) { api.leave(c); return true; }
+		var limb = perchAhead(c, api);
+		c.visits -= limb ? 1 : 0.25; // it doesn't look for a place forever
+		if (!limb) return false;
+		c.sits = Math.floor(rand(2, 5));
+		c.push(alight(api, limb, SPOTS[limb].x, SPOTS[limb].y), api.pose('perch', rand(0.5, 1.2)));
+		return true;
+	}
+
+	// One more sweep over the lawn or high up, or a turn.
+	function lap(c, api) {
 		if (c.swept && chance(0.4)) { // around already
 			c.swept = false;
 			c.push(turn());
 			return;
 		}
 		c.swept = true;
-		var to = chance(0.65) ? LOW : HIGH;
+		var room = ahead(c), to = chance(0.65) ? LOW : HIGH;
 		c.push(sweep(api, c.x + c.face * rand(ROOM, room), rand(to[0], to[1]), !c.carries && room > 120 && chance(0.4) ? 'bug' : null));
+	}
+
+	function decide(c, api) {
+		if (!c.settled) bringMate(c, api);
+		if (c.perched) { sit(c, api); return; }
+		if (c.scene !== Y.view.scene && !c.errand && (Y.view.scene - c.scene) * c.face > 0 && chance(0.5)) c.scene = Y.view.scene; // over to the other side
+		if (ahead(c) < ROOM) { c.push(turn()); return; }
+		if (c.errand && ++c.tries > 14) { // no luck today
+			c.errand = null;
+			if (c.carries) { api.leave(c); return; }
+		}
+		var busy = c.errand ? ERRANDS[c.errand](c, api)
+			: --c.laps < 0 ? windDown(c, api)
+			: (chance(0.2) && drink(c, api)) || (chance(0.7) && hunt(c, api));
+		if (!busy) lap(c, api);
 	}
 
 	// half the time two of them
@@ -394,7 +409,7 @@
 		if (c.feather) draws(ctx, FEATHER, c.feather.x + Math.sin(performance.now() / 260) * 2, c.feather.y, 1);
 		if (c.frame === 'sing') drawSong(ctx, c, box);
 		var tip = c.carries && TIP[c.frame];
-		if (tip) draws(ctx, c.carries, c.face > 0 ? box.x + tip[0] : box.x + c.def.w - 1 - tip[0], box.y + tip[1], c.face);
+		if (tip) draws(ctx, c.carries, WIB.api.frameX(c, box, tip[0]), box.y + tip[1], c.face);
 	}
 
 	// ------------------------------------------------------------ the birds
@@ -424,11 +439,11 @@
 			sheet: o.code + '.png',
 			w: 40, h: 32,
 			// the barn swallow has one more, on the nest
-			frames: ['front', 'blink', 'perch', 'look_up', 'sing', 'carry', 'peck', 'feed', 'up', 'mid', 'down', 'glide', 'tuck',
+			frames: ['front', 'blink', 'perch', 'look_up', 'sing', 'carry', 'peck', 'up', 'mid', 'down', 'glide', 'tuck',
 				'snap', 'skim', 'bank', 'land'].concat(o.code === 'bars' ? ['sit'] : []),
 			// between the feet; mid-body in the air
 			anchor: {
-				front: FRONT, blink: FRONT, perch: FEET, look_up: FEET, sing: FEET, carry: FEET, feed: FEET, peck: [21, 25],
+				front: FRONT, blink: FRONT, perch: FEET, look_up: FEET, sing: FEET, carry: FEET, peck: [21, 25],
 				up: [22, 20], mid: [22, 18], down: [22, 12], glide: [22, 15], tuck: [22, 15], snap: [22, 20], skim: [22, 20],
 				bank: [21, 16], land: [26, 27], sit: [20, 21]
 			},

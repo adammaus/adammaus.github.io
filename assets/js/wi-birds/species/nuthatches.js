@@ -120,7 +120,7 @@
 			if (!api.isTaken('trunk') && chance(0.45)) { c.push(api.fly('trunk')); return; }
 			var first = traySpots(api, c);
 			if (!first.length || chance(0.25)) first = first.concat(api.freeSpots('cling'));
-			if (first.length) { c.push(api.fly(pick(first))); return; }
+			if (api.flyToOne(c, first)) return;
 			if (!api.isTaken('trunk')) { c.push(api.fly('trunk')); return; }
 			api.leave(c);
 			return;
@@ -151,7 +151,7 @@
 			if (kind !== 'cling') { var s = api.freeSpots('cling'); if (s.length) options.push(pick(s)); }
 			var branches = api.freeSpots(Y.onTree);
 			if (kind !== 'branch' && branches.length && chance(0.3)) options.push(pick(branches));
-			if (options.length) { c.push(api.fly(pick(options))); return; }
+			if (api.flyToOne(c, options)) return;
 		}
 		api.leave(c);
 	}
@@ -191,7 +191,7 @@
 				if (c.frame === 'hank') { drawHank(ctx, c, box); return; }
 				// the seed it carries in its bill
 				if (!c.seed || FLIGHT.indexOf(c.frame) < 0) return;
-				var x = c.face > 0 ? box.x + o.bill[0] : box.x + o.w - 1 - o.bill[0], y = box.y + (c.frame === 'down' ? o.bill[2] : o.bill[1]);
+				var x = WIB.api.frameX(c, box, o.bill[0]), y = box.y + (c.frame === 'down' ? o.bill[2] : o.bill[1]);
 				ctx.fillStyle = '#e8e0c8';
 				ctx.fillRect(x, y, 1, 1);
 				ctx.fillStyle = '#3c3a38';

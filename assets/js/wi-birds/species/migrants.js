@@ -359,11 +359,11 @@
 		h: 28,
 		sexes: ['male', 'female'],
 		frames: ['front', 'blink', 'look', 'perch', 'perch_blink', 'glean', 'sing', 'cling', 'cling_step', 'cling_peck', 'trunk', 'trunk_step',
-			'up', 'down', 'glide', 'tuck', 'cling_back', 'trunk_back', 'trunk_peck'],
+			'up', 'down', 'glide', 'tuck', 'cling_back'],
 		// where the feet grip the bark
 		grip: {
 			cling: [22, 10], cling_step: [22, 10], cling_back: [22, 10], cling_peck: [22, 10],
-			trunk: [22, 17], trunk_step: [22, 17], trunk_back: [22, 17], trunk_peck: [22, 17]
+			trunk: [22, 17], trunk_step: [22, 17]
 		},
 		when: { seasons: ['spring', 'fall'], times: DAYLIGHT, weight: 0.4, max: 3 },
 		haunts: 0,

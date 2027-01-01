@@ -338,7 +338,7 @@
 		for (var i = 0; i < c.carrot; i++) { // the thick end in its teeth
 			var x = at[0] + i;
 			ctx.fillStyle = i % 3 === 2 ? '#c2550f' : '#e8792b';
-			ctx.fillRect(c.face > 0 ? box.x + x : box.x + c.def.w - 1 - x, box.y + at[1], 1, i < 4 ? 2 : 1);
+			ctx.fillRect(WIB.api.frameX(c, box, x), box.y + at[1], 1, i < 4 ? 2 : 1);
 		}
 	}
 

@@ -121,10 +121,7 @@
 			if (!api.isTaken('trunk')) { c.push(api.fly('trunk')); return; }
 			c.nut = false; // no room at the oak: ate it instead
 		}
-		if (c.visits-- > 0) {
-			var to = placesToGo(c, api, kind);
-			if (to.length) { c.push(api.fly(pick(to))); return; }
-		}
+		if (c.visits-- > 0 && api.flyToOne(c, placesToGo(c, api, kind))) return;
 		api.leave(c);
 	}
 

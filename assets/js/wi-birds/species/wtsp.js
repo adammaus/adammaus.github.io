@@ -20,38 +20,7 @@
 
 	function clampX(x) { return Math.max(FEED_X[0], Math.min(FEED_X[1], x)); }
 
-	function bits(api, n) {
-		return api.call(function (c) {
-			for (var i = 0; i < n; i++) {
-				api.particle({
-					x: c.x - c.face * rand(3, 8), y: Y.GROUND - 1, vx: -c.face * rand(10, 30), vy: rand(-28, -12),
-					color: pick(['#8a6a44', '#6e5a3a', '#a68a5c']), floor: Y.GROUND - 1, life: rand(0.3, 0.6)
-				});
-			}
-		});
-	}
-
-	// a hop forward and a kick back with both feet, twice
-	function doubleScratch(c, api, dir) {
-		c.push(api.hop(dir * 3), api.pose('scratch', 0.13), bits(api, 3), api.pose('perch', 0.06),
-			api.pose('scratch', 0.13), bits(api, 3), api.pose('perch', rand(0.15, 0.3)));
-	}
-
-	function peckAround(c, api) {
-		var n = Math.floor(rand(1, 4));
-		for (var i = 0; i < n; i++) c.push(api.pose('peck', 0.14), api.pose('perch', rand(0.12, 0.35)));
-	}
-
-	function lookAround(c, api) {
-		var idle = chance(0.3) ? 'puff' : 'front';
-		c.push(api.pose(idle, rand(0.4, 1)));
-		var n = Math.floor(rand(1, 4));
-		for (var i = 0; i < n; i++) {
-			c.push(pick([api.pose('look_l', rand(0.3, 0.7)), api.pose('look_r', rand(0.3, 0.7)),
-				api.pose('blink', 0.12), api.pose(idle, rand(0.3, 0.8))]));
-		}
-		c.push(api.pose('perch', rand(0.2, 0.5)), api.pose('perch_blink', 0.12), api.pose('perch', 0.15));
-	}
+	function peckAround(c, api) { api.pecks(c, Math.floor(rand(1, 4))); }
 
 	function forage(c, api, x) {
 		var face = pick([-1, 1]);
@@ -60,7 +29,7 @@
 			var r = Math.random();
 			if (r < 0.45) {
 				if (clampX(x + face * 3) !== x + face * 3) face = -face;
-				doubleScratch(c, api, face);
+				api.doubleScratch(c, face);
 				x += 3 * face;
 				peckAround(c, api);
 			} else if (r < 0.8) {
@@ -94,15 +63,11 @@
 		}
 	}
 
+	function lookAround(c, api) { api.lookAround(c, chance(0.3) ? 'puff' : 'front'); }
+
 	// whoever arrives first may bring a friend or two
 	function bringFriends(c, api) {
-		var n = Math.floor(rand(0, 3));
-		for (var i = 0; i < n && api.countOf(c.def) < api.maxOf(c.def) && !api.full(); i++) {
-			var f = api.spawn(c.def);
-			f.groundX = c.groundX + pick([-1, 1]) * rand(10, 24);
-			f.x = c.x - rand(8, 30);
-			f.y = c.y + rand(-10, 10);
-		}
+		api.bringFriends(c, Math.floor(rand(0, 3)), function (f) { f.groundX = c.groundX + pick([-1, 1]) * rand(10, 24); });
 	}
 
 	// Land near a junco on the ground if there is one: they forage together.
@@ -143,16 +108,13 @@
 		// on the ground
 		c.visits--;
 		if (c.visits <= 0) { api.leave(c); return; }
-		if (chance(0.3)) {
-			var branches = api.freeSpots(Y.onTree);
-			if (branches.length) { c.push(api.fly(pick(branches))); return; }
-		}
+		if (chance(0.3) && api.flyToOne(c, api.freeSpots(Y.onTree))) return;
 		forage(c, api, c.x);
 	}
 
 	// little notes off the bill while it sings: a long one, then short ones
 	function drawSong(ctx, c, box) {
-		var x = c.face > 0 ? box.x + 28 : box.x + c.def.w - 29, y = box.y + 6;
+		var x = WIB.api.frameX(c, box, 28), y = box.y + 6;
 		var dir = c.face, n = c.song === 1 ? 1 : c.song === 2 ? 2 : 3;
 		ctx.fillStyle = '#ffffff';
 		for (var i = 0; i < n; i++) {

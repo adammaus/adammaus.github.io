@@ -84,7 +84,7 @@
 			});
 		},
 		far: function (ctx) {
-			if (Y.isWinter() || !def.sprite.alpha) return;
+			if (Y.isWinter() || !def.sprite.loaded) return;
 			HERD.forEach(function (cow) {
 				WIB.api.drawFrame(ctx, def, Y.isNight() && !cow.calf ? 'lie' : cow.frame, cow.x, cow.y, cow.face, 1, cow.row);
 			});

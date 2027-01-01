@@ -165,33 +165,48 @@
 		m.y = c.y + rand(-10, 10);
 	}
 
+	// whether c can go to the nest: one of them at a time
+	function nestFree(c, api) {
+		return NEST.up && !api.isTaken('nest') && !api.critters().some(function (o) { return o.def === def && o !== c && o.errand; });
+	}
+
+	// In spring she adds to the nest, in summer they both feed the chicks.
+	function tendNest(c, api) {
+		if (!spring()) return chance(0.4) && dinner(c, api);
+		if (male(c) || NEST.look >= DONE || !chance(0.4)) return false;
+		weave(c, api);
+		return true;
+	}
+
+	// Just landed in the oak: he may bow to her, else one thing and another.
+	function inOak(c, api) {
+		var she = male(c) && spring() && !c.courted && herFor(c, api);
+		if (she && chance(0.5) && court(c, she, api)) return;
+		for (var i = 0, n = Math.floor(rand(1, 4)); i < n; i++) api.doOne(c, male(c) ? HIS_ACTS : HER_ACTS);
+	}
+
+	function goTreat(c, api) {
+		var treats = api.freeSpots('treat');
+		return treats.length && chance(Y.view.scene ? 0.6 : 0.2) && api.flyToOne(c, treats);
+	}
+
 	function decide(c, api) {
 		if (!c.paired) { c.paired = true; bringMate(c, api); }
 		c.load = null;
-		var kind = c.spot ? SPOTS[c.spot].kind : null;
-		var free = NEST.up && !api.isTaken('nest') && !api.critters().some(function (o) { return o.def === def && o !== c && o.errand; }); // one at a time
+		var kind = c.spot ? SPOTS[c.spot].kind : null, free = nestFree(c, api);
 		if (free && c.errand === 'weave') { weave(c, api); return; }
 		if (free && c.errand === 'dinner' && dinner(c, api)) return;
 		if (kind && kind !== 'nest' && !c.busy) {
 			c.busy = true;
-			if (kind === 'treat') { atTreat(c, api); return; }
-			var she = male(c) && spring() && !c.courted && herFor(c, api);
-			if (she && chance(0.5) && court(c, she, api)) return;
-			for (var i = 0, n = Math.floor(rand(1, 4)); i < n; i++) api.doOne(c, male(c) ? HIS_ACTS : HER_ACTS);
+			if (kind === 'treat') atTreat(c, api);
+			else inOak(c, api);
 			return;
 		}
 		c.busy = false;
 		if (c.visits-- <= 0) { api.leave(c); return; }
-		// the nest comes first
-		if (free && kind !== 'nest') {
-			if (spring() && !male(c) && NEST.look < DONE && chance(0.4)) { weave(c, api); return; }
-			if (!spring() && chance(0.4) && dinner(c, api)) return;
-		}
-		var treats = kind === 'treat' ? [] : api.freeSpots('treat');
-		if (treats.length && chance(Y.view.scene ? 0.6 : 0.2)) { c.push(api.fly(pick(treats))); return; }
-		var limbs = api.freeSpots(Y.onTree);
-		if (limbs.length) c.push(api.fly(pick(limbs)));
-		else api.leave(c);
+		if (free && kind !== 'nest' && tendNest(c, api)) return; // the nest comes first
+		if (kind !== 'treat' && goTreat(c, api)) return;
+		if (!api.flyToOne(c, api.freeSpots(Y.onTree))) api.leave(c);
 	}
 
 	// ------------------------------------------------- the props, over time
@@ -230,7 +245,7 @@
 	function drawLoad(ctx, c, box) {
 		var b = BILL[c.frame];
 		if (!b) return;
-		var x = c.face > 0 ? box.x + b[0] : box.x + c.def.w - 1 - b[0], y = box.y + b[1];
+		var x = WIB.api.frameX(c, box, b[0]), y = box.y + b[1];
 		if (c.load === 'grass') {
 			ctx.fillStyle = '#d8b46a';
 			ctx.fillRect(c.face > 0 ? x - 5 : x - 1, y + 1, 7, 1);

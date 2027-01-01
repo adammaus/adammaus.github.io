@@ -105,8 +105,7 @@
 		if (!kind) {
 			// just arrived: usually the trunk, sometimes the tray or the suet
 			if (!api.isTaken('trunk') && chance(0.55)) { c.push(api.fly('trunk')); return; }
-			var first = traySpots(api, c).concat(api.freeSpots('cling'));
-			if (first.length) { c.push(api.fly(pick(first))); return; }
+			if (api.flyToOne(c, traySpots(api, c).concat(api.freeSpots('cling')))) return;
 			if (!api.isTaken('trunk')) { c.push(api.fly('trunk')); return; }
 			api.leave(c);
 			return;
@@ -133,7 +132,7 @@
 			if (kind !== 'trunk' && !api.isTaken('trunk')) options.push('trunk');
 			if (kind !== 'trayCling') options = options.concat(traySpots(api, c));
 			if (kind !== 'cling') { var s = api.freeSpots('cling'); if (s.length) options.push(pick(s)); }
-			if (options.length) { c.push(api.fly(pick(options))); return; }
+			if (api.flyToOne(c, options)) return;
 		}
 		api.leave(c);
 	}

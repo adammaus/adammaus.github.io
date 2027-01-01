@@ -78,10 +78,9 @@
 		if (!kind) {
 			// just arrived: usually the trunk, else the suet (or a gall, in the garden)
 			var galls = gallSpots(api);
-			if (galls.length && chance(Y.view.scene === 1 ? 0.15 : 0.03)) { c.push(api.fly(pick(galls))); return; }
+			if (galls.length && chance(Y.view.scene === 1 ? 0.15 : 0.03) && api.flyToOne(c, galls)) return;
 			if (!api.isTaken('trunk') && chance(0.7)) { c.push(api.fly('trunk')); return; }
-			var suet = api.freeSpots('cling');
-			if (suet.length) { c.push(api.fly(pick(suet))); return; }
+			if (api.flyToOne(c, api.freeSpots('cling'))) return;
 			if (!api.isTaken('trunk')) { c.push(api.fly('trunk')); return; }
 			api.leave(c);
 			return;
@@ -107,7 +106,7 @@
 			if (g2.length && chance(Y.view.scene === 1 ? 0.15 : 0.04)) options.push(pick(g2));
 			var branches = api.freeSpots('branch');
 			if (kind !== 'branch' && branches.length && chance(0.4)) options.push(pick(branches));
-			if (options.length) { c.push(api.fly(pick(options))); return; }
+			if (api.flyToOne(c, options)) return;
 		}
 		api.leave(c);
 	}

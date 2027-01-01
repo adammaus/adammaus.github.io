@@ -34,6 +34,63 @@
 		}
 	};
 
+	// Queues a flight to one of these spots, whichever. False if there are none,
+	// so that a critter can think of something else to do.
+	api.flyToOne = function (c, spots) {
+		if (!spots.length) return false;
+		c.push(api.fly(pick(spots)));
+		return true;
+	};
+
+	// Brings up to n more of its kind in with c, as long as the yard has room for
+	// them (spare: and for so many others after them). settle(f, i) tells each
+	// friend f its plans.
+	api.bringFriends = function (c, n, settle, spare) {
+		for (var i = 0; i < n && api.countOf(c.def) < api.maxOf(c.def) && !api.full(spare); i++) {
+			var f = api.spawn(c.def);
+			settle(f, i);
+			f.x = c.x - rand(8, 30);
+			f.y = c.y + rand(-10, 10);
+		}
+	};
+
+	// Task: n bits of snow or old leaves fly up behind its feet.
+	api.kickUp = function (n) {
+		return api.call(function (c) {
+			for (var i = 0; i < n; i++) {
+				api.particle({
+					x: c.x - c.face * rand(3, 8), y: Y.GROUND - 1, vx: -c.face * rand(10, 30), vy: rand(-28, -12),
+					color: Y.isWinter() ? '#ffffff' : pick(['#8a6a44', '#6e5a3a', '#a68a5c']),
+					floor: Y.GROUND - 1, life: rand(0.3, 0.6)
+				});
+			}
+		});
+	};
+
+	// Three things juncos and sparrows do on the ground.
+
+	// Queues n pecks, head up in between.
+	api.pecks = function (c, n) {
+		for (var i = 0; i < n; i++) c.push(api.pose('peck', 0.14), api.pose('perch', rand(0.12, 0.35)));
+	};
+
+	// Queues a hop forward and two kicks back with both feet.
+	api.doubleScratch = function (c, dir) {
+		c.push(api.hop(dir * 3), api.pose('scratch', 0.12), api.kickUp(3), api.pose('perch', 0.06),
+			api.pose('scratch', 0.12), api.kickUp(3), api.pose('perch', rand(0.15, 0.3)));
+	};
+
+	// Queues a good look around, facing us. idle: the frame between the looks,
+	// front or puff.
+	api.lookAround = function (c, idle) {
+		c.push(api.pose(idle, rand(0.4, 1)));
+		for (var i = 0, n = Math.floor(rand(1, 4)); i < n; i++) {
+			c.push(pick([api.pose('look_l', rand(0.3, 0.7)), api.pose('look_r', rand(0.3, 0.7)),
+				api.pose('blink', 0.12), api.pose(idle, rand(0.3, 0.8))]));
+		}
+		c.push(api.pose('perch', rand(0.2, 0.5)), api.pose('perch_blink', 0.12), api.pose('perch', 0.15));
+	};
+
 	// Somebody to play a part in a scene: one of the kind that is here already
 	// and passes the test, or a new one if there's room for it.
 	api.cast = function (def, test) {
@@ -173,6 +230,12 @@
 		ctx.scale(face, 1);
 		ctx.drawImage(api.pictureOf(def), i * w, (row || 0) * h, w, h, -a[0], -a[1], w, h);
 		ctx.restore();
+	};
+
+	// For drawExtra: where pixel x of a critter's frame is in the yard, whichever
+	// way it's facing. box: the corner of the frame.
+	api.frameX = function (c, box, x) {
+		return c.face > 0 ? box.x + x : box.x + c.def.w - 1 - x;
 	};
 
 	// Task: take a spot just before hopping over to it: the bath's water from

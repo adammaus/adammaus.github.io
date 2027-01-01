@@ -37,6 +37,47 @@
 		c.clear();
 	}
 
+	// Brings in the mob, one by one: the ones already here first, then newcomers.
+	function recruit(s, api) {
+		while (s.seat < MOBBERS && s.t >= ARRIVALS[s.seat]) {
+			var c = s.seat < s.recruits ? s.birds[s.seat] : api.spawn(api.species('bcch'));
+			if (s.seat >= s.recruits) s.birds.push(c);
+			var seat = SEATS[s.seat];
+			c.mob = { ev: s, x: Y.OX + seat.x, face: seat.face, home: Y.OX + seat.x, wasSummoned: c.summoned };
+			c.summoned = true;
+			s.seat++;
+		}
+	}
+
+	// One that has found its seat makes a pass at the owl.
+	function dive(s, birds) {
+		var perched = birds.filter(function (b) { return b.mob.settled && !b.mob.dive; });
+		if (perched.length) pick(perched).mob.dive = { x: s.owl.x, y: s.owl.y };
+		s.nextDive = s.t + rand(2, 3.5);
+	}
+
+	// The owl has had enough. The closest one sees it off; the rest stay put and
+	// wear their crowns too.
+	function seeOff(s, birds) {
+		var owl = s.owl;
+		s.left = true;
+		s.leftAt = s.t;
+		if (alive(owl)) {
+			owl.mob.leave = true;
+			owl.clear();
+		}
+		var settled = birds.filter(function (b) { return b.mob.settled; });
+		var chaser = settled.sort(function (a, b) { return Math.abs(a.x - owl.x) - Math.abs(b.x - owl.x); })[0];
+		settled.forEach(function (b) {
+			if (b === chaser) b.mob.chase = true;
+			else {
+				b.mob.victory = true;
+				b.mob.dive = null;
+			}
+			b.clear();
+		});
+	}
+
 	WIB.addEvent({
 		name: 'Chickadee mob',
 		critter: 'bcch',
@@ -86,49 +127,13 @@
 			}
 			s.t += dt;
 
-			// bring in the mob: the ones already here first, then newcomers
-			while (s.seat < MOBBERS && s.t >= ARRIVALS[s.seat]) {
-				var c = s.seat < s.recruits ? s.birds[s.seat] : api.spawn(api.species('bcch'));
-				if (s.seat >= s.recruits) s.birds.push(c);
-				var seat = SEATS[s.seat];
-				c.mob = { ev: s, x: Y.OX + seat.x, face: seat.face, home: Y.OX + seat.x, wasSummoned: c.summoned };
-				c.summoned = true;
-				s.seat++;
-			}
+			recruit(s, api);
 			var birds = s.birds.filter(function (b) { return alive(b) && b.mob && !b.leaving; });
-
-			// the alarm rises the longer the owl stays
-			s.level = s.t < 6 ? 2 : s.t < 11 ? 3 : 4;
-
+			s.level = s.t < 6 ? 2 : s.t < 11 ? 3 : 4; // the alarm rises the longer the owl stays
 			if (!s.left) {
 				if (s.seat >= MOBBERS && !birds.length) s.leaveAt = s.t; // a scare chased the mob off
-				if (s.t >= 6 && s.t >= s.nextDive) {
-					var perched = birds.filter(function (b) { return b.mob.settled && !b.mob.dive; });
-					if (perched.length) pick(perched).mob.dive = { x: owl.x, y: owl.y };
-					s.nextDive = s.t + rand(2, 3.5);
-				}
-				if (s.t >= s.leaveAt) {
-					s.left = true;
-					s.leftAt = s.t;
-					if (alive(owl)) {
-						owl.mob.leave = true;
-						owl.clear();
-					}
-					// the closest one sees it off
-					var chaser = birds.filter(function (b) { return b.mob.settled; })
-						.sort(function (a, b) { return Math.abs(a.x - owl.x) - Math.abs(b.x - owl.x); })[0];
-					if (chaser) {
-						chaser.mob.chase = true;
-						chaser.clear();
-					}
-					// the rest stay put and wear their crowns too
-					birds.forEach(function (b) {
-						if (b === chaser || !b.mob.settled) return;
-						b.mob.victory = true;
-						b.mob.dive = null;
-						b.clear();
-					});
-				}
+				if (s.t >= 6 && s.t >= s.nextDive) dive(s, birds);
+				if (s.t >= s.leaveAt) seeOff(s, birds);
 				return false;
 			}
 

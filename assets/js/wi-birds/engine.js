@@ -95,7 +95,7 @@
 		def.kit = def.kit || 'flier';
 		def.w = def.w || def.size;
 		def.h = def.h || def.size;
-		def.sprite = { image: new Image(), alpha: null };
+		def.sprite = { image: new Image(), loaded: false, failed: false };
 		species[def.code] = def;
 	};
 
@@ -770,7 +770,7 @@
 
 	function drawCritter(c) {
 		var def = c.def, w = def.w;
-		if (!def.sprite.alpha || c.hidden) return; // hidden: inside a nest box, say
+		if (!loaded(def) || c.hidden) return; // hidden: inside a nest box, say
 		var i = def.frames.indexOf(c.frame), picture = pictureOf(def);
 		var box = frameBox(c);
 		// a wader's feet are under the water
@@ -832,6 +832,7 @@
 	var showSpots = false;
 
 	function draw() {
+		if (!drawnKey) return; // no yard yet
 		var cam = Y.camera();
 		ctx.clearRect(0, 0, W, H);
 		ctx.drawImage(scenery, cam, 0, W, H, 0, 0, W, H);
@@ -1162,12 +1163,24 @@
 		draw();
 	}
 
-	// Every sprite sheet has loaded (or failed and been dropped).
+	// The yard is drawn and every sprite sheet has loaded (or failed and been dropped).
 	function ready() {
-		return Object.keys(species).every(function (k) { return species[k].sprite.alpha || species[k].sprite.failed; });
+		return !!drawnKey && Object.keys(species).every(function (k) { return species[k].sprite.loaded || species[k].sprite.failed; });
 	}
 
-	function loaded(def) { return !!def.sprite.alpha; }
+	function loaded(def) { return def.sprite.loaded; }
+
+	// The pixels of one frame of a kind's atlas, four numbers each, to tell the
+	// drawing from the see-through part around it. Read when somebody asks, on one
+	// small canvas: a copy of every atlas takes megabytes.
+	var scratch = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+	function framePixels(def, frame, row) {
+		var w = def.w, h = def.h;
+		scratch.canvas.width = w; // this clears it, too
+		scratch.canvas.height = h;
+		scratch.drawImage(def.sprite.image, def.frames.indexOf(frame) * w, row * h, w, h, 0, 0, w, h);
+		return scratch.getImageData(0, 0, w, h).data;
+	}
 
 	function start() {
 		if (running || !ready()) return;
@@ -1203,8 +1216,7 @@
 			if (!loaded(c.def) || c.hidden || (c.doorway && !within(c.doorway.shows, x, y))) continue;
 			var s = inFrame(c, x, y);
 			if (s.x < 0 || s.y < 0 || s.x >= w || s.y >= h) continue;
-			var fi = c.def.frames.indexOf(c.frame);
-			if (c.def.sprite.alpha[((c.row * h + s.y) * w * c.def.frames.length + fi * w + s.x) * 4 + 3] > 0) return c;
+			if (framePixels(c.def, c.frame, c.row)[(s.y * w + s.x) * 4 + 3]) return c;
 		}
 		return null;
 	}
@@ -1526,7 +1538,7 @@
 	WIB.engine = {
 		species: species, events: events, reducedMotion: reducedMotion,
 		loaded: loaded, fits: fits, inSeason: inSeason, weight: arrivalWeight, countOf: countOf, maxOf: maxOf,
-		sceneryKey: sceneryKey, frameBox: frameBox, setScene: setScene, setView: setView,
+		sceneryKey: sceneryKey, frameBox: frameBox, framePixels: framePixels, setScene: setScene, setView: setView,
 		packed: packed, relabel: relabel,
 		speed: function () { return speed; },
 		hovered: function () { return hovered && hovered.def; },
@@ -1583,25 +1595,31 @@
 	// ---------------------------------------------------------------- start
 
 	function boot() {
-		rebuildScenery();
-		// the parts drawn from pictures go in once all of those are here (or
-		// have failed), so the yard is only drawn over once
+		// Some parts of the yard are drawn from pictures. They are small and mostly
+		// here at once, so the yard waits for them (or for their failing) rather
+		// than be drawn twice. On a slow connection it shows without them first.
 		var pictures = {
 			garden: 'garden.png', brush: 'brushpile.png', stem: 'deju-stem.png',
 			nest: 'baor-nest.png', treats: 'baor-treats.png', crabapple: 'cedw-crabapple.png'
 		};
 		var waiting = Object.keys(pictures).length;
+		var tooLong = setTimeout(showYard, 300);
+		function showYard() {
+			rebuildScenery();
+			if (running) return;
+			if (ready()) apply(); // the critters were here before the yard
+			else draw();
+		}
 		function arrived() {
 			if (--waiting) return;
-			rebuildScenery();
-			if (!running) draw();
+			clearTimeout(tooLong);
+			showYard();
 		}
 		Object.keys(pictures).forEach(function (k) {
 			Y.art[k] = WIB.art(pictures[k], arrived);
 			Y.art[k].onerror = arrived;
 		});
 		updateSceneControls();
-		draw(); // show the yard right away; birds join once their sprites load
 		listen(noHover, apply);
 		listen(reducedMotion, apply);
 		setInterval(function () { // the still picture keeps up too
@@ -1616,12 +1634,7 @@
 		codes.forEach(function (k) {
 			var def = species[k];
 			def.sprite.image.onload = function () {
-				var c = document.createElement('canvas');
-				c.width = def.sprite.image.width;
-				c.height = def.sprite.image.height;
-				var cc = c.getContext('2d', { willReadFrequently: true }); // only ever read back
-				cc.drawImage(def.sprite.image, 0, 0);
-				def.sprite.alpha = cc.getImageData(0, 0, c.width, c.height).data;
+				def.sprite.loaded = true;
 				if (ready()) apply();
 			};
 			def.sprite.image.onerror = function () {

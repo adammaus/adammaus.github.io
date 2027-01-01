@@ -23,8 +23,6 @@
 
 	var LAWN = [Y.BATH_X + 30, Y.W - 30];
 	var W = 36, H = 32;
-	// the worm props sit in the atlas after the robin frames, 8x8 in the corner of each cell
-	var WORM = { worm_in: [4, 7], worm_stretch: [5, 7], worm_free: [3, 0] };
 	var BILL = { stand: [28, 13], cock: [28, 22], gulp: [28, 11] };
 
 	function clampX(x) { return Math.max(LAWN[0], Math.min(LAWN[1], x)); }
@@ -209,22 +207,12 @@
 		hunt(c, api);
 	}
 
-	// one worm prop from the atlas, its anchor at (x, y), mirrored to face
-	function drawWorm(ctx, c, name, x, y) {
-		var i = c.def.frames.indexOf(name), a = WORM[name];
-		ctx.save();
-		ctx.translate(Math.round(x), Math.round(y));
-		if (c.face < 0) ctx.scale(-1, 1);
-		ctx.drawImage(c.def.sprite.image, i * W, 0, 8, 8, -a[0], -a[1], 8, 8);
-		ctx.restore();
-	}
-
 	function drawExtra(ctx, c, box, api) {
 		if (c.crown && (c.frame === 'front' || c.frame === 'blink')) Y.drawCrown(ctx, Math.round(c.x) - 2, Math.round(c.y) - 26);
-		if (c.worm === 'worm_in') drawWorm(ctx, c, 'worm_in', c.x + c.face * 12, Y.GROUND);
+		if (c.worm === 'worm_in') api.drawFrame(ctx, c.def, 'worm_in', c.x + c.face * 12, Y.GROUND, c.face);
 		if (c.worm === 'worm_free' && BILL[c.frame]) {
 			var b = BILL[c.frame];
-			drawWorm(ctx, c, 'worm_free', c.face > 0 ? box.x + b[0] : box.x + W - 1 - b[0], box.y + b[1] + 1);
+			api.drawFrame(ctx, c.def, 'worm_free', api.frameX(c, box, b[0]), box.y + b[1] + 1, c.face);
 		}
 		if (c.frame === 'bathe_dip' || c.frame === 'bathe_flick') {
 			api.drawBathWater(ctx, c, 9, 3);
@@ -239,19 +227,20 @@
 		w: W, h: H,
 		frames: ['front', 'blink', 'stand', 'run_a', 'run_b', 'cock', 'lunge', 'tug_a', 'tug_b', 'gulp',
 			'bathe_dip', 'bathe_flick', 'up', 'down', 'glide',
-			'worm_in', 'worm_stretch', 'worm_free', // props, drawn by drawExtra
+			'worm_in', 'worm_free', // props, drawn by drawExtra
 			'tuck', 'land',
 			'run_1', 'run_2', 'run_3', 'run_4',
-			'threat', 'threat_tall', 'leap_up', 'leap_down',
-			'pin_top', 'pin_under'], // drawn but not used
-		// standing frames between the feet; bathing frames at the water line
+			'threat', 'threat_tall', 'leap_up', 'leap_down'],
+		// standing frames between the feet; bathing frames at the water line; the
+		// worm where it meets the lawn or the bill
 		anchor: {
 			front: [18, 31], blink: [18, 31], stand: [18, 31], run_a: [17, 31], run_b: [17, 31],
 			cock: [17, 31], lunge: [15, 31], tug_a: [15, 31], tug_b: [15, 31], gulp: [18, 31],
 			bathe_dip: [17, 26], bathe_flick: [17, 26], up: [17, 31], down: [17, 13], glide: [17, 31],
 			tuck: [17, 31], land: [22, 31],
 			run_1: [17, 31], run_2: [17, 31], run_3: [17, 31], run_4: [17, 31],
-			threat: [17, 31], threat_tall: [18, 31], leap_up: [18, 22], leap_down: [18, 22], pin_top: [17, 30], pin_under: [17, 31]
+			threat: [17, 31], threat_tall: [18, 31], leap_up: [18, 22], leap_down: [18, 22],
+			worm_in: [4, 7], worm_free: [3, 0]
 		},
 		kit: 'flier',
 		haunts: 0,

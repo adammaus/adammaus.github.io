@@ -131,24 +131,19 @@
 		return L;
 	}
 
-	// a side view of the critter: def.thumb if it names one, else its perch
-	// or standing frame, else its first frame
+	// the frame with a side view of the critter: def.thumb if it names one, else
+	// its perch or standing frame, else its first frame
 	function sideFrame(def) {
-		var names = [def.thumb, 'perch', 'stand'];
-		for (var i = 0; i < names.length; i++) {
-			var k = names[i] ? def.frames.indexOf(names[i]) : -1;
-			if (k >= 0) return k;
-		}
-		return 0;
+		return [def.thumb, 'perch', 'stand'].filter(function (f) { return def.frames.indexOf(f) >= 0; })[0] || def.frames[0];
 	}
 
 	// where the drawing is in a frame: frames have room for raised wings
 	function bounds(def, frame, row) {
-		var alpha = def.sprite.alpha, stride = def.w * def.frames.length;
+		var pixels = E.framePixels(def, frame, row);
 		var b = { x0: def.w, y0: def.h, x1: 0, y1: 0 };
 		for (var y = 0; y < def.h; y++) {
 			for (var x = 0; x < def.w; x++) {
-				if (!alpha[((row * def.h + y) * stride + frame * def.w + x) * 4 + 3]) continue;
+				if (!pixels[(y * def.w + x) * 4 + 3]) continue; // see-through
 				b.x0 = Math.min(b.x0, x); b.x1 = Math.max(b.x1, x + 1);
 				b.y0 = Math.min(b.y0, y); b.y1 = Math.max(b.y1, y + 1);
 			}
@@ -160,8 +155,8 @@
 		var frame = sideFrame(def), b = bounds(def, frame, 0);
 		var hat = WIB.hats && WIB.hats.worn({ def: def });
 		if (hat) b.y0 = Math.max(0, b.y0 - hat.above);
-		var c = copy(def.sprite.image, frame * def.w + b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0);
-		if (hat) WIB.hats.draw(c.getContext('2d'), { def: def, frame: def.frames[frame], face: 1, stripes: 0 }, { x: -b.x0, y: -b.y0 });
+		var c = copy(def.sprite.image, def.frames.indexOf(frame) * def.w + b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0);
+		if (hat) WIB.hats.draw(c.getContext('2d'), { def: def, frame: frame, face: 1, stripes: 0 }, { x: -b.x0, y: -b.y0 });
 		return def.haze ? outlined(c) : c;
 	}
 
@@ -395,7 +390,7 @@
 	function crownOf(c) {
 		var def = c.def, k = def.code + c.row + c.frame;
 		if (crowns[k]) return crowns[k];
-		var b = bounds(def, def.frames.indexOf(c.frame), c.row);
+		var b = bounds(def, c.frame, c.row);
 		return (crowns[k] = { x: (b.x0 + b.x1) / 2, y: b.y0 });
 	}
 

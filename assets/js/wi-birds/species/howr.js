@@ -94,11 +94,7 @@
 			if (!api.isTaken('boxRoof')) {
 				c.push(api.fly('boxRoof'), api.faceTo(-1));
 				sing(c, api);
-			} else {
-				var bs = api.freeSpots(Y.onTree);
-				if (bs.length) c.push(api.fly(pick(bs)));
-				else api.leave(c);
-			}
+			} else if (!api.flyToOne(c, api.freeSpots(Y.onTree))) api.leave(c);
 			return;
 		}
 
@@ -119,9 +115,8 @@
 			// just arrived (or done on the lawn): to the box roof or a branch to sing
 			if (!api.isTaken('boxRoof') && chance(0.7)) c.push(api.fly('boxRoof'), api.faceTo(pick([-1, 1])));
 			else {
-				var spots = api.freeSpots(function (s) { return Y.onTree(s) || s.kind === 'brush'; });
-				if (!spots.length) { forage(c, api); return; }
-				c.push(api.fly(pick(spots)), api.faceTo(-1));
+				if (!api.flyToOne(c, api.freeSpots(function (s) { return Y.onTree(s) || s.kind === 'brush'; }))) { forage(c, api); return; }
+				c.push(api.faceTo(-1));
 			}
 			sing(c, api);
 			return;
@@ -137,7 +132,7 @@
 
 	// bubbly notes tumbling off the bill
 	function drawSong(ctx, c, box) {
-		var x = c.face > 0 ? box.x + 28 : box.x + c.def.w - 29, y = box.y + 11;
+		var x = WIB.api.frameX(c, box, 28), y = box.y + 11;
 		var step = Math.floor(c.t * 12) + (c.frame === 'sing_b' ? 1 : 0);
 		ctx.fillStyle = '#ffffff';
 		for (var i = 0; i < 3; i++) {
@@ -151,7 +146,7 @@
 	function drawStick(ctx, c, box) {
 		var b = BILL[c.frame];
 		if (!b) return;
-		var x = c.face > 0 ? box.x + b[0] - 3 : box.x + c.def.w - 1 - b[0] - 3;
+		var x = WIB.api.frameX(c, box, b[0]) - 3;
 		ctx.fillStyle = '#6e5232';
 		ctx.fillRect(x, box.y + b[1], 7, 1);
 		ctx.fillStyle = '#8a6a44';

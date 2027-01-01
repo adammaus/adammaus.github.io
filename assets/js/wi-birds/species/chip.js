@@ -92,6 +92,12 @@
 		c.push(api.wait(rand(3, 9)));
 	}
 
+	// where a party hat (hats.js) sits, for the New Year's party (events/party.js)
+	var BRIM = {
+		stand: [23, 9], cheeks: [20, 8], front: [13, 2], alert: [16, 3], run_a: [24, 9], run_b: [25, 10],
+		blink: [23, 9]
+	};
+
 	WIB.addSpecies({
 		code: 'chip',
 		bird: false,
@@ -106,6 +112,7 @@
 			alert: [17, 24], stuff_a: [17, 24], stuff_b: [17, 24], run_a: [17, 24], run_b: [17, 24],
 			peek_a: [17, 24], peek_b: [17, 24], dive: [17, 24], burrow: [17, 24]
 		},
+		brim: BRIM,
 		kit: 'walker',
 		// one to a burrow
 		when: { seasons: SEASONS, times: ['dawn', 'day', 'dusk'], weight: 0.9, max: 2 },

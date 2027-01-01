@@ -2,12 +2,12 @@
  * WI Birds event: the New Year's party.
  *
  * On December 31 and January 1, at any time of day. Everyone in the yard
- * heads off, and the guests drop in wearing party hats: juncos, chickadees,
- * a pair of cardinals and a pair of Mourning Doves. A pole goes up on the
- * feeder's roof and a glittering ball comes down it while the seconds count
- * from ten. When it lands, the new year lights up, confetti falls and
- * everybody dances. Then the couples smooch, the ball goes back up, and all
- * but the chickadees fly home.
+ * heads off, and five couples drop in wearing party hats: a pair of juncos,
+ * and others picked anew each time (lineUp()), at least one of them on four
+ * feet. A pole goes up on the feeder's roof and a glittering ball comes down
+ * it while the seconds count from ten. When it lands, the new year lights up,
+ * confetti falls and everybody dances. Then the couples smooch, the ball goes
+ * back up, and all go home but the chickadees.
  *
  * With the sound on (sound.js), a voice counts down, they dance to Auld Lang
  * Syne, and smooch to a slow bit of it.
@@ -21,7 +21,7 @@
 	var WIB = window.WIBirds;
 	if (!WIB || !WIB.addEvent) return;
 	var Y = WIB.yard;
-	var rand = Y.rand, pick = Y.pick;
+	var rand = Y.rand, chance = Y.chance, pick = Y.pick, W = Y.W;
 
 	// When what happens, in seconds.
 	var GUESTS = 2, NEXT_GUEST = 0.5; // the first one comes in, and how soon the others follow
@@ -33,45 +33,55 @@
 	var EVERY = 600; // from the start of one party to the next
 	var BEAT = 0.42; // of the music only they can hear
 
-	// The couples: where each one dances (left, then right), where the two meet
-	// for a smooch, and how far apart they stand for that when their bills touch.
-	var TRAY = Y.SPOTS.tray0.y;
-	var COUPLES = [
-		{ code: 'modo', sexes: ['m', 'f'], x: [30, 72], y: [142, 145], meet: 51, gap: 27, spots: [] },
-		{ code: 'deju', sexes: ['slate', 'brown'], x: [100, 134], y: [135, 140], meet: 117, gap: 27, spots: [] },
-		{ code: 'bcch', x: [Y.SPOTS.tray0.x, Y.SPOTS.tray1.x], y: [TRAY, TRAY], meet: Y.FEEDER_X, gap: 19, spots: ['tray0', 'tray1'] },
-		{ code: 'deju', sexes: ['brown', 'slate'], x: [166, 200], y: [141, 137], meet: 183, gap: 27, spots: [] },
-		{ code: 'noca', sexes: ['m', 'f'], x: [228, 267], y: [135, 138], meet: 247, gap: 31, spots: [] }
-	];
+	// Where the couples dance: halfway between the two, and where the left and
+	// the right one have their feet. Big guests go to the ends of the lawn.
+	var PLACES = {
+		left: { at: 51, y: [142, 145] },
+		midLeft: { at: 117, y: [135, 140] },
+		tray: { at: Y.FEEDER_X, spots: ['tray0', 'tray1'] },
+		midRight: { at: 183, y: [141, 137] },
+		right: { at: 247, y: [135, 138] }
+	};
 
 	// ------------------------------------------------------------ the guests
 
-	// What each kind does: idle, while it waits; dance, a step for each half
-	// beat as [frame, facing (1 or -1, times its own), hop height, step aside
-	// (px)]; kiss, the frame with the bill forward.
+	// Each kind of guest:
+	//   sexes   the two of a couple, if they look different
+	//   apart   how far from each other they dance, and gap: how far when their
+	//           bills or noses touch
+	//   tall    how high over their feet the hearts go up
+	//   idle    frames while they wait
+	//   dance   a step for each half beat, as [frame, facing (1 or -1, times its
+	//           own), hop height, step aside (px)]
+	//   near, kiss   the frames between two smooches, and with the bill forward
+	//   steps   how it gets about on the lawn, if it doesn't hop like most birds
+	//   runs    comes and goes on foot
 	var TWIRL = [
 		['hover_front_up', 1, 1], ['hover_qfront_up', 1, 2], ['hover_qback_up', 1, 3], ['hover_back_up', 1, 3],
 		['hover_qback_up', -1, 3], ['hover_qfront_up', -1, 2], ['hover_front_up', 1, 1], ['hover_front_down', 1, 0]
 	];
 	var AIRBORNE = 13; // px from a junco's feet up to where its twirling frames are anchored
-	var MOVES = {
+	var KINDS = {
 		deju: {
+			sexes: ['slate', 'brown'], apart: 34, gap: 27, tall: 26,
 			idle: ['front', 'look_l', 'front', 'look_r', 'blink', 'front'],
 			dance: TWIRL.concat([
 				['look_l', 1, 0], ['look_l', 1, 3], ['look_r', 1, 0], ['look_r', 1, 3],
 				['puff', 1, 0], ['front', 1, 4], ['puff', 1, 0], ['front', 1, 4]
 			]),
-			kiss: 'perch'
+			near: 'perch', kiss: 'perch'
 		},
 		bcch: {
+			gap: 19, tall: 20,
 			idle: ['front', 'look_l', 'front', 'look_r', 'blink', 'front'],
 			dance: [
 				['look_l', 1, 0], ['look_l', 1, 3], ['look_r', 1, 0], ['look_r', 1, 3],
 				['front_bow', 1, 0], ['front', 1, 0], ['front_bow', 1, 0], ['front', 1, 4]
 			],
-			kiss: 'perch'
+			near: 'perch', kiss: 'perch'
 		},
 		noca: {
+			sexes: ['m', 'f'], apart: 39, gap: 31, tall: 26,
 			idle: ['front', 'front', 'perch', 'crest', 'perch', 'blink'],
 			dance: [
 				['perch', 1, 0, 0], ['crest', 1, 4, 1], ['perch', 1, 0, 2], ['crest', 1, 4, 3],
@@ -79,9 +89,10 @@
 				['front', 1, 0, 0], ['front', 1, 3, 0], ['blink', 1, 0, 0], ['front', 1, 3, 0],
 				['perch', 1, 0, 0], ['crest', 1, 0, 0], ['perch', -1, 0, 0], ['crest', -1, 0, 0]
 			],
-			kiss: 'pass'
+			near: 'perch', kiss: 'pass'
 		},
 		modo: {
+			sexes: ['m', 'f'], apart: 42, gap: 27, tall: 26, steps: ['walk_a', 'walk_b'],
 			idle: ['perch', 'front', 'front', 'perch', 'blink', 'front'],
 			dance: [
 				['walk_a', 1, 0, 0], ['walk_b', 1, 0, 2], ['walk_a', 1, 0, 4], ['walk_b', 1, 0, 6],
@@ -89,9 +100,96 @@
 				['walk_a', -1, 0, 6], ['walk_b', -1, 0, 4], ['walk_a', -1, 0, 2], ['walk_b', -1, 0, 0],
 				['coo', -1, 0, 0], ['coo', -1, 0, 0], ['perch', -1, 0, 0], ['perch', -1, 0, 0]
 			],
-			kiss: 'perch'
+			near: 'perch', kiss: 'perch'
+		},
+		// the crest goes up and down to the beat
+		blja: {
+			apart: 42, gap: 33, tall: 32,
+			idle: ['perch', 'front', 'crest_up', 'look', 'blink', 'front'],
+			dance: [
+				['crest_up', 1, 3], ['crest_down', 1, 0], ['crest_up', 1, 3], ['crest_down', 1, 0],
+				['crest_up', -1, 3], ['crest_down', -1, 0], ['crest_up', -1, 3], ['crest_down', -1, 0],
+				['look', 1, 0], ['look', 1, 3], ['look', -1, 0], ['look', -1, 3],
+				['front', 1, 0], ['front', 1, 4], ['call', 1, 0], ['call', 1, 4]
+			],
+			near: 'perch', kiss: 'perch'
+		},
+		// kicks back both feet, the way it looks for seed
+		atsp: {
+			apart: 34, gap: 25, tall: 25,
+			idle: ['front', 'perch', 'front', 'puff', 'blink', 'front'],
+			dance: [
+				['scratch', 1, 2], ['perch', 1, 0], ['scratch', 1, 2], ['perch', 1, 0],
+				['puff', 1, 0], ['front', 1, 4], ['puff', 1, 0], ['front', 1, 4],
+				['scratch', -1, 2], ['perch', -1, 0], ['scratch', -1, 2], ['perch', -1, 0],
+				['puff', 1, 0], ['front', 1, 4], ['puff', 1, 0], ['front', 1, 4]
+			],
+			near: 'perch', kiss: 'perch'
+		},
+		// bounces along, as it does in the air
+		amgo: {
+			sexes: ['w', 'w'], apart: 34, gap: 21, tall: 23,
+			idle: ['front', 'look', 'front', 'perch', 'blink', 'front'],
+			dance: [
+				['perch', 1, 0, 0], ['hop_air', 1, 6, 2], ['perch', 1, 0, 4], ['look', 1, 0, 4],
+				['perch', -1, 0, 4], ['hop_air', -1, 6, 2], ['perch', -1, 0, 0], ['look', -1, 0, 0],
+				['front', 1, 0], ['front', 1, 5], ['look', 1, 0], ['look', 1, 4],
+				['front', 1, 0], ['front', 1, 5], ['look', -1, 0], ['look', -1, 4]
+			],
+			near: 'perch', kiss: 'perch'
+		},
+		// it's all in the tail
+		egsq: {
+			apart: 46, gap: 23, tall: 36, steps: ['run_a', 'run_b'], runs: true,
+			idle: ['stand', 'front', 'tail_up', 'alert', 'front', 'stand'],
+			dance: [
+				['stand', 1, 0], ['tail_up', 1, 0], ['stand', 1, 0], ['tail_up', 1, 3],
+				['stand', -1, 0], ['tail_up', -1, 0], ['stand', -1, 0], ['tail_up', -1, 3],
+				['front', 1, 0], ['front', 1, 5], ['front', -1, 0], ['front', -1, 5],
+				['alert', 1, 0], ['alert', 1, 4], ['alert', -1, 0], ['alert', -1, 4]
+			],
+			near: 'alert', kiss: 'alert'
+		},
+		// binkies: the twisting leaps of a happy rabbit
+		ecot: {
+			apart: 36, gap: 25, tall: 35, steps: ['hop_a', 'hop_b', 'hop_c'], runs: true,
+			idle: ['ears_up', 'front', 'ears_turn', 'sit', 'front', 'stretch_up'],
+			dance: [
+				['ears_up', 1, 0, 0], ['ears_turn', 1, 0, 0], ['hop_a', 1, 0, 0], ['hop_b', 1, 9, 3],
+				['hop_c', -1, 0, 5], ['front', 1, 0, 5], ['front', 1, 6, 5], ['stretch_up', 1, 0, 5],
+				['ears_up', -1, 0, 5], ['ears_turn', -1, 0, 5], ['hop_a', -1, 0, 5], ['hop_b', -1, 9, 2],
+				['hop_c', 1, 0, 0], ['front', 1, 0, 0], ['front', 1, 6, 0], ['stretch_up', -1, 0, 0]
+			],
+			near: 'ears_up', kiss: 'sit'
+		},
+		// got up in the middle of its winter's sleep for this
+		chip: {
+			apart: 32, gap: 19, tall: 28, steps: ['run_a', 'run_b'], runs: true,
+			idle: ['alert', 'front', 'stand', 'cheeks', 'front', 'alert'],
+			dance: [
+				['alert', 1, 0, 0], ['alert', -1, 0, 0], ['alert', 1, 3, 0], ['alert', -1, 3, 0],
+				['run_a', 1, 3, 2], ['run_b', 1, 0, 5], ['run_a', -1, 3, 3], ['run_b', -1, 0, 0],
+				['front', 1, 0], ['front', 1, 5], ['front', -1, 0], ['front', -1, 5],
+				['cheeks', 1, 0], ['cheeks', 1, 2], ['cheeks', -1, 0], ['cheeks', -1, 2]
+			],
+			near: 'alert', kiss: 'alert'
 		}
 	};
+
+	function shuffled(list) {
+		return list.map(function (k) { return [Math.random(), k]; }).sort(function (a, b) { return a[0] - b[0]; }).map(function (k) { return k[1]; });
+	}
+
+	// Who comes this time, by place.
+	function lineUp() {
+		var ends = shuffled(['modo', 'noca', 'blja', 'egsq']);
+		var small = ends.indexOf('egsq') < 2 ? pick(['ecot', 'chip', 'atsp', 'amgo', 'deju']) : pick(['ecot', 'chip']);
+		var middle = shuffled(['deju', small]);
+		return {
+			left: ends[0], midLeft: middle[0], midRight: middle[1], right: ends[1],
+			tray: pick(['bcch', 'bcch', 'atsp', 'amgo'].filter(function (k) { return k !== small; }))
+		};
+	}
 
 	function here(c) { return c && !c.gone && !c.leaving; }
 	function hop(p, height) { return -Math.round(Math.sin(Math.PI * p) * height); }
@@ -99,7 +197,7 @@
 	// Waiting for the ball: a look around now and then, and a hop for each of
 	// the last three seconds.
 	function waitForIt(c, s) {
-		var g = c.partyHat, left = MIDNIGHT - s.t, idle = MOVES[c.def.code].idle;
+		var g = c.partyHat, left = MIDNIGHT - s.t, idle = KINDS[c.def.code].idle;
 		c.face = g.face;
 		c.frame = left < 3 ? 'front' : idle[Math.floor(s.t * 0.9 + g.n * 1.7) % idle.length];
 		var p = 1 - left % 1;
@@ -108,7 +206,7 @@
 
 	// One partner is half a dance ahead, so there's always one of them twirling.
 	function dance(c, s) {
-		var g = c.partyHat, steps = MOVES[c.def.code].dance;
+		var g = c.partyHat, steps = KINDS[c.def.code].dance;
 		var beats = Math.max(0, s.t - MIDNIGHT) / (BEAT / 2), n = Math.floor(beats);
 		var step = steps[(n + (g.right ? steps.length / 2 : 0)) % steps.length];
 		c.frame = step[0];
@@ -120,7 +218,7 @@
 	// Over to each other, and three smooches with a look in between.
 	var MEET = 1.6, SMOOCH = 2.4; // seconds
 	function smooch(c, s) {
-		var g = c.partyHat, code = c.def.code, t = s.t - KISS - g.couple * 0.25;
+		var g = c.partyHat, kind = KINDS[c.def.code], t = s.t - KISS - g.couple * 0.25;
 		var x = g.meet - g.face * (g.gap / 2 + 1);
 		if (g.from == null) g.from = c.x;
 		var p = Math.max(0, Math.min(1, t / MEET)), far = x - g.from;
@@ -129,7 +227,7 @@
 		c.hopY = 0;
 		if (p < 1) {
 			var step = p * 5 % 1;
-			if (code === 'modo') c.frame = step < 0.5 ? 'walk_a' : 'walk_b';
+			if (kind.steps) c.frame = kind.steps[Math.floor(step * kind.steps.length)];
 			else {
 				c.frame = step < 0.3 ? 'hop_crouch' : 'hop_air';
 				c.hopY = step < 0.3 ? 0 : hop((step - 0.3) / 0.7, 4);
@@ -137,14 +235,14 @@
 			return;
 		}
 		var k = (t - MEET) / SMOOCH, n = Math.floor(k), part = k - n;
-		if (!here(g.mate)) { c.frame = part < 0.5 ? 'front' : 'perch'; return; } // stood up
+		if (!here(g.mate)) { c.frame = part < 0.5 ? 'front' : kind.near; return; } // stood up
 		if (n > 2) { c.frame = 'front'; return; }
 		var kissing = part > 0.3 && part < 0.75;
-		c.frame = kissing ? MOVES[code].kiss : 'perch';
+		c.frame = kissing ? kind.kiss : kind.near;
 		if (kissing) c.x += g.face;
 		if (kissing && g.kissed !== n && !g.right) {
 			g.kissed = n;
-			var top = c.y - (code === 'bcch' ? 20 : 26);
+			var top = c.y - kind.tall;
 			s.hearts.push({ x: g.meet, y: top, t: 0, big: true });
 			s.hearts.push({ x: g.meet + pick([-7, 7]), y: top + 2, t: -0.3 });
 		}
@@ -160,18 +258,40 @@
 		} };
 	}
 
+	// Task: over the lawn to x, for the ones that come on foot.
+	function scamper(x) {
+		var from, far;
+		return {
+			start: function (c) {
+				from = c.x;
+				far = Math.abs(x - from);
+				c.face = x > from ? 1 : -1;
+			},
+			run: function (c, t) {
+				var steps = KINDS[c.def.code].steps, stride = t / 0.28 % 1, done = Math.min(far, 95 * t);
+				c.x = from + c.face * done;
+				c.frame = steps[Math.floor(stride * steps.length)];
+				c.hopY = hop(stride, 3);
+				return done >= far;
+			}
+		};
+	}
+	function sideOf(x) { return x < W / 2 ? -30 : W + 30; }
+
 	function invite(s, api) {
-		COUPLES.forEach(function (pair, couple) {
+		var who = lineUp();
+		Object.keys(who).forEach(function (place, couple) {
+			var p = PLACES[place], kind = KINDS[who[place]], swap = chance(0.5) ? 1 : 0;
 			[0, 1].forEach(function (i) {
+				var spot = p.spots && p.spots[i], face = i ? -1 : 1;
 				s.list.push({
-					code: pair.code, sex: pair.sexes && pair.sexes[i], spot: pair.spots[i], couple: couple, right: i === 1,
-					x: pair.x[i], y: pair.y[i], face: i ? -1 : 1, meet: pair.meet, gap: pair.gap
+					code: who[place], sex: kind.sexes && kind.sexes[i ^ swap], spot: spot, couple: couple, right: i === 1, face: face,
+					x: spot ? Y.SPOTS[spot].x : Math.round(p.at - face * kind.apart / 2), y: spot ? Y.SPOTS[spot].y : p.y[i],
+					meet: p.at, gap: kind.gap
 				});
 			});
 		});
-		// in no particular order
-		s.list.sort(function () { return Math.random() - 0.5; });
-		s.list = s.list.filter(function (g) { return api.species(g.code); });
+		s.list = shuffled(s.list).filter(function (g) { return api.species(g.code); });
 	}
 
 	function arrive(g, s, api) {
@@ -185,12 +305,26 @@
 		s.guests.forEach(function (o) {
 			if (o !== c && o.partyHat.couple === g.couple) { g.mate = o; o.partyHat.mate = c; }
 		});
-		c.push(g.spot ? api.fly(g.spot) : api.fly(null, g.x, g.y), partying(s));
+		if (KINDS[g.code].runs) {
+			c.clear(); // not out of its burrow or the brush pile today
+			c.hidden = false;
+			c.within = c.doorway = null;
+			c.scene = 0;
+			c.x = sideOf(g.x);
+			c.y = g.y;
+			c.push(scamper(g.x));
+		} else c.push(g.spot ? api.fly(g.spot) : api.fly(null, g.x, g.y));
+		c.push(partying(s));
 	}
 
 	function sendHome(c, api) {
 		if (!here(c)) return;
 		c.clear();
+		if (KINDS[c.def.code].runs) {
+			c.leaving = true;
+			c.push(scamper(sideOf(c.x)), api.call(api.gone));
+			return;
+		}
 		if (c.def.code !== 'bcch') { api.leave(c); return; }
 		// the chickadees stay on, and take up their day where they are
 		c.partyHat = null;

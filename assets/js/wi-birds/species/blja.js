@@ -115,6 +115,13 @@
 		ctx.fillRect(x + d * 2, y + 4 + flick, 1, 1);
 	}
 
+	// where a party hat (hats.js) sits, for the New Year's party (events/party.js)
+	var BRIM = {
+		front: [19, 4], blink: [19, 4], perch: [25, 6], crest_up: [24, 3], crest_down: [26, 6], look: [26, 5], call: [27, 5],
+		hop_crouch: [24, 8], hop_air: [25, 5],
+		up: [28, 10], down: [27, 8], glide: [28, 10], land: [28, 4]
+	};
+
 	WIB.addSpecies({
 		code: 'blja',
 		name: 'Blue Jay',
@@ -128,6 +135,7 @@
 			look: [23, 29], hop_crouch: [22, 29], hop_air: [22, 29], peck: [20, 29], gulp: [23, 29],
 			bulge: [23, 29], call: [22, 29], up: [25, 24], down: [25, 24], glide: [25, 24], land: [27, 24]
 		},
+		brim: BRIM,
 		kit: 'flier',
 		flight: {
 			frames: ['up', 'down'],

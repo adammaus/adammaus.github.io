@@ -203,13 +203,19 @@
 
 	var DAYLIGHT = ['dawn', 'day', 'dusk'];
 
+	// where a party hat (hats.js) sits, for the New Year's party (events/party.js)
+	var BRIM = {
+		front: [13, 8], puff: [13, 9], perch: [20, 10], scratch: [20, 10], hop_crouch: [20, 12], hop_air: [20, 6],
+		up: [21, 17], down: [22, 7], glide: [21, 17], tuck: [21, 17], blink: [13, 8], perch_blink: [20, 10]
+	};
+
 	add({
 		code: 'atsp',
 		name: 'American Tree Sparrow',
 		url: 'https://www.inaturalist.org/taxa/474210-Spizelloides-arborea',
 		frames: ['front', 'blink', 'puff', 'perch', 'perch_blink', 'peck', 'scratch', 'hop_crouch', 'hop_air', 'up', 'down', 'glide', 'tuck'],
 		when: { seasons: ['winter'], times: DAYLIGHT, weight: 1, max: 3 },
-		joins: ['deju', 'atsp'], flock: 3, stillX: Y.OX + 60
+		brim: BRIM, joins: ['deju', 'atsp'], flock: 3, stillX: Y.OX + 60
 	});
 
 	add({

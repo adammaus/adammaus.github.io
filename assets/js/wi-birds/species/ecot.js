@@ -100,6 +100,12 @@
 
 	function edge(c) { return c.scene * W + (c.x < c.scene * W + W / 2 ? -30 : W + 30); }
 
+	// where a party hat (hats.js) sits, for the New Year's party (events/party.js)
+	var BRIM = {
+		sit: [23, 9], ears_up: [23, 9], ears_turn: [23, 9], stretch_up: [20, 7], front: [14, 7], hop_a: [23, 12],
+		hop_b: [24, 7], hop_c: [24, 11], blink: [23, 9]
+	};
+
 	WIB.addSpecies({
 		code: 'ecot',
 		bird: false,
@@ -115,6 +121,7 @@
 			hop_a: [17, 30], hop_b: [17, 30], hop_c: [17, 30], bolt_a: [17, 30], bolt_b: [17, 30],
 			groom: [17, 30], stretch_up: [17, 30], freeze: [17, 30], front: [17, 30]
 		},
+		brim: BRIM,
 		kit: 'walker',
 		ownTracks: true, // not the birds' prints (ambience.js)
 		when: { times: ['dawn', 'dusk'], weight: 1.1, max: 2 },

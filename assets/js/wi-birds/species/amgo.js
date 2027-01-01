@@ -189,6 +189,12 @@
 		for (var i = 0; i < n; i++) ctx.fillRect(x + c.face * i * 2, y - (i % 2) - 1, 1, 1);
 	}
 
+	// where a party hat (hats.js) sits, for the New Year's party (events/party.js)
+	var BRIM = {
+		front: [11, 13], look: [11, 12], perch: [19, 11], hop_crouch: [19, 12], hop_air: [20, 8], up: [19, 17],
+		down: [20, 2], glide: [19, 17], tuck: [19, 17], blink: [11, 13], perch_blink: [19, 11]
+	};
+
 	WIB.addSpecies({
 		code: 'amgo',
 		name: 'American Goldfinch',
@@ -205,6 +211,7 @@
 			up: [14, 26], down: [14, 11], glide: [14, 26], tuck: [14, 26],
 			perch_blink: [16, 28]
 		},
+		brim: BRIM,
 		kit: 'flier',
 		flight: {
 			frames: ['up', 'down'],

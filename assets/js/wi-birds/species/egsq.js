@@ -479,6 +479,12 @@
 		eat(c, api);
 	}
 
+	// where a party hat (hats.js) sits, for the New Year's party (events/party.js)
+	var BRIM = {
+		stand: [33, 19], tail_up: [33, 19], alert: [25, 10], front: [19, 10], run_a: [34, 19], run_b: [34, 20],
+		blink: [33, 19]
+	};
+
 	WIB.addSpecies({
 		code: 'egsq',
 		bird: false,
@@ -499,6 +505,7 @@
 			crouch: [23, 36], launch: [13, 36], soar: [23, 36], soar_down: [23, 36], miss: [23, 36],
 			fall_a: [23, 36], fall_b: [23, 36], land: [23, 36], flop: [23, 36]
 		},
+		brim: BRIM,
 		kit: 'walker',
 		when: { times: ['dawn', 'day', 'dusk'], weight: 1.2, max: 2 },
 		init: function (c) {
